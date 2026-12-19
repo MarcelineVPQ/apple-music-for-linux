@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.114-dev.1] — Collecting voices for the singer trainer
+
+### Added
+- **Development builds keep voice training data.** A song whose lyrics mark two or more singers, heard to the end, is kept on this PC in the voice-data folder: its audio in mono, and who sings each line (and each word, when timed). It is the teaching material for a voice model that tells singers apart, for groups where today's model cannot (Sure Shot). Nothing is sent anywhere; collection stops at 4 GB; never on Stable.
+
 ## [0.15.113-dev.1] — Both singers' colours on words sung together
 
 ### Added

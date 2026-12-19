@@ -800,7 +800,12 @@ function getAlignSession() {
       slow: alignSlow,
       // 0.15.102: singer recognition research (Marcy 2026-12-18: who sings each line, by ear): Development builds keep the
       // newest songs heard whole as WAV in <userData>/song-audio, for the voice measurements; never on Stable
-      keepAudio: updateFeed.isDevVersion(app.getVersion()) ? (meta, pcm) => require('./song-audio').keep(path.join(app.getPath('userData'), 'song-audio'), meta, pcm, (m) => console.log('song audio:', m)) : null,
+      // 0.15.114: also the voice training data: a song whose lyrics mark two or more singers, kept in voice-data
+      keepAudio: updateFeed.isDevVersion(app.getVersion()) ? (meta, pcm) => {
+        const A = require('./song-audio')
+        A.keep(path.join(app.getPath('userData'), 'song-audio'), meta, pcm, (m) => console.log('song audio:', m))
+        if (lastLyricsData && lastLyricsData.key === meta.key) A.keepVoices(path.join(app.getPath('userData'), 'voice-data'), meta, pcm, lastLyricsData, (m) => console.log('song audio:', m))
+      } : null,
       notes: {
         wanted: () => notesActive() && getNotesSwitch().wanted(),
         syl: notesLogLib.syllableSpec,
@@ -1618,7 +1623,10 @@ function lyricViews() {
   // loop: HOT-PATH-OK — a ≤ 2-window filter, a few calls per 500 ms lyrics tick while a view is open
   return [lyricsWindow, vizWindow].filter((w) => w && !w.isDestroyed())
 }
+// cache: OK — key=the song; invalidated=each 'lyrics-data' send; bound=one song's lyrics (the voice training data, keepAudio)
+let lastLyricsData = null
 function sendLyrics(channel, ...args) {
+  if (channel === 'lyrics-data') lastLyricsData = args[0]
   // loop: HOT-PATH-OK — ≤ 2 views (lyrics window, visualizer), per lyrics push
   for (const w of lyricViews()) w.webContents.send(channel, ...args)
   if (channel === 'lyrics-data' || channel === 'lyrics-expr' || playLog.RETIMES[channel]) playLog.sent(channel, args[0])   // the play log's lyrics payloads (play-log.js)
