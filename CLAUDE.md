@@ -175,13 +175,13 @@ and Marcy's own QC. Use your own `--display`/ports: `tools/isolated.sh start` re
    `package-lock.json` and the metainfo `<release>`; the CHANGELOG section is `## [X.Y.Z-dev.N] — Title`
    (Keep a Changelog, dev builds get their own sections). `node tools/set-version.js --verify vX.Y.Z…`.
 2. Tag `vX.Y.Z` (Stable, `master`) or `vX.Y.Z-dev.N` (Development, a prerelease; work lands on `dev`).
-3. `release.yml`: tests, verdict gate, `set-version.js --verify "$GITHUB_REF_NAME"` (a tag ≠ version fails),
+3. `release.yml`: `set-version.js --verify "$GITHUB_REF_NAME"` (a tag ≠ version fails),
    AppImage plus its build attestation, release notes from the CHANGELOG section; then `feed.yml` hashes
    the AppImage, writes and signs `latest.json` / `latest-dev.json` (secret `SONATA_FEED_KEY`), commits them
    to `master` and attests them (`gh attestation verify FILE -R MarcelineVPQ/apple-music-for-linux`).
 4. **Never hand-edit a feed**: re-run *Update feed* and verify the `.sig` against `TRUSTED_KEYS`.
-5. **Pushed is not done**: check CI after every push (`gh run list --branch <branch>`), fix before
-   pushing anything else.
+5. **No CI** (Marcy 2026-12-18): tests and gates run locally before a release; the release build only builds
+   and signs. Never wait on GitHub runs before going on; just say when the update is live.
 
 Stable never offers a pre-release; Stable gets only stable upstream engines (a castlabs beta goes to
 Development first).
@@ -208,7 +208,7 @@ on FAIL, the line and how to fix it (`test/doc-gates.test.js` seeds a mistake fo
 - **changelog**: a `feat` / `fix` / `perf` commit since the last release tag that touches a shipped file
   (`build.files`) needs words under `[Unreleased]` (or the section of the version being released). A
   commit saying "No user-facing change", or an `[Unreleased]` line saying so, passes. SKIP without tags
-  (ci.yml checks out with `fetch-depth: 0`).
+  (needs the release tags fetched).
 - **shipped** (a heuristic): an Idea / Planned row whose Notes start with a released version, say
   "Built:" / "shipped in", or name a `settings.<key>` key that exists; a Building row shipped in a released
   version whose Notes name nothing left. It can't tell that a feature exists when the row names no
