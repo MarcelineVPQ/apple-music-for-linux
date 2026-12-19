@@ -57,6 +57,7 @@
       "song-report.js",
       "forget-song.js",
       "lyrics-view.js",
+      "highlight-trace.js",
       "lyrics-lanes.js",
       "lyrics-sections.js",
       "stage-model.js",

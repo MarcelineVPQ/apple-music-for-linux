@@ -31,6 +31,7 @@
 const T = require('./lyrics-timing')
 const C = require('./song-clock')
 const S = require('./lyrics-syllables')
+const HT = require('./highlight-trace')
 const X = require('./lyrics-expressive')
 const L = require('./lyrics-lanes')
 const { createInfoTip } = require('./info-tip')
@@ -780,7 +781,7 @@ function createLyricsView(opts) {
       if (labels && tags[i]) { el.classList.add('tagged'); el.dataset.singer = labels[duet.who[i]] }
       const ly = doc.createElement('div')   // the line's content (the FLIP slide target in the stage)
       ly.className = 'ly'
-      const entry = { el, ly, side: '', words: [], bg: [], pos: null, bgPos: null, bgKey: null, main: null, x: null }
+      const entry = { el, ly, side: '', words: [], bg: [], pos: null, bgPos: null, bgKey: null, main: null, x: null, shown: null, bgShown: null, changed: null }
       if (line.words && line.words.length) {
         // Expressive words: the line's measured words (none: the plain karaoke, as before)
         const xl = xdoc && line.t !== null ? X.lineExpressions(xdoc, i, line.words, line.text != null ? T.wordGlue(line.text, line.words) : null) : []
@@ -1083,7 +1084,7 @@ function createLyricsView(opts) {
   // New timing for line i (aligned, refined, streamed or learned). A line being sung keeps the timing it
   // started with until it ends (0.15.59): results that arrive late on a processor-only PC re-timed the
   // line on screen, and its lit words jumped back and forth. -> true when it was taken now
-  function retime(i, line, old) {
+  function retime(i, line, old, src) {
     if (live.has(i)) {
       held.set(i, line)
       if (old !== undefined) lines[i] = old
@@ -1091,7 +1092,7 @@ function createLyricsView(opts) {
     }
     held.delete(i)
     lines[i] = line
-    if (lineEls[i]) lineEls[i].pos = lineEls[i].bgKey = null
+    if (lineEls[i]) { lineEls[i].pos = lineEls[i].bgKey = null; lineEls[i].changed = { src, at: performance.now() } }
     return true
   }
   // the held timings of the lines no longer lit (render, after the lit set changed), once the new timing
@@ -1103,7 +1104,7 @@ function createLyricsView(opts) {
       if (line.t != null && time >= line.t && time < T.lineEnd(line, lines[i + 1])) continue
       held.delete(i)
       lines[i] = line
-      if (lineEls[i]) lineEls[i].pos = lineEls[i].bgKey = null
+      if (lineEls[i]) { lineEls[i].pos = lineEls[i].bgKey = null; lineEls[i].changed = { src: 'held', at: performance.now() } }
     }
   }
 
@@ -1113,7 +1114,7 @@ function createLyricsView(opts) {
     const line = refinedLine(lines, msg, songKey)
     const entry = line && lineEls[msg.lineIndex]
     if (!entry) return
-    retime(msg.lineIndex, S.lineWithSyllables(line, hyphenate))
+    retime(msg.lineIndex, S.lineWithSyllables(line, hyphenate), undefined, 'refine')
     relearn()
     placeBacking()
     if (!refined) { refined = true; if (opts.notes) showNotes() }
@@ -1136,7 +1137,7 @@ function createLyricsView(opts) {
     const old = lines
     lines = got.lines
     // loop: NOT-WORTH — the aligned lines (at most the song's line count) · per 'lyrics-aligned' message
-    for (const i of got.changed) retime(i, S.lineWithSyllables(lines[i], hyphenate), old[i])
+    for (const i of got.changed) retime(i, S.lineWithSyllables(lines[i], hyphenate), old[i], 'align')
     relearn()
     placeBacking()
     aligned = true
@@ -1158,6 +1159,7 @@ function createLyricsView(opts) {
       const e = lineEls[i]
       if (!e) continue
       e.pos = e.bgKey = null
+      e.changed = { src: 'stream', at: performance.now() }
       // loop: NOT-WORTH — one streamed line's word spans (~5-12), per 'lyrics-stream' message
       lines[i].words.forEach((w, j) => { if (e.words[j]) e.words[j].classList.toggle('late', !!w.late) })
     }
@@ -1176,7 +1178,7 @@ function createLyricsView(opts) {
     // loop: NOT-WORTH — one pass over the song's lines · per 'lyrics-refined' / 'lyrics-aligned' message
     for (let i = 0; i < next.length; i++) {
       if (next[i] === lines[i]) continue
-      retime(i, S.lineWithSyllables(next[i], hyphenate), lines[i])
+      retime(i, S.lineWithSyllables(next[i], hyphenate), lines[i], 'relearn')
     }
   }
 
@@ -1403,11 +1405,23 @@ function createLyricsView(opts) {
     return pos
   }
 
+  // the highlight's direction check (highlight-trace.js, 0.15.96): a lit line's words going back while the song plays
+  // on is reported (opts.onBack) with what moved it. `shown`: what this line lit at the last render; kept through
+  // retime/stream (which clear e.pos), dropped when the line relights or the view jumps (a seek). Per line per render:
+  // two comparisons; a row only on a move back (none expected).
+  function traceBack(i, e, row, before, pos, same, time, lastTime) {
+    if (same && opts.onBack && clock && clock.playing && HT.wentBack(before, pos)) {
+      opts.onBack(HT.backRow({ key: songKey, line: i, text: lines[i].text, row, before, after: pos, time, lastTime, change: e.changed, nowMs: performance.now() }))
+    }
+    return before && before.k === pos.k && before.now === pos.now ? before : { k: pos.k, now: pos.now }
+  }
+
   function render(time) {
     if (!lines.length || lines[0].t === null) return
     const gi = T.interludeAt(interludes, time)
     const { latest, live: liveNow } = T.liveLines(lines, time)
     const jump = shownTime === null || Math.abs(time - shownTime) > JUMP_S || Math.abs(latest - shownLatest) > JUMP_LINES
+    const lastTime = shownTime
     shownTime = time
     shownLatest = latest
     // during an interlude nobody sings: the dots take the next line's place. A `quiet` line (its place from
@@ -1418,9 +1432,10 @@ function createLyricsView(opts) {
     for (const i of live) if (!next.has(i)) { lineEls[i].el.classList.remove('active'); if (keys) lineEls[i].el.removeAttribute('aria-current'); if (opts.onLineSung) opts.onLineSung(i, sungReport(i)) }
     for (const i of next) {
       const e = lineEls[i]
-      if (!live.has(i)) { e.el.classList.add('active'); e.pos = e.bgPos = null; if (keys) e.el.setAttribute('aria-current', 'true') }
-      if (e.words.length) e.pos = paintWords(e.words, lines[i].words, time + WORD_LEAD, e.pos, e.side)
-      if (e.bg.length) e.bgPos = paintWords(e.bg, lines[i].bg, time + WORD_LEAD, e.bgPos, e.side)
+      const lit = live.has(i)
+      if (!lit) { e.el.classList.add('active'); e.pos = e.bgPos = null; if (keys) e.el.setAttribute('aria-current', 'true') }
+      if (e.words.length) { e.pos = paintWords(e.words, lines[i].words, time + WORD_LEAD, e.pos, e.side); e.shown = traceBack(i, e, 'words', e.shown, e.pos, lit && !jump, time, lastTime) }
+      if (e.bg.length) { e.bgPos = paintWords(e.bg, lines[i].bg, time + WORD_LEAD, e.bgPos, e.side); e.bgShown = traceBack(i, e, 'bg', e.bgShown, e.bgPos, lit && !jump, time, lastTime) }
     }
     let boundary = next.size !== live.size
     // loop: HOT-PATH-OK — the live lines (1-3) per rendered frame, a set lookup each (no allocation)

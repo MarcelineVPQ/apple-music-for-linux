@@ -1059,6 +1059,8 @@
     onFrame: (time) => updateRing(time),
     // the song report (main.js songReport): each line lit, what the band and Expressive words drew for it
     onLineSung: (i, x) => drawReport(i, x),
+    // the highlight's direction check (highlight-trace.js): a lit word going back, with what moved it, to Sonata's log
+    onBack: (row) => ipcRenderer.send('lyrics-command', 'highlight-back', row),
     // what is true about each source (lyrics-view.js statusText: ≤ 60 characters, the rest behind the ⓘ)
     emptyText: (data) => require('./lyrics-view').statusText(data)
   })

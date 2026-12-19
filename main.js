@@ -11,6 +11,8 @@ const { createListenSession } = require('./listen-session')
 // the one song clock (song-clock.js, 0.15.62): every lyric consumer runs on its pushes (epoch-ms base)
 // lifetime: NOT-WORTH — one for the app's life, plain state (no timer, no listener)
 const songClock = require('./song-clock').createSongClock({ now: () => Date.now(), log: (m) => console.log(m) })
+// the lyrics window's highlight moves back (highlight-trace.js, 0.15.96): one log line each, capped per song
+const highlightBack = require('./highlight-trace').createBackLog((m) => console.log(m))
 // the song report (song-report.js): one journal entry per song shown in a lyric view, at its end; the per-line
 // draw lines only with the developer log (Sung notes, a Development build)
 // lifetime: OK — one keeper for the app's life; its one-shot timer is flushed at quit
@@ -2332,6 +2334,7 @@ ipcMain.on('lyrics-command', (event, command, value) => {
     ]).popup({ window: lyricsWindow })
   }
   else if (command === 'expressive') showPanel('settings', 'timing')   // the Expressive words line's Install / Show
+  else if (command === 'highlight-back') { if (lyricsWindow && !lyricsWindow.isDestroyed() && event.sender === lyricsWindow.webContents) highlightBack(value) }   // a lit word went back (checked: highlight-trace.js cleanRow)
   else if (command === 'draws') { if (lyricsWindow && !lyricsWindow.isDestroyed() && event.sender === lyricsWindow.webContents) songReport.drawn(value) }   // the song report's draw side (checked: song-report.js cleanRows)
   else if (command === 'seek') {
     const seconds = Math.max(0, Number(value) || 0)
