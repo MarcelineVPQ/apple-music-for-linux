@@ -16,6 +16,7 @@
 // helper's `expr` (compact), what the view gets (forView), which word gets what (matchWord), and the
 // Web Animation keyframes the view plays (lyrics-view.js draws them, on the compositor).
 'use strict'
+const T = require('./lyrics-timing')
 
 const VERSIONS = [1, 2]       // the expr versions this Sonata reads (2 only adds fields to 1)
 const FORMAT = 1              // the cached form below
@@ -222,19 +223,66 @@ function ghostLetters(text, letters, hold) {
   return { base: letters.toLowerCase(), tail: '', grow: Math.min(GHOST_LETTERS, Math.round(hold / 0.12)) }
 }
 
-/** The expressions of a line's words: [{ i (word index), m (matchWord) }], drawn ones only. */
-function lineExpressions(doc, lineIndex, words, glue) {
+/**
+ * Where each word the engine measured sits in the view's words (0.15.99). The engine numbers a line's words as
+ * T.splitWords splits its text (a hyphen run in pieces: "never-" "ending"); a view word can hold several of them
+ * (Apple's own word timing keeps "never-ending" whole), so every word after one was matched one place off and the
+ * last fell off the line (Marcy 2026-12-18, "Midnight Sun": its 20 s held "sun" drew nothing on any outro line).
+ * -> [{ w (view word), off (its first letter in that word) }] per engine word; null when the pieces don't make up
+ * the line's text (then the engine's numbers are taken as they are, as before).
+ */
+function enginePlaces(words, text) {
+  const out = []
+  // loop: NOT-WORTH — one line's words and their hyphen pieces (~5-15), per line laid out or lit
+  for (let i = 0; i < words.length; i++) {
+    const t = String((words[i] && words[i].text) || '')
+    let from = 0
+    for (const piece of T.splitWords(t)) {   // loop: NOT-WORTH — a word's hyphen pieces (1-3)
+      const at = t.indexOf(piece, from)
+      if (at < 0) return null
+      out.push({ w: i, off: at })
+      from = at + piece.length
+    }
+  }
+  if (typeof text === 'string' && T.splitWords(text).length !== out.length) return null
+  return out
+}
+/** A measured word moved onto its view word: its word number and vowel letters in the view word's terms. */
+function placed(x, places) {
+  const p = places && places[x.w]
+  if (!places) return x
+  if (!p) return null
+  if (p.w === x.w && p.off === 0) return x
+  const out = Object.assign({}, x, { w: p.w })
+  if (x.i0 != null) { out.i0 = x.i0 + p.off; out.i1 = x.i1 + p.off }
+  return out
+}
+
+/**
+ * The expressions of a line's words: [{ i (word index), m (matchWord) }], drawn ones only. text: the line's text
+ * (the engine's word numbers follow it, enginePlaces); a view word holding several measured words ("never-ending")
+ * takes the one held longest.
+ */
+function lineExpressions(doc, lineIndex, words, glue, text) {
   if (!doc || !Array.isArray(words)) return []
   const out = []
   // loop: NOT-WORTH — the song's expr words (≤ ~600) once per line laid out, then one line's words (~5-12)
   const mine = doc.words.filter((x) => x.l === lineIndex)
   if (!mine.length) return out
+  const places = enginePlaces(words, text)
+  // loop: NOT-WORTH — the line's measured words (~5-15), once per line laid out
+  const here = mine.map((x) => placed(x, places)).filter(Boolean)
   // loop: NOT-WORTH — one line's words, once per line laid out
   words.forEach((w, i) => {
-    const x = mine.find((y) => y.w === i)
     const next = words[i + 1]
-    const m = x ? matchWord(x, w, !!(glue && glue[i + 1]), next ? next.t : null) : null
-    if (m) out.push({ i, m })
+    let best = null
+    // loop: NOT-WORTH — the measured words on this view word (1-3)
+    for (const x of here) {
+      if (x.w !== i) continue
+      const m = matchWord(x, w, !!(glue && glue[i + 1]), next ? next.t : null)
+      if (m && (!best || m.hold > best.hold)) best = m
+    }
+    if (best) out.push({ i, m: best })
   })
   return out
 }
@@ -265,14 +313,17 @@ const shows = (m) => !!(m && (m.ink > 0 || m.quiet || m.stretch || m.vb || m.gho
  * of them the view can draw, and why the rest can't, counted by reason. Same checks as matchWord.
  * -> { measured, drawable, skip: { reason: n } }
  */
-function lineExprReport(doc, lineIndex, words, glue) {
+function lineExprReport(doc, lineIndex, words, glue, text) {
   const out = { measured: 0, drawable: 0, skip: {} }
   if (!doc || !Array.isArray(doc.words) || !Array.isArray(words)) return out
   const no = (why) => { out.skip[why] = (out.skip[why] || 0) + 1 }
+  const places = enginePlaces(words, text)
   // loop: NOT-WORTH — the song's expr words (≤ ~600) once per line lit (every few seconds), then the line's (0-3)
-  for (const x of doc.words) {
-    if (x.l !== lineIndex) continue
+  for (const raw of doc.words) {
+    if (raw.l !== lineIndex) continue
     out.measured++
+    const x = placed(raw, places)
+    if (!x) { no('words differ'); continue }
     const w = words[x.w]
     const next = words[x.w + 1]
     const m = w ? matchWord(x, w, !!(glue && glue[x.w + 1]), next ? next.t : null) : null
@@ -621,6 +672,7 @@ function noteFor(state) {
 }
 
 module.exports = {
+  enginePlaces,
   noteFor,
   VERSIONS, FORMAT, CONF_MIN, HOLD_MIN, LETTER_S, MAX_EXTRA, GHOST_MIN, GHOST_ENTER, GHOST_FADE, GHOST_MAX, WAVE_EM, VOCALISE,
   compact, mergeSection, forView, vocaliseExpressions, matchWord, lineExpressions, lateFrom, LATE_MIN, OPEN_MIN, sameHold, lineExprReport, shows, stretchTimeline, letterBirth, codaRide, visibleExtras, squeezePlan, nudgePx, splitPush, nudgeTiming, bornAt, contourPx, heldAt, defaultOn, waveKeyframes,

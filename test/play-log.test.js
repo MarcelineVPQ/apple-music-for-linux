@@ -112,3 +112,13 @@ test('main records plays only on Development builds, through the wrapped clock, 
   assert.match(main, /const songReport = playLog\.wrapReport\(/)
   assert.match(main, /playLog\.sent\(channel, args\[0\]\)/)
 })
+
+test('a play starts with the lyrics main sent just before its report began (0.15.99)', () => {
+  const r = record((env) => {
+    env.log.sent('lyrics-data', { key: 'k', lines: LINES })   // before begin, as main sends them
+    song(env, { key: 'k', secs: 5 })
+  })
+  const data = r.doc.ev.filter((e) => e[1] === 'l.data')
+  assert.ok(data.length >= 1)
+  assert.equal(r.doc.ev.findIndex((e) => e[1] === 'l.data'), 0)
+})

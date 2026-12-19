@@ -1049,3 +1049,42 @@ test('view, first play (look-ahead): a held word\'s open expression applies to t
   at(v, 38.0)
   assert.ok(births.every((a) => a.cancelled), 'released after the hold')
 })
+
+// 0.15.99: the engine numbers a line's words as T.splitWords splits its text (a hyphen run in pieces); Apple's own
+// word timing keeps "never-ending" whole, so every measured word after it was matched one place off (Marcy
+// 2026-12-18, Zara Larsson "Midnight Sun": its held "sun" drew nothing on the outro). Line 38 of her play, as measured.
+const SUN_LINE = {
+  text: 'A never-ending midnight sun',
+  words: [{ text: 'A', t: 148.947, end: 149.182 }, { text: 'never-ending', t: 149.182, end: 151.15 }, { text: 'midnight', t: 151.15, end: 152.632 }, { text: 'sun', t: 152.632, end: 161.632 }]
+}
+const SUN_DOC = { words: [
+  { l: 0, w: 0, i0: 0, i1: 1, x: 'A', t: 149.61, e: 149.97 },
+  { l: 0, w: 1, i0: 1, i1: 2, x: 'e', t: 149.99, e: 150.26 },
+  { l: 0, w: 2, i0: 0, i1: 1, x: 'e', t: 150.81, e: 150.83 },
+  { l: 0, w: 3, i0: 1, i1: 2, x: 'i', t: 152.41, e: 152.98 },
+  { l: 0, w: 4, i0: 1, i1: 2, x: 'u', t: 153.31, e: 156.43 }
+], voc: [] }
+
+test('enginePlaces: the engine\'s hyphen pieces land on the view word holding them, with their letter offset', () => {
+  assert.deepEqual(X.enginePlaces(SUN_LINE.words, SUN_LINE.text), [{ w: 0, off: 0 }, { w: 1, off: 0 }, { w: 1, off: 6 }, { w: 2, off: 0 }, { w: 3, off: 0 }])
+  // already split as the engine splits (estimated / LRC lines): one to one
+  const split = [{ text: 'never-' }, { text: 'ending' }]
+  assert.deepEqual(X.enginePlaces(split, 'never-ending'), [{ w: 0, off: 0 }, { w: 1, off: 0 }])
+  // the pieces don't make up the text: the engine's numbers as they are
+  assert.equal(X.enginePlaces(SUN_LINE.words, 'A never-ending midnight sun (oh)'), null)
+})
+
+test('lineExpressions: a held "sun" after a hyphenated word is drawn on "sun", stretched, not on the word before', () => {
+  const got = X.lineExpressions(SUN_DOC, 0, SUN_LINE.words, null, SUN_LINE.text)
+  const sun = got.find((o) => o.i === 3)
+  assert.ok(sun, '"sun" has an expression')
+  assert.equal(sun.m.rep, 'u')
+  assert.ok(Math.abs(sun.m.hold - 3.12) < 0.01)
+  assert.ok(sun.m.stretch)
+  const mid = got.find((o) => o.i === 2)
+  assert.ok(!mid || mid.m.rep === 'i', '"midnight" keeps its own vowel')
+  const report = X.lineExprReport(SUN_DOC, 0, SUN_LINE.words, null, SUN_LINE.text)
+  // every measured word lands on its own word ("A" stays off: its measured vowel starts 0.43 s after Apple's word, as on her play)
+  assert.ok(!report.skip['words differ'], JSON.stringify(report.skip))
+  assert.equal(report.skip['wrong repeat'], 1)
+})

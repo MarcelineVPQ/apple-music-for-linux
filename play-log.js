@@ -45,6 +45,9 @@ function createPlayLog(deps) {
   const now = deps.now || (() => Date.now())
   let play = null      // cache: OK — key=the play shown (begin); invalidated=its report written; bound=MAX_EVENTS events
   let closing = null   // cache: OK — key=the play that ended, until its report text; invalidated=written(); bound=one play
+  // main sends a song's lyrics a moment before its report begins: the play starts with them (0.15.99: Midnight Sun's
+  // play had none)
+  let lastData = null  // cache: OK — key=the last 'lyrics-data' sent; invalidated=the next one; bound=one payload
   function ev(type, args) {
     const p = play || closing
     if (!p || p.ev.length >= MAX_EVENTS) return
@@ -74,6 +77,7 @@ function createPlayLog(deps) {
           }
           if (m === 'begin' && !play && args[0] && args[0].key && (!deps.on || deps.on())) {
             play = { format: FORMAT, sonata: deps.version || '', key: args[0].key, title: String(args[0].title || ''), t0: now(), failed: false, ev: [] }
+            if (lastData && lastData.key === play.key) play.ev.push([0, 'l.data', [lastData]])
           }
           if (m === 'helper') { const p = play || closing; if (p) p.failed = true }
           ev('r.' + m, m === 'end' ? [] : args)
@@ -93,6 +97,7 @@ function createPlayLog(deps) {
       return out
     },
     sent(channel, msg) {
+      if (channel === 'lyrics-data' && msg) lastData = msg
       if (!msg || (!play && !closing)) return
       if (channel === 'lyrics-data' && play && msg.key === play.key) ev('l.data', [msg])
       else if (channel === 'lyrics-expr') ev('l.expr', [{ key: msg.key, expr: msg.expr, final: !!msg.final }])

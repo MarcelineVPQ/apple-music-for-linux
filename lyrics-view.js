@@ -792,7 +792,7 @@ function createLyricsView(opts) {
       const entry = { el, ly, side: '', words: [], bg: [], pos: null, bgPos: null, bgKey: null, main: null, x: null, shown: null, bgShown: null, changed: null }
       if (line.words && line.words.length) {
         // Expressive words: the line's measured words (none: the plain karaoke, as before)
-        const xl = xdoc && line.t !== null ? X.lineExpressions(xdoc, i, line.words, line.text != null ? T.wordGlue(line.text, line.words) : null) : []
+        const xl = xdoc && line.t !== null ? X.lineExpressions(xdoc, i, line.words, line.text != null ? T.wordGlue(line.text, line.words) : null, line.text) : []
         ly.appendChild(lineMain(entry, line, xl))
       }
       else ly.textContent = line.text
@@ -927,7 +927,7 @@ function createLyricsView(opts) {
       const e = lineEls[i]
       const line = lines[i]
       if (!e || !e.main || !line || line.t === null || !line.words || !line.words.length) continue
-      const xl = d ? X.lineExpressions(d, i, line.words, line.text != null ? T.wordGlue(line.text, line.words) : null) : []
+      const xl = d ? X.lineExpressions(d, i, line.words, line.text != null ? T.wordGlue(line.text, line.words) : null, line.text) : []
       if (xKey(xl) === (e.xk || '')) continue
       if (p.final && onScreen(e)) { left++; continue }
       if (live.has(i)) {
@@ -1532,7 +1532,7 @@ function createLyricsView(opts) {
     const e = lineEls[i]
     const line = lines[i]
     const d = xpend ? xpend.expr : xdoc
-    const r = X.lineExprReport(d, i, line.words, line.text != null ? T.wordGlue(line.text, line.words) : null)
+    const r = X.lineExprReport(d, i, line.words, line.text != null ? T.wordGlue(line.text, line.words) : null, line.text)
     // loop: NOT-WORTH — the line's drawn words (0-3), once per line sung
     const drawn = e && e.x ? e.x.filter((x) => X.shows(x.m)).length : 0
     const late = Math.max(0, r.drawable - drawn)

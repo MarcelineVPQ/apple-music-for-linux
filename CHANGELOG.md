@@ -7,6 +7,10 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+### Fixed
+- **Held words after a hyphenated word.** On songs with Apple's own word timing, a word like "never-ending" threw every Expressive word after it in the line one word off, so a long held last word (the "sun" of Zara Larsson's "Midnight Sun") showed no hold at all, or a neighbour's. Each measured word now lands on its own word.
+- **Play logs keep each song's lyrics.** A play's record now always starts with the lyrics it was shown with.
+
 ## [0.15.98-dev.1] — Look-ahead play lights each word exactly when it is sung
 
 ### Fixed
