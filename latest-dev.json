@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.111-dev.1",
-  "file": "sonata-0.15.111-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.111-dev.1/sonata-0.15.111-dev.1-x86_64.AppImage",
-  "sha512": "5fa91d2a8268d8a1ebf9f2941d92ceb081921bc0a14bef805a7d1675f15701db69208d42b1d11b206a41b445ffec339d0154bf071615fdf6ec64d5dcb2cfc0e2",
-  "size": 127397084,
-  "date": "2026-12-19T22:40:21Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.111-dev.1",
-  "notes": "### Fixed\n- **\"Paused while a game runs\" when no game ran.** The gaming guard pauses Precise timing for a game and for other work on the graphics card (a test run, another program); the notes line said \"game\" for both. It says \"Paused while the graphics card is busy\" when that is the reason.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.111-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.112-dev.1",
+  "file": "sonata-0.15.112-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.112-dev.1/sonata-0.15.112-dev.1-x86_64.AppImage",
+  "sha512": "1c84400e7fa9219c2e53fe8e8310e2a3dc6e186fb7479560ae050c173bfd484e862b96281a71b0864d49e896448dc5da4e28cf7eca6b26c44a736af487a77943",
+  "size": 127397077,
+  "date": "2026-12-19T23:13:00Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.112-dev.1",
+  "notes": "### Added\n- **The notes band shows the words where it shows only the pitch line.** Where the notes are unsure (rap, speech, shouting), a learned song showed the voice's pitch line without its words, while its first play had them under its notes. Each sung word now sits under the pitch line at its time, lit as it is sung. Checked on a learned \"Sure Shot\": 626 words placed, none before.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.112-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
