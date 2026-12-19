@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.95-dev.1",
-  "file": "sonata-0.15.95-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.95-dev.1/sonata-0.15.95-dev.1-x86_64.AppImage",
-  "sha512": "a6080bf50d290838886175e4236c7a6eb97dc72028b69d8b2786fbd90df8238c7ee88496e958ac6fb007c7fbb73d1f49d20668787f9964adfa5e9e6575e952f5",
-  "size": 127376697,
-  "date": "2026-10-31T16:10:13Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.95-dev.1",
-  "notes": "### Security\n- **Electron 45.0.0-alpha.14 → 44.9.3 (castlabs, with Widevine): fixes CVE-2026-115570.** Electron did not block the compromised eMudhra intermediate CA certificates (fixed in 45.0.0-beta.6, 44.9.1 and 43.8.1). castlabs has no fixed Electron 45 yet, so Sonata steps back to the fixed 44 line until it does.\n\n### Changed\n- **About's credits read MarcelineVPQ and 42 Pixel Studios.**\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.95-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.96-dev.1",
+  "file": "sonata-0.15.96-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.96-dev.1/sonata-0.15.96-dev.1-x86_64.AppImage",
+  "sha512": "2f15b62c425ad108a3344e8d84e7e437563adb6939094a12e3722e0536ceda0d70508e323196013d5087145fc11d94085c5c0eb693c56e512a55cb225d54a2c2",
+  "size": 127380824,
+  "date": "2026-12-19T04:28:55Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.96-dev.1",
+  "notes": "### Added\n- **The highlight's direction check (Sonata's log).** When a lit word goes back while the song plays on (the first words of a line lighting in turns before they are sung), Sonata's log names what moved it: the clock stepping back, or the line's word times being replaced (look-ahead, Precise word timing, refine). No visible change; it finds the cause of the flicker so it can be fixed.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.96-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
