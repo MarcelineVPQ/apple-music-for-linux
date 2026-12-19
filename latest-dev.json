@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.109-dev.1",
-  "file": "sonata-0.15.109-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.109-dev.1/sonata-0.15.109-dev.1-x86_64.AppImage",
-  "sha512": "ee376f16fe1a75f94eba421084593032418b7abcf3f26e997dd2bb0def858099ec922737f0ef1f66ef3cfbe995c2bde2d58aed8eb3555e892a24840a00953a27",
-  "size": 127393042,
-  "date": "2026-12-19T21:01:10Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.109-dev.1",
-  "notes": "### Fixed\n- **Long held words stretch again**, for their whole length (\"Midnight Sun\": every 9 s \"sun\" of the outro). Notes\n  measured on Apple's own word timing number Apple's words, keeping \"never-ending\" whole, but 0.15.99 read every line as\n  the engine splits hyphens: each held vowel moved one word left, and the last word's hold was dropped. Each line now\n  takes the numbering its measured vowels fit.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.109-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.110-dev.1",
+  "file": "sonata-0.15.110-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.110-dev.1/sonata-0.15.110-dev.1-x86_64.AppImage",
+  "sha512": "e8e4e404c2dab1c249519000e75e2fae3db5b7a6737d7d9905cd26a079e083c3ba84ce075169945a7d664072072bf5043191768d5e8bdac7436620e783ebba2b",
+  "size": 127397148,
+  "date": "2026-12-19T21:10:11Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.110-dev.1",
+  "notes": "### Fixed\n- **A syllable no longer pops twice** on a first play. When look-ahead's expression for a line arrives while the line is\n  being sung, the line is redrawn; the syllable being sung got its lit state back only a frame later, so its pop played\n  again. It now keeps it straight away.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.110-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
