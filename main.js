@@ -1419,6 +1419,41 @@ function sendAlignNote() {
   alignNote = text
   sendLyrics('lyrics-align-state', text)
 }
+// The graphics card meter in the notes band (Marcy 2026-12-19, mock-up B): card use and graphics memory, Sonata's
+// share and other programs', every GPU_METER_MS while the lyrics window shows the band with precise timing on.
+// Idle cost: none while the window is hidden or the band off (no probe); else two nvidia-smi calls (~0.1 s of CPU
+// in a child) per GPU_METER_MS. Not NVIDIA (AMD, Intel, no nvidia-smi): no figures, the meter stays hidden.
+const GPU_METER_MS = 2000
+// cache: OK — key=none (one probe set); invalidated=never (a missing nvidia-smi stays off, by design); bound=one object
+let gpuMeterProbes = null
+let gpuMeterAt = 0
+let gpuMeterBusy = false
+// cache: OK — key=the last meter sent (JSON); invalidated=each send; bound=one string
+let gpuMeterSent = ''
+function gpuMeterTick() {
+  const shown = !!(lyricsWindow && !lyricsWindow.isDestroyed() && lyricsWindow.isVisible() && !lyricsWindow.isMinimized() && settings.sheetNotes && preciseTimingOn())
+  if (!shown) { gpuMeterSend(null); return }
+  if (gpuMeterBusy || Date.now() - gpuMeterAt < GPU_METER_MS) return
+  gpuMeterAt = Date.now()
+  gpuMeterBusy = true
+  if (!gpuMeterProbes) {
+    gpuMeterProbes = gameGuardLib.linuxProbes({
+      execFile, fs, platform: process.platform,
+      // loop: HOT-PATH-OK — ≤ 1 meter check per 2 s, only while the band shows; N ≈ 8 processes
+      ownPids: () => app.getAppMetrics().map((m) => m.pid).concat(alignHelper && alignHelper.pid ? [alignHelper.pid] : [])
+    })
+  }
+  gpuMeterProbes.meter()
+    .then((m) => gpuMeterSend(m))
+    .catch(() => {})   // error: NOT-WORTH — the probes resolve null on every failure; a throw here only skips one reading
+    .finally(() => { gpuMeterBusy = false })
+}
+function gpuMeterSend(m) {
+  const json = JSON.stringify(m || null)
+  if (json === gpuMeterSent || !lyricsWindow || lyricsWindow.isDestroyed()) return
+  gpuMeterSent = json
+  lyricsWindow.webContents.send('lyrics-gpu', m || null)
+}
 function alignGuardTick() {
   const work = (alignSession && alignSession.active) || (alignHelper && alignHelper.running) || (gameGuard && gameGuard.paused)
   if (!settings.alignGamingPause || !preciseTimingOn() || !work) { sendAlignNote(); return }
@@ -1833,6 +1868,7 @@ async function lyricsTick() {
   if (listenSession) listenSession.tick(state.playbackTime, state.isPlaying, !!settings.lyricsListenRefine && lyricViews().length > 0, playerClock)
   if (alignSession) alignSession.tick(state.playbackTime, state.isPlaying, preciseTimingOn(), playerClock)
   alignGuardTick()
+  gpuMeterTick()
   vizAudioTick(state.isPlaying)
   // error: NOT-WORTH — refreshPalette catches its artwork fetch inside; the rest is sync
   refreshPalette(state)

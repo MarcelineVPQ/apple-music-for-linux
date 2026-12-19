@@ -318,6 +318,17 @@
   .sn-top { position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 26px; font-size: 11px; font-weight: 600; color: var(--s-soft); min-width: 0; }
   .sn-exp { padding: 1px 6px; border-radius: 4px; background: var(--s-notice); border: 1px solid var(--s-notice-bd); color: var(--s-text); font-size: 10px; letter-spacing: 0.02em; white-space: nowrap; }
   .sn-label { color: var(--s-text); }
+  /* the graphics card meter (sheet-notes-ui.js setGpu): two thin bars; Sonata's share in the level's colour, other programs' soft */
+  .sn-gpu { display: inline-flex; flex-direction: column; gap: 2px; width: 132px; font-size: 9.5px; font-weight: 600; color: var(--s-soft); cursor: help; }
+  .sn-gpu[hidden] { display: none; }
+  .sn-gbar { display: flex; align-items: center; gap: 5px; }
+  .sn-gname { width: 28px; }
+  .sn-gtrack { flex: 1; height: 5px; border-radius: 3px; background: var(--s-track); display: flex; overflow: hidden; }
+  .sn-gown { background: var(--s-ok); }
+  .sn-gother { background: var(--s-soft); }
+  .sn-gpu[data-level="tight"] .sn-gown { background: var(--s-warn); }
+  .sn-gpu[data-level="taken"] .sn-gown, .sn-gpu[data-level="taken"] .sn-gother { background: var(--s-error-text); }
+  .sn-gval { width: 38px; text-align: end; font-variant-numeric: tabular-nums; }
   .sn-msg { color: var(--s-soft); font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
   /* the ⓘ beside the message and its explanation (a bubble under the row, the row's width) */
   .sn-info { display: inline-grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; margin: -1px -4px -1px -6px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--s-soft); font: italic 700 11px/1 Georgia, serif; cursor: help; position: relative; -webkit-app-region: no-drag; }
@@ -1213,6 +1224,9 @@
     }
     sheetBand.relayout()
   }
+  // the graphics card meter (main gpuMeterTick, every 2 s while the band shows; null hides it)
+  // lifetime: OK — one listener, added once at load, released with the window
+  ipcRenderer.on('lyrics-gpu', (event, m) => sheetBand.setGpu(m))
   // lifetime: OK — one listener, added once at load, released with the window
   ipcRenderer.on('lyrics-sheet', (event, st) => {
     sheetBand.setState(st)

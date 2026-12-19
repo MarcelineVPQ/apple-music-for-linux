@@ -62,6 +62,45 @@ function parsePmon(out, ownPids) {
 }
 
 /**
+ * The graphics card meter (Marcy 2026-12-19, mock-up B: card use and graphics memory, Sonata's own share and
+ * everyone else's). pmon: `nvidia-smi pmon -c 1 -s um` (per process sm % and fb MB); query: `nvidia-smi
+ * --query-gpu=utilization.gpu,memory.used,memory.total --format=csv,noheader,nounits`. -> { util, ownSm, otherSm,
+ * usedMb, totalMb, ownMb, otherMb, level } or null (no NVIDIA figures). level: 'taken' when other programs use more
+ * than NV_BUSY % (what pauses precise timing), 'tight' at METER_TIGHT % of the card or METER_VRAM of its memory,
+ * else 'ok'. The first GPU only (the one the helper uses).
+ */
+const METER_TIGHT = 70
+const METER_VRAM = 0.85
+function parseMeter(pmonOut, queryOut, ownPids) {
+  const q = /^\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(String(queryOut || ''))
+  if (!q) return null
+  const util = Number(q[1]); const usedMb = Number(q[2]); const totalMb = Number(q[3])
+  if (!(totalMb > 0)) return null
+  const own = ownPids instanceof Set ? ownPids : new Set(ownPids || [])
+  const lines = String(pmonOut || '').split('\n')
+  // loop: NOT-WORTH — pmon's rows (a few dozen) · once per meter check (2 s, only while the band shows)
+  const head = lines.find((l) => /^#\s*gpu\s+pid\s+type\s+sm\b/.test(l))
+  const cols = head ? head.replace(/^#/, '').trim().split(/\s+/) : []
+  const iSm = cols.indexOf('sm'); const iFb = cols.indexOf('fb')
+  let ownSm = 0, otherSm = 0, ownMb = 0
+  // loop: NOT-WORTH — one pass over pmon's rows (one per GPU process) · per meter check
+  for (const l of lines) {
+    if (!head || !l.trim() || l.startsWith('#')) continue
+    const c = l.trim().split(/\s+/)
+    if (Number(c[0]) !== 0) continue
+    const mine = own.has(Number(c[1]))
+    const sm = iSm >= 0 ? Number(c[iSm]) : NaN
+    const fb = iFb >= 0 ? Number(c[iFb]) : NaN
+    if (Number.isFinite(sm)) { if (mine) ownSm += sm; else otherSm += sm }
+    if (Number.isFinite(fb) && mine) ownMb += fb
+  }
+  ownSm = Math.min(ownSm, util); otherSm = Math.max(0, Math.min(otherSm, util - ownSm))
+  ownMb = Math.min(ownMb, usedMb)
+  const level = otherSm > NV_BUSY ? 'taken' : util >= METER_TIGHT || usedMb / totalMb >= METER_VRAM ? 'tight' : 'ok'
+  return { util, ownSm, otherSm, usedMb, totalMb, ownMb, otherMb: usedMb - ownMb, level }
+}
+
+/**
  * One poll's signals -> the next state. sample: { gamemode: n|null, steam: bool|null,
  * nvBusy: % | null, amdBusy: % | null }. state: { paused, reason ('game'|'gpu'|''), lastSignal, busyPolls }.
  */
@@ -153,6 +192,13 @@ function linuxProbes(deps) {
       const nvBusy = nvOut == null ? null : parsePmon(nvOut, deps.ownPids())
       const amdBusy = nvBusy == null ? amd() : null
       return { gamemode: gm, steam: st, nvBusy, amdBusy }
+    },
+    // the graphics card meter's figures (parseMeter), null without NVIDIA figures
+    async meter() {
+      if (deps.platform !== 'linux') return null
+      const q = await run('nvidia', 'nvidia-smi', ['--query-gpu=utilization.gpu,memory.used,memory.total', '--format=csv,noheader,nounits'])
+      if (q == null) return null
+      return parseMeter(await run('nvidia', 'nvidia-smi', ['pmon', '-c', '1', '-s', 'um']), q, deps.ownPids())
     }
   }
 }
@@ -201,4 +247,4 @@ function createGameGuard(opts) {
   }
 }
 
-module.exports = { PROBE_MS, RESUME_MS, NV_BUSY, AMD_BUSY, parseGameModeCount, isSteamGame, parsePmon, decide, pauseText, linuxProbes, createGameGuard }
+module.exports = { PROBE_MS, RESUME_MS, NV_BUSY, AMD_BUSY, METER_TIGHT, METER_VRAM, parseGameModeCount, isSteamGame, parsePmon, parseMeter, decide, pauseText, linuxProbes, createGameGuard }

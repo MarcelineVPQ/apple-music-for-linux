@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.115-dev.1] — Graphics card meter
+
+### Added
+- **A graphics card meter in the notes band.** Two thin bars beside the notes status: the card's use and its graphics memory, Sonata's own share in colour and other programs' in grey. Green while there is room, amber when the card is busy (70 %) or its memory nearly full (85 %), red when another program takes the card and precise timing waits for it. Hover for the numbers. NVIDIA cards; checked every 2 seconds, only while the band shows.
+
 ## [0.15.114-dev.1] — Collecting voices for the singer trainer
 
 ### Added

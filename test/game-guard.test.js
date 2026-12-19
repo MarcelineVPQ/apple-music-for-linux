@@ -165,3 +165,21 @@ test('guard: a failing probe keeps the current state', async () => {
 test('package.json ships game-guard.js (build.files is an explicit list)', () => {
   assert.ok(require('../package.json').build.files.includes('game-guard.js'))
 })
+
+// the graphics card meter (Marcy 2026-12-19, mock-up B)
+test('parseMeter: card use and memory, Sonata\'s share and others\', and the level', () => {
+  const pmon = [
+    '# gpu         pid   type     sm    mem    enc    dec    jpg    ofa     fb   ccpm    command ',
+    '# Idx           #    C/G      %      %      %      %      %      %     MB     MB    name ',
+    '    0       5329     G      2      0      -      -      -      -    456      0    kwin_wayland   ',
+    '    0       7001     C     20      9      -      -      -      -   3100      0    python3        ',
+    '    0       9000     G      -      -      -      -      -      -    384      0    plasmashell    '
+  ].join('\n')
+  const m = G.parseMeter(pmon, '31, 5200, 16303\n', [7001])
+  assert.deepEqual(m, { util: 31, ownSm: 20, otherSm: 2, usedMb: 5200, totalMb: 16303, ownMb: 3100, otherMb: 2100, level: 'ok' })
+  assert.equal(G.parseMeter(pmon, '75, 5200, 16303', [7001]).level, 'tight')
+  assert.equal(G.parseMeter(pmon, '31, 14000, 16303', [7001]).level, 'tight')
+  assert.equal(G.parseMeter(pmon.replace(' 2      0 ', '60      0 '), '82, 5200, 16303', [7001]).level, 'taken')
+  assert.equal(G.parseMeter(pmon, '', [7001]), null)
+  assert.equal(G.parseMeter('', '31, 5200, 16303', []).ownMb, 0)   // no pmon table: the whole card, no shares
+})

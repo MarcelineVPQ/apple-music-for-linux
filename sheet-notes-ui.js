@@ -94,6 +94,22 @@ function createSheetBand(opts) {
   const msg = el(doc, 'span', 'sn-msg', top)
   // the ⓘ (the DS5 app's rule for long text, info-tip.js): the longer explanation behind a small button beside the message
   const info = createInfoTip(doc, top)
+  // the graphics card meter (Marcy 2026-12-19, mock-up B): two thin bars, card use and graphics memory. Sonata's
+  // own share in the level's colour (ok, warn, error tokens), other programs' in the soft grey; red when other
+  // programs crowd precise timing off the card. Widths only (no animation); hidden without figures (not NVIDIA).
+  const gpu = el(doc, 'span', 'sn-gpu', top)
+  gpu.hidden = true
+  const gpuBar = (name) => {
+    const row = el(doc, 'span', 'sn-gbar', gpu)
+    el(doc, 'span', 'sn-gname', row).textContent = name
+    const track = el(doc, 'span', 'sn-gtrack', row)
+    const own = el(doc, 'span', 'sn-gown', track)
+    const other = el(doc, 'span', 'sn-gother', track)
+    const val = el(doc, 'span', 'sn-gval', row)
+    return { own, other, val }
+  }
+  const gpuUse = gpuBar('GPU')
+  const gpuMem = gpuBar('VRAM')
   // where the staff sits (Settings → Lyrics & Studio → Placement, remembered): two buttons,
   // shown while there is something to draw
   const placeSeg = el(doc, 'span', 'sn-place', top)
@@ -470,6 +486,22 @@ function createSheetBand(opts) {
   return {
     el: root,
     setState,
+    // the meter's figures (game-guard.js parseMeter), or null to hide it
+    setGpu(g) {
+      gpu.hidden = !g
+      if (!g) return
+      const pct = (v, of) => Math.max(0, Math.min(100, of > 0 ? 100 * v / of : 0)).toFixed(1) + '%'
+      gpu.dataset.level = g.level
+      gpuUse.own.style.width = pct(g.ownSm, 100)
+      gpuUse.other.style.width = pct(g.otherSm, 100)
+      gpuUse.val.textContent = Math.round(g.util) + '%'
+      gpuMem.own.style.width = pct(g.ownMb, g.totalMb)
+      gpuMem.other.style.width = pct(g.otherMb, g.totalMb)
+      gpuMem.val.textContent = (g.usedMb / 1024).toFixed(1) + ' GB'
+      const why = g.level === 'taken' ? 'Another program is using the graphics card: precise timing waits for it. ' : g.level === 'tight' ? 'The graphics card is busy: words may arrive late. ' : 'Plenty of room on the graphics card. '
+      gpu.title = why + 'Card ' + Math.round(g.util) + '% (Sonata ' + Math.round(g.ownSm) + '%, other programs ' + Math.round(g.otherSm) + '%) · memory ' + (g.usedMb / 1024).toFixed(1) + ' of ' + (g.totalMb / 1024).toFixed(1) + ' GB (Sonata ' + (g.ownMb / 1024).toFixed(1) + ' GB)'
+      gpu.setAttribute('aria-label', 'Graphics card: ' + gpu.title)
+    },
     setTime,
     // the layout changed (window resize, the band shown): the playhead and the strip from the clock again
     relayout() { stopAnim(); page = -1; setTime() },
