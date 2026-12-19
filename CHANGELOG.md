@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.111-dev.1] — The notes line names a busy graphics card
+
+### Fixed
+- **"Paused while a game runs" when no game ran.** The gaming guard pauses Precise timing for a game and for other work on the graphics card (a test run, another program); the notes line said "game" for both. It says "Paused while the graphics card is busy" when that is the reason.
+
 ## [0.15.110-dev.1] — One pop per syllable
 
 ### Fixed

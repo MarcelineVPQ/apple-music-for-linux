@@ -1105,7 +1105,7 @@ function sendSheet() {
   const on = !!settings.sheetNotes
   const st = on && sheet ? {
     on, installed: alignInstalled(), precise: !!settings.lyricsPreciseTiming, key: sheet.key, wordSynced: sheet.wordSynced, timed: sheet.timed, instrumental: sheet.instrumental, aligned: sheet.aligned,
-    paused: alignPaused(), error: sheet.error || (notesSwitch && notesSwitch.model === false ? notesStatusText : ''), pieces: sheet.pitch.length, end: sheet.end,
+    paused: alignPaused(), pausedGpu: alignPaused() && !!gameGuard.state && gameGuard.state.reason === 'gpu', error: sheet.error || (notesSwitch && notesSwitch.model === false ? notesStatusText : ''), pieces: sheet.pitch.length, end: sheet.end,
     entryAt: sheet.entry ? sheet.entry.created || '1' : '', partial: !!(sheet.entry && sheet.entry.partial), place: settings.sheetPlace,
     refine: refineStatus(sheet.title, sheet.artist, sheet.entry)
   } : { on, installed: alignInstalled(), precise: !!settings.lyricsPreciseTiming, place: settings.sheetPlace }

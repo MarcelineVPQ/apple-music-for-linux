@@ -529,7 +529,7 @@ function mode(st) {
     return say('notes', 'Notes' + (s.doc.key && s.doc.key.name ? ' · ' + s.doc.key.name : ''), g.song === 'line' ? 'Pitch line only' : r ? r.text : '', g.song === 'line' ? 'Pitch line only: ' + g.why : r ? r.info : '')
   }
   if (!s.timed) return say('message', '', 'Sheet notes need lyrics with line timing')
-  if (s.paused) return say((s.pitch && s.pitch.length) ? 'line' : 'message', 'First play · pitch line', 'Paused while a game runs')
+  if (s.paused) return say((s.pitch && s.pitch.length) ? 'line' : 'message', 'First play · pitch line', s.pausedGpu ? 'Paused while the graphics card is busy' : 'Paused while a game runs')
   if (s.aligned && !(s.pitch && s.pitch.length)) return say('message', '', s.error || 'This play works out the notes: they show from the next play')
   // the first play, still hearing the song: `live` (listening() puts "Listening and learning" up where the
   // line is still to come); an error takes the row instead and the dot stays off

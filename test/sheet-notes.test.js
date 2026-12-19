@@ -236,6 +236,8 @@ test('mode: the first play draws the pitch line as sections come back; later pla
   assert.equal(some.band, 'line'); assert.equal(some.text, '')
   // a game started: paused, says so (the line heard so far stays)
   assert.equal(M.mode(Object.assign({}, base, { paused: true, pitch: fx.pieces })).text, 'Paused while a game runs')
+  // other work on the card (not a game) says so (Marcy 2026-12-19: the line blamed a game while a test ran)
+  assert.equal(M.mode(Object.assign({}, base, { paused: true, pausedGpu: true, pitch: fx.pieces })).text, 'Paused while the graphics card is busy')
   // the second play: aligned words and cached notes: the staff
   const later = M.mode(Object.assign({}, base, { aligned: true, doc: M.expand(fx.entry), pitch: [] }))
   assert.deepEqual([later.band, later.label, later.text], ['notes', 'Notes · E major', ''])
