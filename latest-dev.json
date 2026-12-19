@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.106-dev.1",
-  "file": "sonata-0.15.106-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.106-dev.1/sonata-0.15.106-dev.1-x86_64.AppImage",
-  "sha512": "271bbd9c122477fd3e6367d4fe333833526333ea0fdcc13cf0541b90b57720c16e4650fcc51b691f0dadf581420f5a26154e6c58723e5dc078e8075c4f0d9ba9",
-  "size": 127393053,
-  "date": "2026-12-19T20:03:19Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.106-dev.1",
-  "notes": "### Fixed\n- **Words lit about half a second early when an album played straight through.** From the second song on, Apple's player keeps counting from the album's first song, and Sonata works out where each song starts from Apple's whole-second time. It took those whole seconds as rounded down when they are rounded to the nearest second, so every song's start came out half a second short and the lyrics ran ahead of the singer (measured on your plays: the voice 0.36–0.58 s after the lit word on five songs in a row, 0.47 s on \"dime\" today). Songs you start directly were never affected.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.106-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.107-dev.1",
+  "file": "sonata-0.15.107-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.107-dev.1/sonata-0.15.107-dev.1-x86_64.AppImage",
+  "sha512": "55b0d1652b644640d586f06df982a5000bd097d85daa2cfe7734598d0bf8b700948ea82415166816ee99b9fd55f2e433741f57f9f17bb542f51d757fbfc09437",
+  "size": 127393107,
+  "date": "2026-12-19T20:28:28Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.107-dev.1",
+  "notes": "### Changed\n- **Every improvement to the notes and Expressive words reaches the songs you've already learned, by themselves.** With engine 0.2.19 the engine says which notes model it measures with; a song whose saved notes or expression came from an older model is measured again on its next play (learned, settled or not), and its lines take the new measurements unless they'd lose notes. During that play the new expression shows line by line as it's measured. Once per model, nothing to do by hand.\n- **A refine play no longer keeps old expression forever**: expression from an older model is replaced by this play's measurement on every line it measured, even where the notes didn't come out better (\"Nude\" had kept 4 expressive words from October).\n\n### Removed\n- **The per-song shift of held words from 0.15.101.** It slid a song's measured expression onto Apple's word times when they disagreed by a steady amount; that disagreement was the album clock running half a second ahead, fixed in 0.15.106.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.107-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
