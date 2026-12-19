@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.99-dev.1" date="2026-12-18" type="development">
+      <description>
+        <p>Held words after a hyphenated word show their hold</p>
+      </description>
+    </release>
     <release version="0.15.98-dev.1" date="2026-12-18" type="development">
       <description>
         <p>Look-ahead play lights each word exactly when it is sung</p>
