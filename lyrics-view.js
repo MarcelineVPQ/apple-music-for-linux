@@ -1052,7 +1052,15 @@ function createLyricsView(opts) {
     const at = lineEls.indexOf(e)   // loop: NOT-WORTH — the song's lines, once per swapped line
     for (const g of interludes) if (g.index === at + 1) holdGap(g)   // loop: NOT-WORTH — the song's countdowns (a few)
     // loop: NOT-WORTH — one line's words (~5-12), once per swapped line
-    old.forEach((sp, k) => { const n = e.words[k]; if (n) for (const c of ['sung', 'now', 'hold', 'late']) n.classList.toggle(c, sp.classList.contains(c)) })
+    old.forEach((sp, k) => {
+      const n = e.words[k]
+      if (!n) return
+      for (const c of ['sung', 'now', 'hold', 'late']) n.classList.toggle(c, sp.classList.contains(c))
+      // and each syllable's (0.15.110, Marcy 2026-12-19: words popped twice): a rebuilt lit line got its sung syllable's
+      // "now" back only at the next frame, so its pop played again; set on the new element it never transitions
+      // loop: NOT-WORTH — one word's syllables (1-4)
+      if (sp.syl && n.syl && sp.syl.length === n.syl.length) sp.syl.forEach((o, j) => { for (const c of ['sung', 'now']) n.syl[j].classList.toggle(c, o.classList.contains(c)) })
+    })
     // loop: NOT-WORTH — the expressions playing (≤ ~5), once per swapped line
     for (const p of playing || []) {
       if (p.kind !== 'stretch' || !p.span) continue

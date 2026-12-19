@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.110-dev.1" date="2026-12-19" type="development">
+      <description>
+        <p>One pop per syllable</p>
+      </description>
+    </release>
     <release version="0.15.109-dev.1" date="2026-12-19" type="development">
       <description>
         <p>Held words on the right word again</p>

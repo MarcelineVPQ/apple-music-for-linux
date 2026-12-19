@@ -324,3 +324,43 @@ test('stream stats: the per-stage times become one log phrase', () => {
   assert.equal(stageText({ sep: [30, 120.5, 180, 3.9], emit: [30, 40, 55, 1.2], bogus: [1, 2, 3, 4], notes: ['x'] }),
     '; stages: sep 30× p50 120.5 p95 180 ms, 3.9 s · emit 30× p50 40 p95 55 ms, 1.2 s')
 })
+
+// 0.15.110 (Marcy 2026-12-19: words popped twice): an expression reaching the line being sung rebuilds it; the sung
+// syllable got its "now" back only at the next frame, so its pop (a CSS transition) played again
+test('a lit line rebuilt with new expression keeps its sung syllable lit on the new element (no second pop)', () => {
+  const { makeList } = require('../tools/stand-in-dom')
+  let wall = 1000
+  const timers = []
+  const saved = { perf: globalThis.performance, raf: globalThis.requestAnimationFrame, caf: globalThis.cancelAnimationFrame, now: Date.now }
+  Object.defineProperty(globalThis, 'performance', { value: { now: () => wall }, configurable: true, writable: true })
+  Date.now = () => wall
+  globalThis.requestAnimationFrame = (fn) => { timers.push(fn); return timers.length }
+  globalThis.cancelAnimationFrame = () => {}
+  try {
+    const list = makeList()
+    list.ownerDocument.defaultView.getComputedStyle = () => ({ fontSize: '16px' })
+    const view = require('../lyrics-view').createLyricsView({ container: list, layout: 'scroll', onSeek() {} })
+    const line = { t: 10, end: 16, text: 'we are singing home', words: [
+      { text: 'we', t: 10, end: 10.5 }, { text: 'are', t: 10.5, end: 11 },
+      { text: 'singing', t: 11, end: 12, syl: [{ text: 'sing', t: 11, end: 11.5 }, { text: 'ing', t: 11.5, end: 12 }] },
+      { text: 'home', t: 12, end: 16 }] }
+    view.setData({ key: 'k', lines: [line, { t: 20, end: 22, text: 'next', words: [{ text: 'next', t: 20, end: 22 }] }], source: 'apple' })
+    const frames = (n) => { for (let i = 0; i < n; i++) { wall += 16; const q = timers.splice(0); for (const f of q) f(wall) } }   // loop: NOT-WORTH — a test's frames
+    view.setTime({ anchor: 11.7, at: wall, playing: true })
+    frames(3)
+    const row = () => list.children.filter((c) => c.has && c.has('line'))[0]
+    const litSyl = () => row().all().filter((e) => e.has('s') && e.has('now'))
+    const before = litSyl()
+    assert.equal(before.length, 1, 'the second syllable of "singing" is lit')
+    // look-ahead's expression for this line arrives: a hold on "home", still to come
+    view.express({ key: 'k', expr: { format: 1, v: 2, words: [{ l: 0, w: 3, i0: 1, i1: 2, x: 'o', t: 12.1, e: 15.5, c: 0.9 }], voc: [] }, final: false })
+    const after = litSyl()
+    assert.equal(after.length, 1, 'lit on the rebuilt line at once, not a frame later')
+    assert.notEqual(after[0], before[0], 'the line was rebuilt')
+  } finally {
+    Object.defineProperty(globalThis, 'performance', { value: saved.perf, configurable: true, writable: true })
+    globalThis.requestAnimationFrame = saved.raf || (() => 0)   // the view's last frame request after the test: dropped
+    globalThis.cancelAnimationFrame = saved.caf || (() => {})
+    Date.now = saved.now
+  }
+})

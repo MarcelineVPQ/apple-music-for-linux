@@ -7,6 +7,13 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.110-dev.1] — One pop per syllable
+
+### Fixed
+- **A syllable no longer pops twice** on a first play. When look-ahead's expression for a line arrives while the line is
+  being sung, the line is redrawn; the syllable being sung got its lit state back only a frame later, so its pop played
+  again. It now keeps it straight away.
+
 ## [0.15.109-dev.1] — Held words on the right word again
 
 ### Fixed
