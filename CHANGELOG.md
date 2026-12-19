@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.98-dev.1] — Look-ahead play lights each word exactly when it is sung
+
+### Fixed
+- **Words lit before they were sung on a first play.** With look-ahead on, a line's first words could light on a guess, go dark again when their measured timing arrived, and light once more when sung: the highlight jumped back and forth at the start of each line. Now, while look-ahead measures a song's words, a word lights only at its measured time. If look-ahead's measuring stops for a song, its words light as before.
+
 ## [0.15.97-dev.1] — Development builds record each play for replays
 
 ### Added

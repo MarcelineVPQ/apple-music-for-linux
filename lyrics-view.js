@@ -158,6 +158,12 @@ function streamedLines(lines, msg, key) {
       floor = words[j].end
     }
     const out = Object.assign({}, line, { words })
+    // the words measured so far, from the line's start (look-ahead commits them in order): the ones that may light
+    // while the song's words come measured (0.15.98, litWords)
+    let measured = 0
+    // loop: NOT-WORTH — one streamed line's words (~5-12), per 'lyrics-stream' message
+    while (measured < words.length && words[measured].streamed) measured++
+    out.measured = measured
     // loop: HOT-PATH-OK — one streamed line's words (~5-12), per 'lyrics-stream' message (look-ahead hops)
     if (words.every((w) => w.streamed)) { out.aligned = true; delete out.estimated; delete out.repeat; delete out.repeatOf; delete out.streaming } else out.streaming = true
     next[i] = out
@@ -280,8 +286,8 @@ function versionNote(v) {
  * (-1 for none), `syl` the syllable of that word being sung (-1 when the word has no syllables or
  * sits between two of them).
  */
-function wordState(words, time) {
-  const pos = T.wordPos(words, time)
+function wordState(words, time, n) {
+  const pos = T.wordPos(words, time, n)
   const w = pos.now >= 0 ? words[pos.now] : null
   // a held note that has sung SUSTAIN_AFTER s into its hold settles into the sustain (hold: true)
   const from = w && (w.held || w.holdFrom != null) ? (w.holdFrom != null ? w.holdFrom : w.t) : null
@@ -523,6 +529,7 @@ function createLyricsView(opts) {
   let raf = 0
   let wake = 0
   let songOnset            // the song's onset stored with it ('lyrics-data' onset, s; undefined: none)
+  let measuredSong = false  // this song's words come measured (look-ahead), litWords; set by setData and 'lyrics-measured'
   let songKey = ''          // the recording (main's key; title|artist without one), matches 'lyrics-refined'/'-aligned' to the song on screen
   let hyphenate = null      // the song's hyphenator, for syllables of refined/aligned words
   let refined = false       // learned or live-refined word timing in use
@@ -668,6 +675,7 @@ function createLyricsView(opts) {
     songOnset = Number.isFinite(data.onset) ? data.onset : undefined
     refined = !!data.refined
     aligned = !!data.aligned
+    measuredSong = data.measured === true
     alignState = typeof data.alignState === 'string' ? data.alignState : ''
     if (songKey !== prevKey) {
       // a new song: its lyrics wait for its own time, never drawn with the previous song's clock
@@ -1375,8 +1383,8 @@ function createLyricsView(opts) {
   }
 
   // word and syllable classes for one line's words; only touches the DOM when the position changed
-  function paintWords(spans, words, time, last, side) {
-    const pos = wordState(words, time)
+  function paintWords(spans, words, time, last, side, n) {
+    const pos = wordState(words, time, n)
     if (last && last.k === pos.k && last.now === pos.now && last.syl === pos.syl && last.hold === pos.hold) return last
     // loop: HOT-PATH-OK — syllables to reset · the previous word's (a handful) per word/syllable change; the whole
     // line's only when it (re)lights (last null: a seek may have left one marked)
@@ -1403,6 +1411,25 @@ function createLyricsView(opts) {
       spans[i].classList.toggle('hold', i === pos.now && pos.hold)
     }
     return pos
+  }
+
+  // Exact words on a look-ahead play (0.15.98; Marcy 2026-12-18: a word lights exactly when it is sung, never on a
+  // guess). While this song's words come measured (main's 'lyrics-measured': look-ahead streams them a few seconds
+  // ahead of the listener), a line still on its estimate lights only its measured words (streamedLines measured);
+  // the estimate lit words before they were sung, then the measured times put them out again (the flicker,
+  // highlight-trace.js). Its backing row, never measured, waits too. undefined: every word may light (Apple's or
+  // learned timing, look-ahead off, or its stream failed: the estimate, as before).
+  function litWords(line) {
+    if (!measuredSong || !line.estimated || line.aligned || line.refined) return undefined
+    return line.measured || 0
+  }
+  // main: this song's words come measured from now on, or no longer (its stream failed)
+  function measured(msg) {
+    if (!msg || msg.key !== songKey || measuredSong === !!msg.on) return
+    measuredSong = !!msg.on
+    // loop: NOT-WORTH — the lit lines (1-3), once per change of the song's stream
+    for (const i of live) { const e = lineEls[i]; if (e) e.pos = e.bgPos = e.shown = e.bgShown = null }
+    if (clock) { render(T.clockTime(clock, performance.now())); updateFrames() }
   }
 
   // the highlight's direction check (highlight-trace.js, 0.15.96): a lit line's words going back while the song plays
@@ -1434,8 +1461,9 @@ function createLyricsView(opts) {
       const e = lineEls[i]
       const lit = live.has(i)
       if (!lit) { e.el.classList.add('active'); e.pos = e.bgPos = null; if (keys) e.el.setAttribute('aria-current', 'true') }
-      if (e.words.length) { e.pos = paintWords(e.words, lines[i].words, time + WORD_LEAD, e.pos, e.side); e.shown = traceBack(i, e, 'words', e.shown, e.pos, lit && !jump, time, lastTime) }
-      if (e.bg.length) { e.bgPos = paintWords(e.bg, lines[i].bg, time + WORD_LEAD, e.bgPos, e.side); e.bgShown = traceBack(i, e, 'bg', e.bgShown, e.bgPos, lit && !jump, time, lastTime) }
+      const n = litWords(lines[i])
+      if (e.words.length) { e.pos = paintWords(e.words, lines[i].words, time + WORD_LEAD, e.pos, e.side, n); e.shown = traceBack(i, e, 'words', e.shown, e.pos, lit && !jump, time, lastTime) }
+      if (e.bg.length) { e.bgPos = paintWords(e.bg, lines[i].bg, time + WORD_LEAD, e.bgPos, e.side, n === undefined ? undefined : 0); e.bgShown = traceBack(i, e, 'bg', e.bgShown, e.bgPos, lit && !jump, time, lastTime) }
     }
     let boundary = next.size !== live.size
     // loop: HOT-PATH-OK — the live lines (1-3) per rendered frame, a set lookup each (no allocation)
@@ -2023,6 +2051,7 @@ function createLyricsView(opts) {
     voice: (i) => lineVoice[i] || '',
     reportLit,
     stream,
+    measured,
     time: () => T.clockTime(clock, performance.now()),
     // the clock's speed now (0 paused, 0.5-1.5 while it eases) and its discontinuity count: the band follows both
     rate: () => C.rateAt(clock, performance.now()),

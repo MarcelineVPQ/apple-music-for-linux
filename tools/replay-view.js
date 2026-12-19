@@ -4,7 +4,7 @@
 // view's own frames run on a stand-in timeline (every requestAnimationFrame 1/60 s later, setTimeout at its time),
 // so it paints what the lyrics window painted. Returns every move back of a lit word (highlight-trace.js): the
 // flicker check. Not replayed: layout, the pop and other drawing (the stand-in has no CSS).
-//   replayView(doc) -> { backs: [row], frames, lines }
+//   replayView(doc) -> { backs: [row], frames, firstLit: { line index: the song time its first word lit } }
 'use strict'
 const { createSongClock } = require('../song-clock')
 const { makeList } = require('./stand-in-dom')
@@ -28,10 +28,21 @@ function replayView(doc) {
   globalThis.clearTimeout = drop
   let frames = 0
   const backs = []
+  const firstLit = {}
   try {
     const { createLyricsView } = require('../lyrics-view')
     const clock = createSongClock({ now: () => wall, epochNow: () => wall })
-    const view = createLyricsView({ container: makeList(), layout: 'scroll', onSeek() {}, onBack: (r) => backs.push(r) })
+    const list = makeList()
+    const view = createLyricsView({ container: list, layout: 'scroll', onSeek() {}, onBack: (r) => backs.push(r) })
+    // when each line's first word lit (song time): the lit lines (1-3) after each frame and time push
+    const lit = () => {
+      const rows = list.children.filter((e) => e.has('line'))
+      // loop: NOT-WORTH — the song's lines (a stand-in's), then a lit line's word spans, per replayed frame (a tool)
+      rows.forEach((e, i) => {
+        if (i in firstLit || !e.has('active')) return
+        if (e.all().some((w) => w.has('w') && (w.has('now') || w.has('sung')))) firstLit[i] = Math.round(view.time() * 1000) / 1000
+      })
+    }
     // loop: NOT-WORTH — the timers due before `t` (a frame per 1/60 s of a play), once per replay
     const runUntil = (t) => {
       for (;;) {
@@ -42,6 +53,7 @@ function replayView(doc) {
         wall = tm.due
         frames++
         tm.fn()
+        lit()
       }
       wall = t
     }
@@ -59,6 +71,8 @@ function replayView(doc) {
       else if (type === 'l.aligned') view.align(args[0])
       else if (type === 'l.refined') view.refine(args[0])
       else if (type === 'l.expr') view.express(args[0])
+      else if (type === 'l.measured') view.measured(args[0])
+      lit()
     }
     runUntil(last + 1000)
   } finally {
@@ -69,7 +83,7 @@ function replayView(doc) {
     globalThis.setTimeout = saved.st
     globalThis.clearTimeout = saved.ct
   }
-  return { backs, frames }
+  return { backs, frames, firstLit }
 }
 
 module.exports = { replayView, FRAME_MS }

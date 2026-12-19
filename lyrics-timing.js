@@ -63,11 +63,13 @@ function interludeProgress(g, time, dots = 3) {
 /**
  * Word position at `time`: k = words started, now = the word being sung (-1 between words).
  * Words before k other than `now` are sung; words from k on are upcoming.
+ * n (0.15.98): only the first n words may light (a look-ahead line lights only its measured words); default all.
  */
-function wordPos(words, time) {
+function wordPos(words, time, n = words.length) {
   let k = 0
+  const end = Math.min(n, words.length)
   // loop: HOT-PATH-OK — one line's words (≤ ~15), per frame while a word is being sung
-  while (k < words.length && words[k].t <= time) k++
+  while (k < end && words[k].t <= time) k++
   const now = k > 0 && time < words[k - 1].end ? k - 1 : -1
   return { k, now }
 }

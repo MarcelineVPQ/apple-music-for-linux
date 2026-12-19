@@ -1339,6 +1339,14 @@ function lookaheadStatusText() {
   if (lookahead.phase === 'on' && lookahead.song.ms > 0 && /^failed/.test(st)) return Math.round(lookahead.song.ms / 100) / 10 + ' s behind, but timed in sections: ' + st.replace(/^failed: /, '')
   return lookahead.status()
 }
+// Exact words on a look-ahead play (0.15.98, lyrics-view.js litWords): this song is delayed and its words are being
+// measured ahead of the listener, so a line still on its estimate lights only its measured words. Off when the
+// stream hasn't started (paused, no helper) or failed: the estimate lights them, as before.
+function wordsMeasured() {
+  if (!lookahead || lookahead.phase !== 'on' || !(lookahead.song.ms > 0) || !alignSession) return false
+  return /^(starting|streaming)$/.test(alignSession.streamState)
+}
+let measuredSent = ''   // cache: OK — key=the song and the state last sent ('lyrics-measured'); invalidated=either changes; bound=one string
 // the song report's look-ahead: "3 s (cuda)" while this song is delayed, else 'off'
 function lookaheadText() {
   if (!lookahead || lookahead.phase !== 'on' || !(lookahead.song.ms > 0)) return 'off'
@@ -1713,6 +1721,9 @@ async function lyricsTick() {
     // the song's sections from its lyrics (lyrics-sections.js): always in the data (for later uses), shown when the switch is on
     const sections = songSections.withSingers(songSections.songSections(lines, { title: state.title }), lines, got.singers || null, { artist: state.artist })
     const data = { key, title: state.title, artist: state.artist, album: state.album, duration: state.duration, lines, writers, sections, showSections: sectionsSetting(), source: got.source, lang: got.lang || '', status, lookup, version, appleFailed: !!got.appleFailed, estimate: !!settings.estimatedWordTiming, refined, aligned: prep.aligned, onset, alignState: alignNote }
+    // look-ahead measures this song's words: a line on its estimate lights only its measured ones (wordsMeasured)
+    data.measured = wordsMeasured()
+    measuredSent = key + '|' + data.measured
     // Expressive words: the song's measured expression, only when on and kept for these lyrics (else no field)
     const expr = expressiveFor(state.title, state.artist, plain ? prep.lines : base, key)
     if (expr) data.expr = expr
@@ -1753,6 +1764,9 @@ async function lyricsTick() {
   songClock.setSong(key, state.duration)
   const clockNow = Date.now() - readAt < 1000 ? songClock.push(heard.playbackTime, heard.isPlaying, key, readAt, { repeatOne: state.repeat === 1, coarse: state.coarseTime != null ? state.coarseTime : Number.isInteger(state.playbackTime) }) : null
   if (clockNow) sendLyrics('lyrics-time', clockNow)
+  // the song's stream started, or failed, since its lyrics were sent: its words light measured, or as before
+  const measuredNow = wordsMeasured()
+  if (lyricsKey === key && measuredSent !== key + '|' + measuredNow) { measuredSent = key + '|' + measuredNow; sendLyrics('lyrics-measured', { key, on: measuredNow }) }
   if (songReport.key === key) {
     const heardT = songClock.time()
     songReport.heard(key, heardT)

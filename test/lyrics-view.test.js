@@ -267,3 +267,21 @@ test('backingOffset: centred (both singers, the stage) — padded on the side th
   const left = V.backingOffset({ align: 'center', width: 400, words, anchor: { index: 0, after: false }, lead: 0, bgWidth: 100 })
   assert.equal(left.start + (400 - left.start - left.end - 100) / 2, 100)
 })
+
+// 0.15.98: a look-ahead line lights only its measured words (lyrics-view.js litWords)
+test('wordPos / wordState: only the first n words may light', () => {
+  const ws = [{ t: 1, end: 1.5, text: 'a' }, { t: 2, end: 2.5, text: 'b' }, { t: 3, end: 3.5, text: 'c' }]
+  assert.deepEqual(T.wordPos(ws, 3.2), { k: 3, now: 2 })
+  assert.deepEqual(T.wordPos(ws, 3.2, 1), { k: 1, now: -1 })
+  assert.deepEqual(T.wordPos(ws, 1.2, 0), { k: 0, now: -1 })
+  assert.equal(V.wordState(ws, 2.2, 1).now, -1)
+  assert.equal(V.wordState(ws, 2.2).now, 1)
+})
+
+test('streamedLines: a line counts its measured words from its start', () => {
+  const line = { t: 10, text: 'a b c', estimated: true, words: [{ t: 10, end: 10.4, text: 'a' }, { t: 10.5, end: 10.9, text: 'b' }, { t: 11, end: 11.4, text: 'c' }] }
+  const one = V.streamedLines([line], { key: 'k', lines: { 0: { text: 'a b c', words: [{ index: 0, text: 'a', t: 10.2, end: 10.5 }] } } }, 'k')
+  assert.equal(one.lines[0].measured, 1)
+  const two = V.streamedLines(one.lines, { key: 'k', lines: { 0: { text: 'a b c', words: [{ index: 1, text: 'b', t: 10.6, end: 10.9 }] } } }, 'k')
+  assert.equal(two.lines[0].measured, 2)
+})
