@@ -767,3 +767,28 @@ test('volume wiring: every volume control goes through setVolume; a held volume 
   assert.match(c, /sscanf\(line, "gain %lld", &v\) == 1 && v >= 0 && v <= 1000/)
   assert.match(c, /\* a->gain;/)
 })
+
+// 0.15.100 (Marcy 2026-12-18: the audio cut out every 5 s): Apple's animated album art is a looping video; each loop
+// fires 'seeking' on it. While a song is delayed, a video element's events are never the player's: no flush.
+test('controller: a looping album-art video\'s seeks never flush a delayed song', async () => {
+  const w = fakeWorld()
+  w.la.start()
+  await settle()
+  w.la.pageEvent({ ev: 'item', natural: false, title: 'Folded', kind: 'songs' })
+  w.la.pageEvent({ ev: 'playing' })
+  const before = w.sent.length
+  // loop: NOT-WORTH — a test's events
+  for (let i = 0; i < 4; i++) { w.la.pageEvent({ ev: 'seeking', t: 0, video: true }); w.la.pageEvent({ ev: 'seeked', t: 0, video: true }); w.la.pageEvent({ ev: 'playing', t: 0, video: true }) }
+  assert.deepEqual(w.sent.slice(before), [])
+  // the song's own seek still flushes
+  w.la.pageEvent({ ev: 'seeking', t: 60 })
+  assert.deepEqual(w.sent.slice(before), ['flush ' + MS])
+  w.la.stop()
+})
+
+test('main: the time reader counts a video element only while a music video plays (album art loops)', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'main.js'), 'utf8')
+  assert.match(src, /const songEl = \(el\) => itemIsVideo \|\| el\.tagName !== 'VIDEO';/)
+  assert.match(src, /if \(!songEl\(el\)\) continue;/)
+  assert.match(src, /\[\.\.\.document\.querySelectorAll\('audio, video'\)\]\.filter\(songEl\)/)
+})

@@ -7,6 +7,9 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+### Fixed
+- **Audio cutting out every few seconds with look-ahead.** Apple's animated album art is a short looping video; each time it looped, Sonata took it for a seek in the song and dropped a moment of the delayed audio, every few seconds for as long as the art played. The lyrics clock was pulled around by it too. Album-art videos are now ignored while a song plays; music videos are unchanged.
+
 ## [0.15.99-dev.1] — Held words after a hyphenated word show their hold
 
 ### Fixed

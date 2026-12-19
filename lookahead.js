@@ -572,6 +572,10 @@ function createLookahead(deps) {
   function pageEvent(raw, late) {
     const ev = cleanEvent(raw)
     if (!ev || phase !== 'on') return
+    // 0.15.100 (Marcy 2026-12-18: the audio cut out every 5 s): only songs are delayed, and a song is never a video:
+    // while one is, a video element's events (Apple's animated album art loops, a seek each loop) are not the player's.
+    // A flush on each loop cut the heard audio every few seconds.
+    if (ev.video && ev.ev !== 'item' && song.ms > 0) return
     // a jump to a song's start that comes just before its item change is the song changing, not a seek:
     // held BOUNDARY_SEEK_MS for the item; only then is it a seek (a flush and its gate)
     if (ev.ev === 'seeking' && !(ev.t >= LOAD_SEEK_S) && !late && song.ms > 0 && now() - itemAt >= LOAD_SEEK_MS) {

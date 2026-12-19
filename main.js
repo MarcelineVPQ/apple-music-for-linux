@@ -423,6 +423,11 @@ const nowPlayingScript = `(() => {
     const mk = MusicKit.getInstance();
     const item = mk.nowPlayingItem;
     const attrs = item ? item.attributes : null;
+    /* 0.15.100 (Marcy 2026-12-18: the audio cut out every 5 s): a song's time is never a video's. Apple's page shows
+       animated album art in a looping video; its loop read as the song's time (lyrics clock pulled around). A video
+       element counts only while the item playing is a music video. */
+    const itemIsVideo = /video/i.test(String((item && item.type) || (attrs && attrs.playParams && attrs.playParams.kind) || ''));
+    const songEl = (el) => itemIsVideo || el.tagName !== 'VIDEO';
     return {
       ok: true,
       isPlaying: mk.isPlaying,
@@ -446,6 +451,7 @@ const nowPlayingScript = `(() => {
         let best = NaN, bestScore = Infinity;
         // loop: NOT-WORTH — Apple's page has one or two media elements, read once a tick (2/s)
         for (const el of document.querySelectorAll('audio, video')) {
+          if (!songEl(el)) continue;
           const t = Number.isFinite(el.currentTime) ? el.currentTime : NaN;
           if (!(t > 0) || Math.abs(t - mkTime) >= 1.5) continue;
           const score = (el.paused ? 10 : 0) + Math.abs(t - (Number.isInteger(mkTime) ? mkTime + 0.5 : mkTime));
@@ -456,7 +462,8 @@ const nowPlayingScript = `(() => {
       /* 0.15.85: MusicKit's own time and every media element's (currentTime, paused): player-time.js learns an
          element's offset from the song when MusicKit gives whole seconds and the element doesn't agree */
       mkTime: mk.currentPlaybackTime || 0,
-      els: [...document.querySelectorAll('audio, video')].slice(0, 4).map((el) => [Number.isFinite(el.currentTime) ? el.currentTime : 0, el.paused ? 1 : 0]),
+      /* loop: HOT-PATH-OK — Apple's page has one to a few media elements, read once a tick (2/s) */
+      els: [...document.querySelectorAll('audio, video')].filter(songEl).slice(0, 4).map((el) => [Number.isFinite(el.currentTime) ? el.currentTime : 0, el.paused ? 1 : 0]),
       /* when that time was read (epoch ms): the views add the push's age (lyrics-timing freshTime) */
       readAt: Date.now(),
       artworkLarge: attrs && attrs.artwork && attrs.artwork.url
