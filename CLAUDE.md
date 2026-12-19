@@ -32,6 +32,7 @@ tools/check_budgets.sh [--soak]                         # resource budgets on it
 tools/smoke-start.sh [dist/…AppImage]                   # release startup smoke: the built app, isolated, 20 s, fails on an exception/Uncaught/crash
 node tools/rail-check.js <matrix|keys|loops|perf> …     # the rail's own checks (same isolated copy)
 node tools/drift-check/drift-check.js …                 # word-timing accuracy (docs/LYRIC-TIMING.md)
+node tools/replay.js <play-log file> [--clock]          # a recorded play (Development builds: <userData>/play-log) through this checkout: its song report
 ```
 
 ## Architecture

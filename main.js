@@ -10,7 +10,11 @@ const { Visualizer, RATE: VIZ_RATE } = require('./visualizer');
 const { createListenSession } = require('./listen-session')
 // the one song clock (song-clock.js, 0.15.62): every lyric consumer runs on its pushes (epoch-ms base)
 // lifetime: NOT-WORTH — one for the app's life, plain state (no timer, no listener)
-const songClock = require('./song-clock').createSongClock({ now: () => Date.now(), log: (m) => console.log(m) })
+// play logs (play-log.js, Development builds): each play's clock pushes, report inputs and lyrics payloads (no audio),
+// one file per play in <userData>/play-log (bounded), for tools/replay.js
+// lifetime: NOT-WORTH — one recorder for the app's life, plain state (no timer, no listener)
+const playLog = require('./play-log').createPlayLog({ dir: () => path.join(app.getPath('userData'), require('./play-log').DIR_NAME), version: app.getVersion(), on: () => require('./update-feed').isDevVersion(app.getVersion()), log: (m) => console.log(m) })
+const songClock = playLog.wrapClock(require('./song-clock').createSongClock({ now: () => Date.now(), log: (m) => console.log(m) }))
 // the lyrics window's highlight moves back (highlight-trace.js, 0.15.96): one log line each, capped per song
 const highlightBack = require('./highlight-trace').createBackLog((m) => console.log(m))
 // the song report (song-report.js): one journal entry per song shown in a lyric view, at its end; the per-line
@@ -18,12 +22,12 @@ const highlightBack = require('./highlight-trace').createBackLog((m) => console.
 // lifetime: OK — one keeper for the app's life; its one-shot timer is flushed at quit
 const playerTimeLib = require('./player-time')
 const playerTime = playerTimeLib.createPlayerTime({ log: (m) => console.log(m) })
-const songReport = require('./song-report').createSongReport({
-  log: (m) => console.log(m),
+const songReport = playLog.wrapReport(require('./song-report').createSongReport({
+  log: (m) => { console.log(m); if (m.startsWith('song report "')) playLog.written(m) },
   clock: () => songClock.corrections(),
   audio: (title) => (lookahead && lookahead.phase === 'on' ? lookahead.audioFor(title) : null),
   devLog: () => !!settings.sungNotesLog && updateFeed.isDevVersion(app.getVersion())
-})
+}))
 const alignSessionLib = require('./align-session')
 const alignHelperLib = require('./align-helper')
 const gameGuardLib = require('./game-guard')
@@ -1570,6 +1574,7 @@ function lyricViews() {
 function sendLyrics(channel, ...args) {
   // loop: HOT-PATH-OK — ≤ 2 views (lyrics window, visualizer), per lyrics push
   for (const w of lyricViews()) w.webContents.send(channel, ...args)
+  if (channel === 'lyrics-data' || channel === 'lyrics-expr' || playLog.RETIMES[channel]) playLog.sent(channel, args[0])   // the play log's lyrics payloads (play-log.js)
 }
 // a view joined (its page just loaded): resend the song and the art on the next tick
 // the lyrics feed runs while a lyric view is open, or while look-ahead runs (it learns songs with no view open:

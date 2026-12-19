@@ -7,6 +7,9 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+### Added
+- **Play logs and replays (Development builds).** Each play shown in a lyric view is recorded, without its audio: the player's time pushes, when each line's words, notes and expression arrived, what the lyrics window drew, the lyrics and expression sent, and its song report. One small file per play in Sonata's data folder (`play-log`), the newest 50 plays and the newest 50 with a helper failure. `node tools/replay.js <file>` runs a recorded play through the current code and prints its song report beside the recorded one, so a bad play can be checked against a new build in seconds. It also runs the play through the real lyrics view and lists every moment a lit word went back, with its cause (the flicker check).
+
 ## [0.15.96-dev.1] — Sonata's log names what moves the highlight back
 
 ### Added

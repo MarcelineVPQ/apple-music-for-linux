@@ -55,6 +55,7 @@
       "song-clock.js",
       "player-time.js",
       "song-report.js",
+      "play-log.js",
       "forget-song.js",
       "lyrics-view.js",
       "highlight-trace.js",
