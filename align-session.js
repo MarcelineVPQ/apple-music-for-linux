@@ -22,6 +22,7 @@ const T = require('./lyrics-timing')
 const { chunkStart, MONITOR_LATENCY } = require('./listen-session')
 const R = require('./recording-id')
 const LS = require('./lyrics-syllables')
+const LL = require('./lyrics-lanes')
 
 const RATE = 22050             // the Level 1 capture format; the bench shows no loss vs 44.1 kHz
 const CHANNELS = 2
@@ -372,6 +373,28 @@ function streamedMessage(raw, got) {
 // --- the request ---
 
 /** The lyric lines as the helper wants them: the original anchors (never estimates) and text. */
+// 0.15.103, singer recognition (engine feature "stream-singers"; Marcy 2026-12-18): the voices the credits name, for
+// a song whose lyrics don't say who sings: the artist's names, then each "feat." name in the title ("Don't Give Up
+// (feat. Kate Bush)" by Peter Gabriel: Peter Gabriel, Kate Bush). null: one voice named, or the lyrics already mark
+// two singers or more (Apple's own duet marks are used as they are).
+const MAX_VOICES = 8
+function creditedVoices(title, artist, raw) {
+  if (LL.singersOf((raw && raw.lines) || []).length >= 2) return null
+  const feat = String(title || '').match(/[([]\s*(?:feat\.?|ft\.?|featuring|with)\s+([^)\]]+)[)\]]/i)
+  const names = []
+  // loop: NOT-WORTH — the song's credited names (2-4), once per stream opened
+  for (const n of LL.creditedNames(artist).concat(feat ? LL.creditedNames(feat[1]) : [])) if (!names.includes(n)) names.push(n)
+  return names.length >= 2 ? names.slice(0, MAX_VOICES) : null
+}
+
+/** The helper's { "line": voice } -> { line: voice } with whole line numbers and voices 0..count only. */
+function cleanVoices(lines, count) {
+  const out = {}
+  // loop: NOT-WORTH — the lines whose voice changed (one, a song's worth when a second voice is found)
+  for (const [k, v] of Object.entries(lines)) if (/^\d{1,4}$/.test(k) && Number.isInteger(v) && v >= 0 && v <= count) out[Number(k)] = v
+  return out
+}
+
 function requestLines(raw) {
   // loop: NOT-WORTH — the song's or section's lines (tens) · once per helper job (submit/stream), not per frame
   return raw.map((l) => {
@@ -925,6 +948,12 @@ function createAlignSession(deps) {
       if (msg.notes && Number.isInteger(msg.line) && deps.notes && deps.notes.section) { s.sectionNotes = (s.sectionNotes || 0) + 1; deps.notes.section(s, msg.notes, { from: msg.line, to: msg.line, stream: true, early: !!msg.partial }) }
       return
     }
+    // who sings each line, by ear (engine feature "stream-singers"): { line: voice } for the lines whose voice changed,
+    // voice 1 the main artist, 2.. the featured names in order, 0 not sure (the line stays plain)
+    if (msg.type === 'singers') {
+      if (song === s && s.voices && msg.lines && typeof msg.lines === 'object') deps.send('lyrics-singers', { key: s.key, lines: cleanVoices(msg.lines, s.voices.length), names: s.voices })
+      return
+    }
     // the stream closed before the helper's answer came (Forget this song, a song change, a stop): nothing to update
     // (Marcy 2026-10-20, 0.15.92: "Cannot set properties of null (setting 'ready')", Cornbread forgotten mid-play; quote-ok: an error message)
     if (!s.stream) return
@@ -943,7 +972,8 @@ function createAlignSession(deps) {
   function openStream(s) {
     if (!s.lookahead || s.stream || s.streamFailed || !deps.helper.stream || paused()) return
     const id = 'l' + (++jobs)
-    const job = deps.helper.stream(id, { song: s.id, lines: requestLines(s.raw), language: s.info && s.info.lang, lead: s.lookahead / 1000, duration: s.info && s.info.duration, rate, notes: sectionNotesOn() }, (msg) => onStreamMessage(s, msg))
+    s.voices = creditedVoices(s.title, s.artist, s.raw)
+    const job = deps.helper.stream(id, { song: s.id, lines: requestLines(s.raw), language: s.info && s.info.lang, lead: s.lookahead / 1000, duration: s.info && s.info.duration, rate, notes: sectionNotesOn(), singers: s.voices ? s.voices.length : 0 }, (msg) => onStreamMessage(s, msg))
     s.stream = { id, job, parts: [], frames: 0, t: 0, next: 0, ready: false, words: 0 }
     // the helper can't stream (no GPU, a refusal, its exit): this song's sections are aligned as before
     // error: LOGGED-OK — one log line; the song plays on (delayed) with section timing
@@ -1041,7 +1071,7 @@ function createAlignSession(deps) {
     const until = s.plain ? s.buf.end : Math.min(s.buf.end, (sec ? sec.end : s.span.end) + TAIL_PAD)
     const spans = s.buf.spans
     let pcm = s.buf.pcm(until, req.offset)
-    if (whole && req.offset === 0 && deps.keepAudio) deps.keepAudio({ key: s.id, title: s.title, rate }, pcm)
+    if (whole && req.offset === 0 && deps.keepAudio) deps.keepAudio({ key: s.key || s.id, title: s.title, rate }, pcm)
     const start = track(s, () => { pcm = null })
     const id = 'a' + (++jobs)
     const lineHeard = (line, next) => {
@@ -1244,7 +1274,7 @@ function createAlignSession(deps) {
     notesOn(s, true)
     let pcm = s.buf.pcm(Math.min(s.buf.end, s.span.end + TAIL_PAD), 0)
     // Development builds: the heard song kept for the singer research (main writes it; nothing on Stable)
-    if (deps.keepAudio) deps.keepAudio({ key: s.id, title: s.title, rate }, pcm)
+    if (deps.keepAudio) deps.keepAudio({ key: s.key || s.id, title: s.title, rate }, pcm)
     const start = track(s, () => { pcm = null })
     const nid = 'n' + (++jobs)
     const syl = givenSyllables(s.raw, LS.hyphenatorFor((s.info && s.info.lang) || 'en'))
@@ -1533,6 +1563,7 @@ function createAlignSession(deps) {
 }
 
 module.exports = {
+  creditedVoices, cleanVoices,
   RATE, MIN_COVERAGE, STREAM_CHUNK, SECTION_LINES, ENTRY_VERSION,
   GIVEN_REACH_S, END_SLACK, fitToSong, alignedKey, findAligned, lyricsHash, validEntry, canAlign, untimed, canAlignPlain, plainTimed, canGiveNotes, givenSyllables, sectionGiven, separateMessages, givenNotesMessages, lyricSpan, applyAligned, prepareLines, sections, sectionRequest, finalMessages, sectionResult, mergeEntry, mergeWhole, withOffset,
   MAX_FILLS, refillSections,

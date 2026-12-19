@@ -1113,6 +1113,7 @@
   ipcRenderer.on('lyrics-aligned', (event, msg) => view.align(msg))
   ipcRenderer.on('lyrics-stream', (event, msg) => view.stream(msg))   // look-ahead play: words committed while the song plays
   ipcRenderer.on('lyrics-measured', (event, msg) => view.measured(msg))   // look-ahead play: words light only when measured (lyrics-view.js litWords)
+  ipcRenderer.on('lyrics-singers', (event, msg) => view.singers(msg))   // who sings each line, heard on the look-ahead stream (lyrics-view.js singers)
   ipcRenderer.on('lyrics-align-state', (event, text) => view.alignState(text))
   ipcRenderer.on('lyrics-expr-note', (event, note) => view.exprNote(note))   // Expressive words' line (lyrics-view.js showXNote)
   ipcRenderer.on('lyrics-expr', (event, msg) => view.express(msg))   // first play: a section's Expressive words, at a line boundary (lyrics-view.js express)

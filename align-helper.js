@@ -406,7 +406,7 @@ function createAlignHelper(opts, deps = {}) {
       // in order: a timed-out ping keeps its place (done() then finds no job), so its late pong never answers the next one
       const id = pings.shift()
       if (id) done(id, msg)
-    } else if (msg.type === 'stream' || msg.type === 'words' || msg.type === 'notes') {
+    } else if (msg.type === 'stream' || msg.type === 'words' || msg.type === 'notes' || msg.type === 'singers') {
       // look-ahead play's streaming job (stream()): its ready state, its committed words and each line's notes
       touch(msg.id)
       const p = pending.get(msg.id)
@@ -639,6 +639,8 @@ function createAlignHelper(opts, deps = {}) {
       if (head.duration) msg.duration = head.duration
       // first play: each line's notes (and Expressive words) ride with its words (engine feature "stream-notes")
       if (head.notes && features && features.includes('stream-notes')) msg.want = ['notes'].concat(wantFor(opts.want ? opts.want() : [], features) || [])
+      // who sings each line, by ear (engine feature "stream-singers"): the voices the credits name
+      if (head.singers >= 2 && features && features.includes('stream-singers')) msg.singers = head.singers
       const done = request(id, [msg], quietMs, on, true)
       let open = true
       const send = (m) => {

@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.103-dev.1] — Singers recognised by ear on first play
+
+### Added
+- **Who sings each line, by ear (Development builds, look-ahead play).** For a song whose lyrics mark one singer while its credits name more (Peter Gabriel's "Don't Give Up", with Kate Bush), the engine tells the voices apart as the song streams, before each line is sung: each singer gets their colour, and their name shows above the line wherever the singer changes. A line it isn't sure of stays plain; Apple's own duet marks are always used as they are. Needs engine 0.2.16 (Settings → Precise timing offers it).
+
 ## [0.15.102-dev.1] — Development builds keep heard songs for singer recognition
 
 ### Added

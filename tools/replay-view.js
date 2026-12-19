@@ -72,6 +72,7 @@ function replayView(doc) {
       else if (type === 'l.refined') view.refine(args[0])
       else if (type === 'l.expr') view.express(args[0])
       else if (type === 'l.measured') view.measured(args[0])
+      else if (type === 'l.singers') view.singers(args[0])
       lit()
     }
     runUntil(last + 1000)

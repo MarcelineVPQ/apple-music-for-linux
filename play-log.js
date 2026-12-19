@@ -28,7 +28,7 @@ const KEEP = 50
 const KEEP_FAILED = 50
 const MAX_EVENTS = 20000      // ~3 h of pushes at 2/s: a guard, a real play has ~1000
 // a line's word times changed while it plays: the lyrics window's view.stream / align / refine (tools/replay-view.js)
-const RETIMES = { 'lyrics-stream': 'l.stream', 'lyrics-aligned': 'l.aligned', 'lyrics-refined': 'l.refined', 'lyrics-measured': 'l.measured' }
+const RETIMES = { 'lyrics-stream': 'l.stream', 'lyrics-aligned': 'l.aligned', 'lyrics-refined': 'l.refined', 'lyrics-measured': 'l.measured', 'lyrics-singers': 'l.singers' }
 const REPORT_CALLS = ['begin', 'end', 'arrived', 'heard', 'setLookahead', 'mark', 'drawn', 'helper']
 
 function slug(s) { return String(s || '').normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'song' }

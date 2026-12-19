@@ -285,3 +285,35 @@ test('streamedLines: a line counts its measured words from its start', () => {
   const two = V.streamedLines(one.lines, { key: 'k', lines: { 0: { text: 'a b c', words: [{ index: 1, text: 'b', t: 10.6, end: 10.9 }] } } }, 'k')
   assert.equal(two.lines[0].measured, 2)
 })
+
+// 0.15.103: singer recognition: Apple marks every line of "Don't Give Up" as Peter Gabriel; the stream hears Kate Bush
+test('align-session creditedVoices: the artist then the feat. names; none when the lyrics mark singers', () => {
+  const S = require('../align-session')
+  const one = { lines: [{ text: 'a', agent: 'v1' }, { text: 'b', agent: 'v1' }] }
+  assert.deepEqual(S.creditedVoices("Don't Give Up (feat. Kate Bush)", 'Peter Gabriel', one), ['Peter Gabriel', 'Kate Bush'])
+  assert.deepEqual(S.creditedVoices('Islands in the Stream', 'Kenny Rogers & Dolly Parton', one), ['Kenny Rogers', 'Dolly Parton'])
+  assert.equal(S.creditedVoices('Sledgehammer', 'Peter Gabriel', one), null)
+  assert.equal(S.creditedVoices('X (feat. B)', 'A', { lines: [{ text: 'a', agent: 'v1' }, { text: 'b', agent: 'v2' }] }), null)
+  assert.deepEqual(S.cleanVoices({ 0: 1, 8: 2, x: 2, 9: 5, 10: 0, 11: 1.5 }, 2), { 0: 1, 8: 2, 10: 0 })
+})
+
+test('view singers: heard voices colour the lines and name the singer where the voice changes', () => {
+  const { makeList } = require('../tools/stand-in-dom')
+  const list = makeList()
+  const V = require('../lyrics-view')
+  const view = V.createLyricsView({ container: list, layout: 'scroll', onSeek() {} })
+  const lines = [0, 1, 2, 3].map((k) => ({ t: 10 + k * 5, end: 14 + k * 5, text: 'line ' + k, agent: 'v1', words: [{ text: 'line', t: 10 + k * 5, end: 12 + k * 5 }, { text: String(k), t: 12 + k * 5, end: 14 + k * 5 }] }))
+  view.setData({ key: 'dgu', title: "Don't Give Up (feat. Kate Bush)", artist: 'Peter Gabriel', lines, source: 'apple' })
+  view.singers({ key: 'dgu', lines: { 0: 1, 1: 1, 2: 2, 3: 0 }, names: ['Peter Gabriel', 'Kate Bush'] })
+  const els = list.children.filter((c) => c.classList && c.classList.contains('line'))
+  assert.equal(els[0].dataset.singer, 'Peter Gabriel')
+  assert.ok(els[0].classList.contains('tagged'))
+  assert.ok(!els[1].classList.contains('tagged'))
+  assert.ok(els[2].classList.contains('singer-2') && els[2].dataset.singer === 'Kate Bush')
+  assert.ok(!els[3].classList.contains('singer-2') && !els[3].classList.contains('tagged'))
+  // another song's message changes nothing; a re-layout of this song keeps the heard voices
+  view.singers({ key: 'other', lines: { 0: 2 } })
+  view.setData({ key: 'dgu', title: "Don't Give Up (feat. Kate Bush)", artist: 'Peter Gabriel', lines, source: 'apple' })
+  const again = list.children.filter((c) => c.classList && c.classList.contains('line'))
+  assert.ok(again[2].classList.contains('singer-2'))
+})

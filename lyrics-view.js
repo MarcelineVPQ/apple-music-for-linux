@@ -529,6 +529,9 @@ function createLyricsView(opts) {
   let raf = 0
   let wake = 0
   let songOnset            // the song's onset stored with it ('lyrics-data' onset, s; undefined: none)
+  // who sings each line, heard on the look-ahead stream (0.15.103, singer recognition; main 'lyrics-singers'): for a
+  // song whose lyrics mark one singer. Kept across re-layouts of the same song, dropped with it.
+  let heard = null          // cache: OK — key=songKey; invalidated=a new song (setData) or Apple's own duet marks; bound=the song's lines
   let measuredSong = false  // this song's words come measured (look-ahead), litWords; set by setData and 'lyrics-measured'
   let songKey = ''          // the recording (main's key; title|artist without one), matches 'lyrics-refined'/'-aligned' to the song on screen
   let hyphenate = null      // the song's hyphenator, for syllables of refined/aligned words
@@ -862,7 +865,40 @@ function createLyricsView(opts) {
       showNotes()
       showXNote()
     }
+    if (heard && heard.key !== songKey) heard = null
+    duetMarked = !!prep.duet.duet
+    applyHeard()
     if (clock) render(T.clockTime(clock, performance.now()))
+  }
+
+  // the singer of each line, heard (msg: { key, lines: { line: voice }, names }; voice 1 the main artist, 2.. the
+  // featured names, 0 not sure): the sung colour per singer (singer 2 and on: --active-2, the duet colours) and the
+  // singer's name above the line wherever the voice changes. Apple's own duet marks always win (none applied then).
+  let duetMarked = false
+  function singers(msg) {
+    if (!msg || msg.key !== songKey || !msg.lines || typeof msg.lines !== 'object') return
+    if (!heard || heard.key !== songKey) heard = { key: songKey, lines: {}, names: [] }
+    Object.assign(heard.lines, msg.lines)
+    if (Array.isArray(msg.names)) heard.names = msg.names.map((n) => String(n).slice(0, 80))
+    applyHeard()
+  }
+  function applyHeard() {
+    if (!heard || heard.key !== songKey || duetMarked) return
+    let prev = 0
+    // loop: NOT-WORTH — the song's lines (tens), once per singers message (a few per song) or re-layout
+    for (let i = 0; i < lineEls.length; i++) {
+      const e = lineEls[i]
+      if (!e || !e.el) continue
+      const v = Number(heard.lines[i]) || 0
+      const voice = v >= 2 && (v - 1) % 2 ? 'singer-2' : ''
+      e.el.classList.toggle('singer-2', voice === 'singer-2')
+      lineVoice[i] = voice
+      const tag = v > 0 && v !== prev
+      e.el.classList.toggle('tagged', tag)
+      if (tag) e.el.dataset.singer = heard.names[v - 1] || 'Singer ' + v
+      else delete e.el.dataset.singer
+      if (v > 0) prev = v
+    }
   }
 
   // a line's words (the karaoke layer's main row) with its measured expression xl (lineExpressions; [] = none)
@@ -2053,6 +2089,7 @@ function createLyricsView(opts) {
     reportLit,
     stream,
     measured,
+    singers,
     time: () => T.clockTime(clock, performance.now()),
     // the clock's speed now (0 paused, 0.5-1.5 while it eases) and its discontinuity count: the band follows both
     rate: () => C.rateAt(clock, performance.now()),
