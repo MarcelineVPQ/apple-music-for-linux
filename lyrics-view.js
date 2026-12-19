@@ -702,7 +702,7 @@ function createLyricsView(opts) {
     stopFrames()
     endExpressions()
     xpend = null
-    xdoc = data.expr && Array.isArray(data.expr.words) && (data.expr.words.length || (Array.isArray(data.expr.voc) && data.expr.voc.length)) ? X.onLyricsClock(data.expr, data.lines) : null
+    xdoc = data.expr && Array.isArray(data.expr.words) && (data.expr.words.length || (Array.isArray(data.expr.voc) && data.expr.voc.length)) ? data.expr : null
     ghostLayer = null
     if (sungEl) { sungEl = null; opts.onSung(null) }   // the old song's word goes with its lines
     if (data.lang) container.lang = data.lang
@@ -956,7 +956,7 @@ function createLyricsView(opts) {
   function applyExpr() {
     const p = xpend
     if (!p) return
-    const d = p.expr.words.length || (Array.isArray(p.expr.voc) && p.expr.voc.length) ? X.onLyricsClock(p.expr, lines) : null
+    const d = p.expr.words.length || (Array.isArray(p.expr.voc) && p.expr.voc.length) ? p.expr : null
     let left = 0
     // loop: NOT-WORTH — the song's lines (tens), once per line boundary while an expression waits (a few per song)
     for (let i = 0; i < lineEls.length; i++) {
@@ -1567,8 +1567,7 @@ function createLyricsView(opts) {
   function sungReport(i) {
     const e = lineEls[i]
     const line = lines[i]
-    // cache: OK — key=the waiting expression; invalidated=a new xpend; bound=one doc (onLyricsClock walks it once)
-    const d = xpend ? (xpend.onClock || (xpend.onClock = X.onLyricsClock(xpend.expr, lines))) : xdoc
+    const d = xpend ? xpend.expr : xdoc
     const r = X.lineExprReport(d, i, line.words, line.text != null ? T.wordGlue(line.text, line.words) : null, line.text)
     // loop: NOT-WORTH — the line's drawn words (0-3), once per line sung
     const drawn = e && e.x ? e.x.filter((x) => X.shows(x.m)).length : 0

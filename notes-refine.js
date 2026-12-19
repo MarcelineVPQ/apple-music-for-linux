@@ -125,6 +125,15 @@ function better(fresh, old) {
  * only when the fresh pass split it into the same number of syllables.
  * -> { entry, improved: [line], before, after } (before/after: summary())
  */
+// The notes model an entry's expression was measured with ('sonata-notes YYYY-MM-DD', dated: newer sorts later); an
+// expression replaced by a newer model's measurement carries exprModel (0.15.107)
+function exprModel(e) { return String((e && (e.exprModel || e.model)) || '') }
+/** Whether entry e's expression came from an older notes model than `model` (a fresh pass's): then any line the fresh
+ * pass measured replaces it, better notes or not (Marcy 2026-12-19: Nude kept October's 4 expressive words for good). */
+function exprOlder(e, model) { const m = String(model || ''); return !!m && exprModel(e) < m }
+/** Whether entry e's notes or expression are from an older notes model than `model` (main.js notesUpgradeDue). */
+function modelOlder(e, model) { const m = String(model || ''); return !!m && (String((e && e.model) || '') < m || exprOlder(e, m)) }
+
 function merge(old, fresh, meta = {}) {
   const qo = lineQuality(old) || []
   const qf = lineQuality(fresh) || []
@@ -137,11 +146,14 @@ function merge(old, fresh, meta = {}) {
   const sylOf = (e) => { const m = new Map(); e.syl.forEach((s, i) => { const a = m.get(s[3]) || []; a.push(i); m.set(s[3], a) }); return m }
   const oSyl = sylOf(old); const fSyl = sylOf(fresh)
   const improved = []
+  const notesOlder = !!fresh.model && String(old.model || '') < String(fresh.model)
   // loop: NOT-WORTH — the song's sung lines (tens), once per refine pass
   for (const lo of qo) {
     const lf = fBy.get(lo.line)
     const os = oSyl.get(lo.line) || []; const fs = fSyl.get(lo.line) || []
-    if (!better(lf, lo) || os.length !== fs.length) continue
+    // a newer notes model's line replaces an older one's unless it covers fewer syllables (0.15.107)
+    const newer = notesOlder && lf && lf.covered >= lo.covered
+    if ((!better(lf, lo) && !newer) || os.length !== fs.length) continue
     improved.push(lo.line)
     // loop: NOT-WORTH — a line's syllables (≤ ~20), per improved line, once per refine pass (sheetNotesDone), not per tick
     const map = new Map(fs.map((fi, k) => [fi, os[k]]))
@@ -168,6 +180,18 @@ function merge(old, fresh, meta = {}) {
       }
     }
   }
+  // an expression from an older notes model: every line the fresh pass measured takes its words (the lines improved
+  // above already did), the rest keep theirs; the entry then says which model its expression is from
+  if (exprOlder(old, fresh.model) && fresh.expr && Array.isArray(fresh.expr.words) && fresh.expr.words.length) {
+    // loop: NOT-WORTH — the fresh pass's Expressive words (hundreds), once per refine pass (sheetNotesDone)
+    const lines = new Set(fresh.expr.words.map((w) => w.l))
+    const base = out.expr && Array.isArray(out.expr.words) ? out.expr : { format: fresh.expr.format, v: fresh.expr.v, words: [], voc: [] }
+    // loop: NOT-WORTH — the entry's Expressive words (hundreds) + the fresh vocalise spans (a few), once per refine pass
+    out.expr = Object.assign({}, base, { v: fresh.expr.v, words: base.words.filter((w) => !lines.has(w.l)).concat(fresh.expr.words.filter((w) => lines.has(w.l))).sort((a, b) => a.l - b.l || a.w - b.w),
+      voc: Array.isArray(fresh.expr.voc) ? fresh.expr.voc : base.voc || [] })
+    out.exprModel = fresh.model
+  }
+  if (notesOlder) out.model = fresh.model   // the newer model measured it: not again for this model
   // loop: NOT-WORTH — the song's notes (hundreds), sorted once per refine pass (sheetNotesDone), not per tick
   out.notes.sort((a, b) => a[0] - b[0])
   if (!('expr' in out) && 'expr' in fresh) out.expr = fresh.expr
@@ -213,4 +237,4 @@ function statusText(q, refining) {
   return null
 }
 
-module.exports = { TARGET, STILL_MAX, MAX_PLAYS, CONF_STEP, HISTORY_MAX, lineQuality, summary, refineDue, better, merge, quality, logStart, logDone, statusText, INFO }
+module.exports = { exprOlder, modelOlder, TARGET, STILL_MAX, MAX_PLAYS, CONF_STEP, HISTORY_MAX, lineQuality, summary, refineDue, better, merge, quality, logStart, logDone, statusText, INFO }

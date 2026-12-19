@@ -834,7 +834,7 @@ function getAlignSession() {
 function notesMissing(title, artist, hash) {
   return getNotesSwitch().wanted() && ((sheetNotesOn() && getSheetStore().missing(title, artist, hash)) ||
     (expressiveOn() && alignHelper && (!alignHelper.answered || alignHelper.serves('expr')) && expressiveMissing(title, artist, hash)) ||
-    ((sheetNotesOn() || expressiveOn()) && (notesRelearn(title, artist, hash) || notesRefineDue(title, artist, hash))))
+    ((sheetNotesOn() || expressiveOn()) && (notesRelearn(title, artist, hash) || notesRefineDue(title, artist, hash) || notesUpgradeDue(title, artist, hash))))
 }
 
 // "Sung notes (developer log)" (Settings → Precise timing; Development channel only, off by default;
@@ -1047,6 +1047,23 @@ function notesRefineDue(title, artist, hash) {
   if (refineLogged !== id) { refineLogged = id; console.log('align: ' + notesRefine.logStart(title, due)) }
   return true
 }
+// a learned song whose notes or expression come from an older notes model than the engine's (0.15.107, Marcy
+// 2026-12-19: every improvement reaches every song she plays, nothing to do by hand): measured again on this play, like
+// a refine play, settled or not; its lines take the new model's measurements (notes-refine.js merge, exprOlder) and the
+// entry then carries the new model, so it happens once per model. The engine's model id comes with its pong (0.2.19).
+function notesUpgradeDue(title, artist, hash) {
+  const model = alignHelper ? alignHelper.notesModel : ''
+  if (!model) return false
+  const store = getSheetStore()
+  const e = store.get(title, artist)
+  if (!sheetModel.entryValid(e, hash) || e.partial || !store.retryAllowed(title, artist) || !notesRefine.modelOlder(e, model)) return false
+  if (alignSession && alignSession.waiting) return false
+  refining = { id: title + '|' + artist, below: 0, upgrade: true, status: { text: 'Measuring this song again with the newer notes model', info: notesRefine.INFO } }
+  songReport.mark(refining.id, 'upgrade play')
+  const id = refining.id + '|' + model
+  if (refineLogged !== id) { refineLogged = id; console.log('align: "' + title + '": notes from ' + (e.exprModel || e.model || 'an older model') + ', the engine has ' + model + ' — measuring again this play') }
+  return true
+}
 // the status line of a song's notes (lyric views' note, the Studio's band): refining or settled, coverage (not accuracy)
 // cache: OK — key=the entry object (a new pass is a new object); invalidated=another entry; bound=one result
 let refineQ = { entry: null, q: null }
@@ -1234,8 +1251,19 @@ function firstPlaySection(s, part, sec) {
   // loop: NOT-WORTH — the section's expr words (≤ ~60), once per section
   if (part.expr && Array.isArray(part.expr.words)) songReport.arrived(s.key, 'expr', [...new Set(part.expr.words.map((w) => w && w.line))], at)
   // Expressive words: the section's expression, merged (each line comes from one section); a refine play of a learned
-  // song keeps drawing its learned expression (the refined lines arrive with the merge, sheetNotesDone)
-  const learned = !!(refining && refining.id === s.title + '|' + s.artist)
+  // song keeps drawing its learned expression (the refined lines arrive with the merge, sheetNotesDone), unless that
+  // expression is from an older notes model (0.15.107): then this play's measurements replace it line by line as they
+  // come, the lines not heard yet keeping the old ones meanwhile
+  let learned = !!(refining && refining.id === s.title + '|' + s.artist)
+  if (learned && part.model) {
+    let saved = null
+    // error: NOT-WORTH — a store read that throws: the learned expression stays (as before)
+    try { saved = getSheetStore().get(s.title, s.artist) } catch (e) {}
+    if (saved && notesRefine.exprOlder(saved, part.model)) {
+      learned = false
+      if (!firstPlay.expr && saved.expr) firstPlay.expr = saved.expr
+    }
+  }
   if (!learned && expressiveOn() && alignHelper && alignHelper.serves('expr')) {
     const add = expressive.compact(part.expr, 0)
     if (add) {

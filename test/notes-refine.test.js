@@ -160,3 +160,34 @@ test('every timed sung syllable is represented where its pitch was heard (fillNo
   assert.ok(f.notes.every((n, i) => i === 0 || n.t >= f.notes[i - 1].end - 1e-9))
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'sheet-notes-ui.js'), 'utf8'), /M\.fillNotes\(M\.expand\(entry\)\)/)
 })
+
+test('an expression from an older notes model: every line the fresh pass measured replaces it, better notes or not (0.15.107)', () => {
+  // Marcy 2026-12-19: a song learned in October kept its 4 expressive words: the notes never came out better, so
+  // its expression was never replaced
+  const w = (l, k, t) => ({ l, w: k, t, e: t + 1, m: 1 })
+  const old = Object.assign(song(3, () => true), { model: 'sonata-notes 2026-10-17', expr: { format: 1, v: 2, words: [w(2, 0, 8)], voc: [] } })
+  const fresh = Object.assign(song(3, () => true), { model: 'sonata-notes 2026-10-20', expr: { format: 1, v: 2, words: [w(0, 1, 0.75), w(1, 2, 5.5)], voc: [] } })
+  const res = r.merge(old, fresh, { at: 'now' })
+  assert.deepStrictEqual(res.improved, [0, 1, 2])                                   // a newer model: its notes too (as many covered)
+  assert.deepStrictEqual(res.entry.expr.words.map((x) => x.l + ':' + x.w), ['0:1', '1:2', '2:0'])   // measured lines new, line 2 kept
+  assert.strictEqual(res.entry.exprModel, 'sonata-notes 2026-10-20')
+  // the same model: the old rule (only lines whose notes came out better)
+  const same = r.merge(Object.assign({}, old, { model: 'sonata-notes 2026-10-20' }), fresh, { at: 'now' })
+  assert.deepStrictEqual(same.entry.expr.words.map((x) => x.l + ':' + x.w), ['2:0'])
+  assert.ok(r.exprOlder(old, 'sonata-notes 2026-10-20') && !r.exprOlder(res.entry, 'sonata-notes 2026-10-20') && !r.exprOlder(old, ''))
+})
+
+test('a newer notes model: its lines replace the older model\'s unless they cover fewer syllables; the entry then carries it', () => {
+  const old = Object.assign(song(2, () => true, 900), { model: 'sonata-notes 2026-10-20' })
+  // as many syllables covered, lower confidence: kept by the old rule, taken from a newer model
+  const fresh = Object.assign(song(2, (l, k) => l === 0 || k < 2, 600), { model: 'sonata-notes 2026-12-19' })
+  const res = r.merge(old, fresh, { at: 'now' })
+  assert.deepStrictEqual(res.improved, [0])                  // line 1 covers fewer: kept
+  assert.strictEqual(res.entry.model, 'sonata-notes 2026-12-19')
+  assert.ok(r.modelOlder(old, 'sonata-notes 2026-12-19') && !r.modelOlder(res.entry, 'sonata-notes 2026-12-19'))
+  assert.ok(!r.modelOlder(old, ''), 'an engine that names no model: nothing to upgrade')
+  // main: the trigger and the helper's model
+  const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8')
+  assert.match(main, /notesRefineDue\(title, artist, hash\) \|\| notesUpgradeDue\(title, artist, hash\)/)
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'align-helper.js'), 'utf8'), /notesModel = typeof pong\.notes_model === 'string'/)
+})

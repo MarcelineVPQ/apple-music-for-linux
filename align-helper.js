@@ -351,6 +351,7 @@ function createAlignHelper(opts, deps = {}) {
   let features = null         // the running helper's pong features (null: none answered since it started)
   // cache: OK — key=the installed engine; invalidated=every pong (an updated engine answers its own); bound=one list
   let known = null            // the last pong's features from any helper process (serves(): before this one has answered)
+  let notesModel = ''         // the last pong's notes model id (notes_model; main.js notesUpgradeDue)
 
   function fail(id, err) {
     const p = pending.get(id)
@@ -562,7 +563,7 @@ function createAlignHelper(opts, deps = {}) {
       // a ping that failed while its helper still runs keeps its slot in `pings`: a late pong is dropped
       // there, never given to the next ping (QC #3); with no helper (never sent, or exited) the slot goes
       return request(id, [{ cmd: 'ping' }], PING_TIMEOUT_MS).catch((e) => { if (!child) pings = pings.filter((p) => p !== id); throw e }).then(checkProtocol)
-        .then((pong) => { features = known = Array.isArray(pong.features) ? pong.features : []; return pong })
+        .then((pong) => { features = known = Array.isArray(pong.features) ? pong.features : []; notesModel = typeof pong.notes_model === 'string' ? pong.notes_model.slice(0, 80) : ''; return pong })
     },
     /** messages: iterable of protocol messages for job `id` (align-session.js alignMessages) */
     align(id, messages) { return request(id, messages, jobTimeoutMs) },
@@ -679,7 +680,9 @@ function createAlignHelper(opts, deps = {}) {
     /** Whether the engine said it serves a feature (its last pong, e.g. 'expr'); false before any pong. */
     serves(feature) { return !!known && known.includes(feature) },
     /** Whether any helper process answered a ping yet (serves() is only meaningful then). */
-    get answered() { return !!known }
+    get answered() { return !!known },
+    /** The engine's notes model id ('sonata-notes YYYY-MM-DD', engine 0.2.19; '' before or from an older engine). */
+    get notesModel() { return notesModel }
   }
   return api
 }

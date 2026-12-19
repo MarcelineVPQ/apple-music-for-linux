@@ -7,6 +7,15 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.107-dev.1] — Every song you play keeps improving
+
+### Changed
+- **Every improvement to the notes and Expressive words reaches the songs you've already learned, by themselves.** With engine 0.2.19 the engine says which notes model it measures with; a song whose saved notes or expression came from an older model is measured again on its next play (learned, settled or not), and its lines take the new measurements unless they'd lose notes. During that play the new expression shows line by line as it's measured. Once per model, nothing to do by hand.
+- **A refine play no longer keeps old expression forever**: expression from an older model is replaced by this play's measurement on every line it measured, even where the notes didn't come out better ("Nude" had kept 4 expressive words from October).
+
+### Removed
+- **The per-song shift of held words from 0.15.101.** It slid a song's measured expression onto Apple's word times when they disagreed by a steady amount; that disagreement was the album clock running half a second ahead, fixed in 0.15.106.
+
 ## [0.15.106-dev.1] — Lyrics on time through a whole album
 
 ### Fixed

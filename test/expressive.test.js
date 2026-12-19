@@ -1088,34 +1088,3 @@ test('lineExpressions: a held "sun" after a hyphenated word is drawn on "sun", s
   assert.ok(!report.skip['words differ'], JSON.stringify(report.skip))
   assert.equal(report.skip['wrong repeat'], 1)
 })
-
-// 0.15.101: a song whose measured vowels sit a steady 0.6 s after its lyrics' words (Midnight Sun, her play) moves
-// onto the lyrics' clock; a song already on it (Nicole Kidman: 0.02 s) and scattered gaps stay as they are
-test('songOffset / onLyricsClock: a steady offset is measured and removed, an ordinary lag is not', () => {
-  const lines = []
-  const words = []
-  // loop: NOT-WORTH — a test's song
-  for (let l = 0; l < 30; l++) {
-    const t = 10 + l * 4
-    lines.push({ text: 'hold me', words: [{ text: 'hold', t, end: t + 0.5 }, { text: 'me', t: t + 0.5, end: t + 2.5 }] })
-    words.push({ l, w: 1, i0: 1, i1: 2, x: 'e', t: t + 0.5 + 0.63, e: t + 2.5 + 0.63, env: [[t + 1.2, 0.1], [t + 2, 0.2]] })
-  }
-  const doc = { words, voc: [{ t: 200.63, e: 203.63 }] }
-  assert.equal(X.songOffset(doc, lines), 0.63)
-  const a = X.onLyricsClock(doc, lines)
-  assert.equal(a.words[0].t, 10.5)
-  assert.equal(a.words[0].e, 12.5)
-  assert.equal(a.words[0].env[0][0], 10.57)
-  assert.equal(a.voc[0].t, 200)
-  assert.equal(doc.words[0].t, 11.13, 'the measured doc itself is not changed')
-  // the held "me" is now on time for its word
-  const got = X.lineExpressions(a, 0, lines[0].words, null, lines[0].text)
-  assert.ok(got.some((o) => o.i === 1 && o.m.hold >= 1.9))
-  // an ordinary lag (0.1 s) or too few words: no shift
-  const lag = { words: words.map((x) => Object.assign({}, x, { t: x.t - 0.53, e: x.e - 0.53 })) }
-  assert.equal(X.songOffset(lag, lines), 0)
-  assert.equal(X.songOffset({ words: words.slice(0, 10) }, lines), 0)
-  // scattered gaps: no single offset
-  const scat = { words: words.map((x, k) => Object.assign({}, x, { t: x.t + (k % 2 ? 1.2 : -0.6) })) }
-  assert.equal(X.songOffset(scat, lines), 0)
-})
