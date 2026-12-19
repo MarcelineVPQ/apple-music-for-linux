@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.110-dev.1",
-  "file": "sonata-0.15.110-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.110-dev.1/sonata-0.15.110-dev.1-x86_64.AppImage",
-  "sha512": "e8e4e404c2dab1c249519000e75e2fae3db5b7a6737d7d9905cd26a079e083c3ba84ce075169945a7d664072072bf5043191768d5e8bdac7436620e783ebba2b",
-  "size": 127397148,
-  "date": "2026-12-19T21:10:11Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.110-dev.1",
-  "notes": "### Fixed\n- **A syllable no longer pops twice** on a first play. When look-ahead's expression for a line arrives while the line is\n  being sung, the line is redrawn; the syllable being sung got its lit state back only a frame later, so its pop played\n  again. It now keeps it straight away.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.110-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.111-dev.1",
+  "file": "sonata-0.15.111-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.111-dev.1/sonata-0.15.111-dev.1-x86_64.AppImage",
+  "sha512": "5fa91d2a8268d8a1ebf9f2941d92ceb081921bc0a14bef805a7d1675f15701db69208d42b1d11b206a41b445ffec339d0154bf071615fdf6ec64d5dcb2cfc0e2",
+  "size": 127397084,
+  "date": "2026-12-19T22:40:21Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.111-dev.1",
+  "notes": "### Fixed\n- **\"Paused while a game runs\" when no game ran.** The gaming guard pauses Precise timing for a game and for other work on the graphics card (a test run, another program); the notes line said \"game\" for both. It says \"Paused while the graphics card is busy\" when that is the reason.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.111-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
