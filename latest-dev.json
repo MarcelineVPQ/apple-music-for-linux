@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.114-dev.1",
-  "file": "sonata-0.15.114-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.114-dev.1/sonata-0.15.114-dev.1-x86_64.AppImage",
-  "sha512": "d5cdf5ec07ce6bbb6a080c277df802401594539e277b9e6dc993ecc56da9832be8ead58ed35bf7f4bd92295a5a9cdef1d01691a37e32e854fe35465e394fa4cf",
-  "size": 127397158,
-  "date": "2026-12-19T23:24:50Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.114-dev.1",
-  "notes": "### Added\n- **Development builds keep voice training data.** A song whose lyrics mark two or more singers, heard to the end, is kept on this PC in the voice-data folder: its audio in mono, and who sings each line (and each word, when timed). It is the teaching material for a voice model that tells singers apart, for groups where today's model cannot (Sure Shot). Nothing is sent anywhere; collection stops at 4 GB; never on Stable.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.114-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.115-dev.1",
+  "file": "sonata-0.15.115-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.115-dev.1/sonata-0.15.115-dev.1-x86_64.AppImage",
+  "sha512": "43776d3a1552721878080a518c79d085b4ac6f572d6f2c9586720e7fd2dfa11edc2faa765e316630898d4c8e2c71cc8a8602d799aa756026e39e27d8e2d0d316",
+  "size": 127405259,
+  "date": "2026-12-19T23:53:37Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.115-dev.1",
+  "notes": "### Added\n- **A graphics card meter in the notes band.** Two thin bars beside the notes status: the card's use and its graphics memory, Sonata's own share in colour and other programs' in grey. Green while there is room, amber when the card is busy (70 %) or its memory nearly full (85 %), red when another program takes the card and precise timing waits for it. Hover for the numbers. NVIDIA cards; checked every 2 seconds, only while the band shows.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.115-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
