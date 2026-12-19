@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.106-dev.1] — Lyrics on time through a whole album
+
+### Fixed
+- **Words lit about half a second early when an album played straight through.** From the second song on, Apple's player keeps counting from the album's first song, and Sonata works out where each song starts from Apple's whole-second time. It took those whole seconds as rounded down when they are rounded to the nearest second, so every song's start came out half a second short and the lyrics ran ahead of the singer (measured on your plays: the voice 0.36–0.58 s after the lit word on five songs in a row, 0.47 s on "dime" today). Songs you start directly were never affected.
+
 ## [0.15.105-dev.1] — The Sheet notes tile can't get stuck
 
 ### Fixed

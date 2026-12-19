@@ -454,7 +454,8 @@ const nowPlayingScript = `(() => {
           if (!songEl(el)) continue;
           const t = Number.isFinite(el.currentTime) ? el.currentTime : NaN;
           if (!(t > 0) || Math.abs(t - mkTime) >= 1.5) continue;
-          const score = (el.paused ? 10 : 0) + Math.abs(t - (Number.isInteger(mkTime) ? mkTime + 0.5 : mkTime));
+          /* 0.15.106: MusicKit's whole second is the nearest one (player-time.js), so the song's time is around it, not +0.5 */
+          const score = (el.paused ? 10 : 0) + Math.abs(t - mkTime);
           if (score < bestScore) { best = t; bestScore = score }
         }
         return Number.isFinite(best) ? best : mkTime;

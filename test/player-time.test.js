@@ -6,7 +6,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const P = require('../player-time')
 
-// a song playing for secs at 470 ms reads; MusicKit floors the song time; the element runs `off` s from it
+// a song playing for secs at 470 ms reads; MusicKit rounds the song time to the nearest second (measured 2026-12-19); the element runs `off` s from it
 function play(secs, off, opts = {}) {
   const pt = P.createPlayerTime()
   const phase = opts.phase || 0
@@ -15,7 +15,7 @@ function play(secs, off, opts = {}) {
   for (let k = 0; k * 0.47 < secs; k++) {
     const t = phase + k * 0.47
     const els = opts.els ? opts.els(t) : [[t + off, 0]]
-    out.push({ t, r: pt.read({ key: 'a', mk: Math.floor(t), els }) })
+    out.push({ t, r: pt.read({ key: 'a', mk: Math.round(t), els }) })
   }
   return out
 }
@@ -51,10 +51,10 @@ test('MusicKit precise already: as it is; a new song or a seek on the element st
   const pt2 = P.createPlayerTime()
   let t = 0
   // loop: NOT-WORTH — a test's reads
-  for (; t < 10; t += 0.47) pt2.read({ key: 'a', mk: Math.floor(t), els: [[t + 300.4, 0]] })
+  for (; t < 10; t += 0.47) pt2.read({ key: 'a', mk: Math.round(t), els: [[t + 300.4, 0]] })
   const after = []
   // loop: NOT-WORTH — a test's reads
-  for (let k = 0; k < 20; k++, t += 0.47) after.push({ t, r: pt2.read({ key: 'a', mk: Math.floor(t), els: [[t + 120.15, 0]] }) })
+  for (let k = 0; k < 20; k++, t += 0.47) after.push({ t, r: pt2.read({ key: 'a', mk: Math.round(t), els: [[t + 120.15, 0]] }) })
   assert.ok(after.every((x) => x.r.coarse || Math.abs(x.r.t - x.t) <= 0.06), 'never the old offset on the new timeline')
   assert.ok(after.slice(-3).every((x) => !x.r.coarse), 'learned again')
   // a new song: the old estimate is dropped
@@ -68,4 +68,14 @@ test('main: the page sends MusicKit\'s time and the elements; the tick reads the
   assert.match(src, /els: \[\.\.\.document\.querySelectorAll\('audio, video'\)\]/)
   assert.match(src, /const pt = playerTime\.read\(/)
   assert.match(src, /coarse: state\.coarseTime != null \? state\.coarseTime : Number\.isInteger\(state\.playbackTime\)/)
+})
+
+test('an album playing straight through: the element counts on from the song before; its offset is learned within 60 ms', () => {
+  // Marcy 2026-12-19, "dime" after "canal street" (302.408 s): the rounded-down rule estimated 301.95 s, the clock 0.46 s // quote-ok: song titles
+  // ahead (the vowels heard 0.47 s after the word times). With the nearest second: within 60 ms at any phase.
+  // loop: NOT-WORTH — phases
+  for (const phase of [0, 0.25, 0.5, 0.75]) {
+    const late = play(12, 302.408, { phase }).filter((x) => x.t > 8)
+    assert.ok(late.every((x) => x.r.via === 'offset' && Math.abs(x.r.t - x.t) <= 0.06), 'phase ' + phase + ': worst ' + Math.max(...late.map((x) => Math.abs(x.r.t - x.t))).toFixed(3))
+  }
 })

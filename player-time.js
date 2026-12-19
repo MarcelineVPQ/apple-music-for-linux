@@ -1,14 +1,16 @@
-// The player's precise time (0.15.85). Apple's MusicKit gives the song's time in whole seconds (floored); the
+// The player's precise time (0.15.85). Apple's MusicKit gives the song's time in whole seconds; the
 // playing audio element's currentTime is precise but need not be the song's time: Marcy's song reports 2026-10-20
 // ran on whole seconds after most song changes ("Brother", "No Excuses", "Sludge Factory", "Down In a Hole"), the
 // page's element read then disagreeing with MusicKit by more than the 1.5 s it was allowed (its own timeline, e.g.
-// the queue's, or another element). Each element's offset from the song time is learned instead: MusicKit's whole
-// second v is never after the song's time, so offset <= el - v on every read, and the reads of the 470 ms tick land
-// all over the second, so the smallest el - v is the offset to within a few tens of ms after a few seconds. Once an
-// element's estimate has seen enough of the second (LOCK_READS reads, LOCK_SPREAD of phase), el - offset is the
-// precise song time. Both sides bound it: offset <= the smallest el - v, and offset > the largest el - v minus 1 (v is
-// the second the song is in), so once the reads' el - v spread over LOCK_SPREAD of the second the offset is known to
-// (1 - spread) / 2: within 60 ms. Until then MusicKit's whole second stays (as before). Electron-free (tests:
+// the queue's, or another element). Each element's offset from the song time is learned instead, from el - v over
+// reads of the 470 ms tick that land all over the second.
+// 0.15.106 (Marcy's plays 2026-12-18/19, an album playing straight through: the element counts on from the first
+// song): MusicKit's whole second v is the NEAREST second, not the one the song is in. Taken as rounded down, every
+// offset came out half a second short and the clock ran ahead (measured: the vowels heard 0.36-0.58 s after Apple's
+// word times on five such songs, ~0.05 s on songs whose element agreed; "dime" predicted 0.46, heard 0.47). With
+// the nearest second the song's time is within half a second of v, so offset lies in (largest el - v - 0.5,
+// smallest el - v + 0.5]: once the reads' el - v spread over LOCK_SPREAD of the second (LOCK_READS reads), its
+// middle is the offset to (1 - spread) / 2: within 60 ms. Until then MusicKit's whole second stays (as before). Electron-free (tests:
 // test/player-time.test.js).
 'use strict'
 
@@ -55,7 +57,7 @@ function createPlayerTime(opts = {}) {
       x.hi = Math.max(x.hi, d)
       x.n++
       if (x.n >= LOCK_READS && x.hi - x.lo >= LOCK_SPREAD && !best) {
-        const off = (x.lo + x.hi - 1) / 2   // the middle of (hi - 1, lo]: within (1 - spread) / 2
+        const off = (x.lo + x.hi) / 2   // the middle of (hi - 0.5, lo + 0.5]: within (1 - spread) / 2 (v: the nearest second)
         best = { t: t - off, coarse: false, via: 'offset', j, off }
       }
     })
