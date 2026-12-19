@@ -1088,3 +1088,20 @@ test('lineExpressions: a held "sun" after a hyphenated word is drawn on "sun", s
   assert.ok(!report.skip['words differ'], JSON.stringify(report.skip))
   assert.equal(report.skip['wrong repeat'], 1)
 })
+
+// 0.15.109 (Marcy 2026-12-19: the held "sun"s still not drawn): notes measured on Apple's own word timing number
+// Apple's words ("never-ending" whole); taken as the engine's pieces they moved one word left and "sun" dropped.
+// Line 38 of her saved notes, as measured.
+test('lineExpressions: a line measured in Apple\'s words keeps them; the 9 s "sun" stretches on "sun"', () => {
+  const doc = { words: [
+    { l: 0, w: 1, i0: 1, i1: 2, x: 'e', t: 150.32, e: 150.83 },
+    { l: 0, w: 2, i0: 1, i1: 2, x: 'i', t: 151.56, e: 152.98 },
+    { l: 0, w: 3, i0: 1, i1: 2, x: 'u', t: 153.31, e: 162.03 }
+  ], voc: [] }
+  const got = X.lineExpressions(doc, 0, SUN_LINE.words, null, SUN_LINE.text)
+  const sun = got.find((o) => o.i === 3)
+  assert.ok(sun && sun.m.stretch && sun.m.rep === 'u', JSON.stringify(got.map((o) => [o.i, o.m.rep])))
+  assert.ok(Math.abs(sun.m.hold - 8.72) < 0.01)
+  assert.equal(got.find((o) => o.i === 2).m.rep, 'i', '"midnight" keeps its own vowel')
+  assert.ok(!X.lineExprReport(doc, 0, SUN_LINE.words, null, SUN_LINE.text).skip['words differ'])
+})

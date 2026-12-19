@@ -257,6 +257,27 @@ function placed(x, places) {
   if (x.i0 != null) { out.i0 = x.i0 + p.off; out.i1 = x.i1 + p.off }
   return out
 }
+/**
+ * A line's measured words in the view's word numbers (0.15.109). Two numberings reach the view: the engine's own
+ * words split a hyphen run in pieces (look-ahead, line-only lyrics; enginePlaces), while notes measured on Apple's
+ * word timing keep Apple's words ("never-ending" whole). Taking every line as split shifted the second kind one word
+ * left and dropped its last word (Marcy 2026-12-19, "Midnight Sun": no held "sun" on any of its outro lines). The
+ * numbering whose vowel letters and times fit the line's words more often is the one these words were measured in.
+ * -> the placed words (a word that fits nowhere is left out)
+ */
+function linePlaced(mine, words, text) {
+  const places = enginePlaces(words, text)
+  if (!places) return mine
+  const mapped = mine.map((x) => placed(x, places)).filter(Boolean)   // loop: NOT-WORTH — a line's measured words (~5-15), per line laid out or lit
+  const fits = (xs) => xs.filter((x) => {   // loop: NOT-WORTH — the same few words
+    const w = words[x.w]
+    if (!w || typeof w.text !== 'string' || x.i0 == null || x.x == null || w.text.slice(x.i0, x.i1) !== x.x) return false
+    const next = words[x.w + 1]
+    const until = Math.max(num(w.end) !== null ? w.end : w.t, next && num(next.t) !== null ? next.t : -Infinity)
+    return num(w.t) !== null && x.t >= w.t - 0.3 && x.t <= until + 0.3
+  }).length
+  return fits(mine) > fits(mapped) ? mine : mapped
+}
 
 /**
  * The expressions of a line's words: [{ i (word index), m (matchWord) }], drawn ones only. text: the line's text
@@ -269,9 +290,7 @@ function lineExpressions(doc, lineIndex, words, glue, text) {
   // loop: NOT-WORTH — the song's expr words (≤ ~600) once per line laid out, then one line's words (~5-12)
   const mine = doc.words.filter((x) => x.l === lineIndex)
   if (!mine.length) return out
-  const places = enginePlaces(words, text)
-  // loop: NOT-WORTH — the line's measured words (~5-15), once per line laid out
-  const here = mine.map((x) => placed(x, places)).filter(Boolean)
+  const here = linePlaced(mine, words, text)
   // loop: NOT-WORTH — one line's words, once per line laid out
   words.forEach((w, i) => {
     const next = words[i + 1]
@@ -317,13 +336,14 @@ function lineExprReport(doc, lineIndex, words, glue, text) {
   const out = { measured: 0, drawable: 0, skip: {} }
   if (!doc || !Array.isArray(doc.words) || !Array.isArray(words)) return out
   const no = (why) => { out.skip[why] = (out.skip[why] || 0) + 1 }
-  const places = enginePlaces(words, text)
-  // loop: NOT-WORTH — the song's expr words (≤ ~600) once per line lit (every few seconds), then the line's (0-3)
-  for (const raw of doc.words) {
-    if (raw.l !== lineIndex) continue
-    out.measured++
-    const x = placed(raw, places)
-    if (!x) { no('words differ'); continue }
+  // loop: NOT-WORTH — the song's expr words (≤ ~600), once per line lit (every few seconds)
+  const mine = doc.words.filter((x) => x.l === lineIndex)
+  const here = linePlaced(mine, words, text)
+  out.measured = mine.length
+  // loop: NOT-WORTH — the line's measured words (0-15)
+  for (let k = here.length; k < mine.length; k++) no('words differ')
+  // loop: NOT-WORTH — the line's placed words (0-15)
+  for (const x of here) {
     const w = words[x.w]
     const next = words[x.w + 1]
     const m = w ? matchWord(x, w, !!(glue && glue[x.w + 1]), next ? next.t : null) : null

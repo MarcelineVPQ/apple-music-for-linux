@@ -7,6 +7,14 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.109-dev.1] — Held words on the right word again
+
+### Fixed
+- **Long held words stretch again**, for their whole length ("Midnight Sun": every 9 s "sun" of the outro). Notes
+  measured on Apple's own word timing number Apple's words, keeping "never-ending" whole, but 0.15.99 read every line as
+  the engine splits hyphens: each held vowel moved one word left, and the last word's hold was dropped. Each line now
+  takes the numbering its measured vowels fit.
+
 ## [0.15.108-dev.1] — No more syllables lit twice
 
 ### Fixed
