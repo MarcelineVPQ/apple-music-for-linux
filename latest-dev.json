@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.103-dev.1",
-  "file": "sonata-0.15.103-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.103-dev.1/sonata-0.15.103-dev.1-x86_64.AppImage",
-  "sha512": "bd96809ac1de72d278df59f73fc34ec30bff01da4dbe5cdaaa386e047be0aba65e90aff66e5e8c555de4dd4fb044ef5fb55611bef2077c871f624a97447c4283",
-  "size": 127393004,
-  "date": "2026-12-19T06:53:19Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.103-dev.1",
-  "notes": "### Added\n- **Who sings each line, by ear (Development builds, look-ahead play).** For a song whose lyrics mark one singer while its credits name more (Peter Gabriel's \"Don't Give Up\", with Kate Bush), the engine tells the voices apart as the song streams, before each line is sung: each singer gets their colour, and their name shows above the line wherever the singer changes. A line it isn't sure of stays plain; Apple's own duet marks are always used as they are. Needs engine 0.2.16 (Settings → Precise timing offers it).\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.103-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.104-dev.1",
+  "file": "sonata-0.15.104-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.104-dev.1/sonata-0.15.104-dev.1-x86_64.AppImage",
+  "sha512": "050d61fdec04eb97abefa19a0f927c682154ef6c8379d38348386148194655c764e7334ce51b62af5aa7fdb6b1d3750e61cda6947e9907b655f93f47df88c71d",
+  "size": 127393011,
+  "date": "2026-12-19T19:33:56Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.104-dev.1",
+  "notes": "### Added\n- **Per-stage times in the log** (look-ahead play, engine 0.2.18): when a song's stream ends, its log line now says how long each stage took (vocal separation, alignment, word decode, notes, singers), so the next speed work starts from measured numbers. No visible change.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.104-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
