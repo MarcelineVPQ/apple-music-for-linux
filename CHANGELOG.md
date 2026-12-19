@@ -7,6 +7,8 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.100-dev.1] — Animated album art no longer cuts the audio with look-ahead
+
 ### Fixed
 - **Audio cutting out every few seconds with look-ahead.** Apple's animated album art is a short looping video; each time it looped, Sonata took it for a seek in the song and dropped a moment of the delayed audio, every few seconds for as long as the art played. The lyrics clock was pulled around by it too. Album-art videos are now ignored while a song plays; music videos are unchanged.
 

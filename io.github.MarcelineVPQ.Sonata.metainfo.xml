@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.100-dev.1" date="2026-12-18" type="development">
+      <description>
+        <p>Animated album art no longer cuts the audio with look-ahead</p>
+      </description>
+    </release>
     <release version="0.15.99-dev.1" date="2026-12-18" type="development">
       <description>
         <p>Held words after a hyphenated word show their hold</p>
