@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.97-dev.1",
-  "file": "sonata-0.15.97-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.97-dev.1/sonata-0.15.97-dev.1-x86_64.AppImage",
-  "sha512": "9edb44d84ac2d66bc654d1bdd7f1c8cda1b690023235a71d533a3965d39bb071e4f7e98784e3ddcae1312f49f43976bee37b0ab24786c638089506da2b52981d",
-  "size": 127384820,
-  "date": "2026-12-19T04:35:31Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.97-dev.1",
-  "notes": "### Added\n- **Play logs and replays (Development builds).** Each play shown in a lyric view is recorded, without its audio: the player's time pushes, when each line's words, notes and expression arrived, what the lyrics window drew, the lyrics and expression sent, and its song report. One small file per play in Sonata's data folder (`play-log`), the newest 50 plays and the newest 50 with a helper failure. `node tools/replay.js <file>` runs a recorded play through the current code and prints its song report beside the recorded one, so a bad play can be checked against a new build in seconds. It also runs the play through the real lyrics view and lists every moment a lit word went back, with its cause (the flicker check).\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.97-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.98-dev.1",
+  "file": "sonata-0.15.98-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.98-dev.1/sonata-0.15.98-dev.1-x86_64.AppImage",
+  "sha512": "a3063627ca1b170f6fadd0a06d645d89b558923e96ada688a973eaa5e0bd75b84e2830c703c7a6d97e022cf6cdcc81e3022b52daba3686bd63788021ee8d0d77",
+  "size": 127384945,
+  "date": "2026-12-19T04:52:29Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.98-dev.1",
+  "notes": "### Fixed\n- **Words lit before they were sung on a first play.** With look-ahead on, a line's first words could light on a guess, go dark again when their measured timing arrived, and light once more when sung: the highlight jumped back and forth at the start of each line. Now, while look-ahead measures a song's words, a word lights only at its measured time. If look-ahead's measuring stops for a song, its words light as before.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.98-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
