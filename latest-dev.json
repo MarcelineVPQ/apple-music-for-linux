@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.105-dev.1",
-  "file": "sonata-0.15.105-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.105-dev.1/sonata-0.15.105-dev.1-x86_64.AppImage",
-  "sha512": "3ab3f6276c5d79a47468e44010ba3cea3c9dba7336bfe2e69b220f592e24db78be36b37b8d1a6a16b59961adc93df31155d008abbc4192c9690dc95c706d5be6",
-  "size": 127392986,
-  "date": "2026-12-19T19:39:26Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.105-dev.1",
-  "notes": "### Fixed\n- **The Studio's Sheet notes tile could get stuck.** It could read \"Experimental\" (on) while the setting was off: each click then asked to turn it off, nothing changed, and the band never came back. A click now flips the real setting, and the tile always shows what the setting really is.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.105-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.106-dev.1",
+  "file": "sonata-0.15.106-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.106-dev.1/sonata-0.15.106-dev.1-x86_64.AppImage",
+  "sha512": "271bbd9c122477fd3e6367d4fe333833526333ea0fdcc13cf0541b90b57720c16e4650fcc51b691f0dadf581420f5a26154e6c58723e5dc078e8075c4f0d9ba9",
+  "size": 127393053,
+  "date": "2026-12-19T20:03:19Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.106-dev.1",
+  "notes": "### Fixed\n- **Words lit about half a second early when an album played straight through.** From the second song on, Apple's player keeps counting from the album's first song, and Sonata works out where each song starts from Apple's whole-second time. It took those whole seconds as rounded down when they are rounded to the nearest second, so every song's start came out half a second short and the lyrics ran ahead of the singer (measured on your plays: the voice 0.36–0.58 s after the lit word on five songs in a row, 0.47 s on \"dime\" today). Songs you start directly were never affected.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.106-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
