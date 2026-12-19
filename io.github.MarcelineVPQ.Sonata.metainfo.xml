@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.108-dev.1" date="2026-12-19" type="development">
+      <description>
+        <p>No more syllables lit twice</p>
+      </description>
+    </release>
     <release version="0.15.107-dev.1" date="2026-12-19" type="development">
       <description>
         <p>Every song you play keeps improving</p>

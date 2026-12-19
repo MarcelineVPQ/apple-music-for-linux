@@ -7,6 +7,14 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.108-dev.1] — No more syllables lit twice
+
+### Fixed
+- **Words no longer flicker back at a song's start** (a syllable lit, went dark and lit again). Apple's player gives
+  whole seconds rounded to the nearest second, but the lyrics clock read them as rounded down, so on those songs it
+  could start up to half a second ahead and then jump back. It now reads them right, and a clock that is ahead slows
+  down until it's in step instead of ever going back.
+
 ## [0.15.107-dev.1] — Every song you play keeps improving
 
 ### Changed

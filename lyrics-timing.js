@@ -598,6 +598,10 @@ function reuseRepeats(lines) {
 const SLEW_BACK = 0.5   // s: a pushed time up to this far behind the clock is slewed, never stepped back
 const SLEW_AHEAD = 0.3  // s: up to this far ahead is slewed too (further: snapped forward, as a seek)
 const SLEW_RATE = 0.5   // s of correction per s: the clock runs at 0.5–1.5× speed while it corrects
+// MusicKit's whole second v is the NEAREST second (0.15.108; player-time.js 0.15.106, measured on Marcy's plays
+// 2026-12-19): the song is within half a second of it, [v - COARSE_HALF, v + COARSE_HALF). Taken as [v, v + 1), the clock
+// ran half a second ahead on whole seconds and stepped back ~0.3-0.5 s when the precise time came (a syllable lit twice)
+const COARSE_HALF = 0.5
 // coarse: the player's time is whole seconds (MusicKit's own value). Look-ahead's heard time is that minus a
 // fractional delay, so it is no longer an integer but still only good to [v, v + 1): the caller says so
 // (QC 2026-10: with look-ahead such songs snapped ~0.5 s back and forth every few pushes)
@@ -622,9 +626,9 @@ function syncClock(clock, received, isPlaying, nowMs, coarse = Number.isInteger(
   const seeking = prev.seekAt != null && nowMs - prev.seekAt < 1200 && Math.abs(predicted - received) > 1.05
   const slew = (d) => { next.anchor = predicted; next.at = nowMs; next.corr = d; return next }
   if (coarse) {
-    // coarse whole-second time: keep the smooth clock while it's inside [v, v+1); a little outside it is slewed
-    if (seeking || (predicted >= received - 0.05 && predicted < received + 1.05)) return slew(0)
-    const d = predicted < received ? received - predicted : received + 1 - predicted
+    // coarse whole-second time: keep the smooth clock while it's within half a second of v; a little outside is slewed
+    if (seeking || (predicted >= received - COARSE_HALF - 0.05 && predicted < received + COARSE_HALF + 0.05)) return slew(0)
+    const d = predicted < received - COARSE_HALF ? received - COARSE_HALF - predicted : received + COARSE_HALF - predicted
     if (d >= -SLEW_BACK && d <= SLEW_AHEAD) return slew(d)
     return next
   }
@@ -694,7 +698,7 @@ function freshTime(t, isPlaying, readAt, nowEpochMs) {
   return t + Math.min(1, Math.max(0, (nowEpochMs - readAt) / 1000))
 }
 
-module.exports = {
+module.exports = { COARSE_HALF,
   INTERLUDE_MIN, LRC_LINE_GUESS, LINE_LEAD, LAST_HOLD, HOLD_GAP, HOLD_OVER, SUSTAIN_AFTER, copyWord, boundHolds,
   MOVE_HOLD, MOVE_SHORT, reattributeHolds,
   lineEnd, findInterludes, interludeAt, interludeProgress, wordPos, latestLine, liveLines, nextChange,

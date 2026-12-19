@@ -150,7 +150,7 @@ test('corrections over 100 ms are counted: one line a minute with the count, the
   assert.match(lines[0], /^song clock: 2 corrections in the last minute \(largest \d+ ms, player behind; 2 player behind\)$/)
   const c = clock.corrections()
   assert.equal(c.n, 3)
-  assert.ok(c.max >= 30000)
+  assert.ok(c.max >= 29500, 'a whole-second 30 s jump: 30 s, less the half second it may round: ' + c.max)
   assert.deepEqual(c.causes, { 'player behind': 2, 'seek or stall': 1 })
   // when each came (song time, signed ms: - the player behind the words), for the song report
   assert.equal(c.at.length, 3)
@@ -399,15 +399,17 @@ test('look-ahead with whole-second player times: no back-and-forth steps (info.c
     for (let i = 0; i < 480; i++) {
       now += 500 + (i % 3) * 7
       const truth = (now - 1000000) / 1000 + 5
-      clock.push(Math.floor(truth) - 3.0123, true, 'k', now, info)
+      clock.push(Math.round(truth) - 3.0123, true, 'k', now, info)
       const shown = clock.time()
-      // (the first seconds settle the start: whole seconds put it up to 1 s off, one clean step at most)
-      if (prev != null && i > 10 && Math.abs(shown - prev - (500 + (i % 3) * 7) / 1000) > 0.1) steps++
+      // a step: the words going back, or jumping forward (0.15.108: a clock ahead runs slower until in step, never back)
+      const mv = prev == null ? 0 : shown - prev
+      if (prev != null && i > 10 && (mv < 0 || mv > (500 + (i % 3) * 7) / 1000 + 0.1)) steps++
       prev = shown
     }
     return { steps, logs }
   }
-  assert.ok(run({}).steps > 20, 'without the flag the heard time snaps back and forth (the bug)')
+  const bug = run({})
+  assert.ok(bug.steps > 3 && bug.logs.length >= 3, 'without the flag the heard time jumps, corrected every minute (the bug)')
   const fixed = run({ coarse: true })
   assert.equal(fixed.steps, 0)
   assert.ok(fixed.logs.length <= 1, 'at most the song start\'s correction is logged: ' + fixed.logs.join(' | '))
@@ -428,8 +430,9 @@ test('whole-second player times: the clock locks onto the true phase, not up to 
     for (let i = 0; i < 130; i++) {
       const dt = 470 + (i % 3) * 3
       now += dt
+      // MusicKit's whole second is the nearest one (0.15.108; measured on real plays 2026-12-19)
       const truth = (now - 1000000) / 1000 + 5 + frac
-      clock.push(Math.floor(truth), true, 'k', now, { coarse: true })
+      clock.push(Math.round(truth), true, 'k', now, { coarse: true })
       const shown = clock.time()
       if (i > 20) worst = Math.max(worst, Math.abs(shown - truth))
       if (prev != null && i > 20 && Math.abs(shown - prev - dt / 1000) > 0.1) steps++
@@ -459,7 +462,7 @@ function lookaheadPlay(secs, opts = {}) {
   for (let k = 0; k < secs * 1000 / 470; k++) {
     n += 470
     const P = (n - t0) / 1000
-    const raw = Math.floor(P)
+    const raw = Math.round(P)
     const h = LA.heardClock(raw, true, D, 0)
     c.push(h.time, h.playing, 'a', n, { coarse: true })
     if (P - D > 0) err.push({ t: P - D, ms: (c.time() - (P - D)) * 1000, epoch: c.epoch })
@@ -549,4 +552,25 @@ test('a look-ahead song start takes the time it reached at once: no 0.3-0.4 s fo
   n += 470; c.push(31.1, true, 'a', n)
   assert.equal(c.epoch, ep, 'a resume is no step')
   assert.ok(Math.abs(c.time() - at) < 0.02)
+})
+
+// 0.15.108 (Marcy 2026-12-19: syllables sometimes highlighted twice): MusicKit's whole second is the nearest second,
+// so a clock seeded on it can be up to half a second ahead; the lock then stepped it back and lit words went dark.
+test('a clock ahead of whole-second times is never stepped back: it runs slower until in step', () => {
+  let now = 1000000
+  const clock = C.createSongClock({ now: () => now, epochNow: () => now, log: () => {} })
+  clock.setSong('k', 300)
+  let prev = null; let back = 0; let worst = 0
+  // loop: NOT-WORTH — a test's minute of pushes
+  for (let i = 0; i < 130; i++) {
+    now += 470 + (i % 3) * 3
+    const truth = (now - 1000000) / 1000 + 5.45   // the first push rounds up: the clock starts ~0.5 s ahead
+    clock.push(Math.round(truth), true, 'k', now, { coarse: true })
+    const shown = clock.time()
+    if (prev != null && shown < prev - 0.001) back++
+    if (i > 60) worst = Math.max(worst, Math.abs(shown - truth))
+    prev = shown
+  }
+  assert.equal(back, 0, 'the words never went back')
+  assert.ok(worst < 0.15, 'in step after half a minute, worst ' + worst.toFixed(3))
 })

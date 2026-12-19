@@ -174,9 +174,9 @@ function createSongClock(opts = {}) {
     if (!Number.isFinite(fresh)) return null
     let d
     if (coarse) {
-      // a whole-second time (MusicKit may round down): the clock inside [v, v+1) is in step
-      if (shown >= fresh - 0.05 && shown < fresh + 1.05) return 0
-      d = shown < fresh ? fresh - shown : fresh + 1 - shown
+      // a whole-second time (MusicKit's nearest second, lyrics-timing.js COARSE_HALF): the clock within half a second is in step
+      if (shown >= fresh - T.COARSE_HALF - 0.05 && shown < fresh + T.COARSE_HALF + 0.05) return 0
+      d = shown < fresh - T.COARSE_HALF ? fresh - T.COARSE_HALF - shown : fresh + T.COARSE_HALF - shown
     } else d = fresh - shown
     if (clock.seekAt != null && n - clock.seekAt < 1200 && Math.abs(d) > 1.05) return null   // a push from before a seek
     return d
@@ -235,7 +235,7 @@ function createSongClock(opts = {}) {
           samples = []
         } else {
           // a whole-second sample keeps its span [v, v+1) as an offset span; a fine one is a point (lo = hi)
-          const span = coarse && Number.isFinite(fresh) ? { lo: fresh - shown - COARSE_TOL, hi: fresh + 1 - shown + COARSE_TOL } : { lo: d, hi: d }
+          const span = coarse && Number.isFinite(fresh) ? { lo: fresh - T.COARSE_HALF - shown - COARSE_TOL, hi: fresh + T.COARSE_HALF - shown + COARSE_TOL } : { lo: d, hi: d }
           if (d != null) samples.push({ t: n, off: d, cum, coarse, lo: span.lo, hi: span.hi })
           samples = samples.filter((x) => n - x.t <= (x.coarse ? COARSE_WINDOW : PLL_WINDOW))   // loop: HOT-PATH-OK — once a push (2/s), N <= COARSE_MAX
           samples = samples.slice(samples.every((x) => x.coarse) ? -COARSE_MAX : -8)   // loop: HOT-PATH-OK — N <= COARSE_MAX, 2/s
@@ -251,9 +251,13 @@ function createSongClock(opts = {}) {
             sure = samples.length >= 3 && o.hi - o.lo <= COARSE_LOCK
           } else if (samples.length) { err = median(samples.map((x) => x.off - (cum - x.cum))); sure = samples.length >= 3 }   // loop: HOT-PATH-OK — N <= 8, 2/s
           const slewMax = sure && Math.abs(err) > PLL_FAST_FROM ? PLL_SLEW_FAST : PLL_SLEW
-          if (samples.length >= 3 && Math.abs(err) > PLL_SNAP && !seeding) {
-            next = Object.assign(keep, { anchor: shown + err, at: n, rate: 1 })   // far off and agreed on: one clean step
+          if (samples.length >= 3 && err > PLL_SNAP && !seeding) {
+            next = Object.assign(keep, { anchor: shown + err, at: n, rate: 1 })   // far behind and agreed on: one clean step forward
             samples = []
+          } else if (samples.length >= 3 && err < -PLL_SNAP && !seeding) {
+            // far ahead and agreed on (0.15.108): never a step back, a lit syllable would go dark and light again
+            // (Marcy 2026-12-19: syllables highlighted twice); the clock runs slower (lyrics-timing.js SLEW_RATE) until in step
+            next = Object.assign(keep, { anchor: shown, at: n, rate: 1 - T.SLEW_RATE })
           } else next = Object.assign(keep, { anchor: shown, at: n, rate: 1 + Math.max(-slewMax, Math.min(slewMax, err / PLL_TAU)) })
         }
       } else samples = []
