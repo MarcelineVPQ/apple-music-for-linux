@@ -2028,7 +2028,10 @@ ipcMain.on('stage-command', (event, command, value) => {
     if (!stageSong.ok || !stageSong.id) { stageDone('favorite', false, 'nothing'); return }
     songAct(c.value ? 'favorite' : 'undo-favorite', stageSong, stageDone)
   }
-  else if (c.command === 'sheet-notes') setSetting('sheetNotes', c.value)   // the Studio's Sheet notes tile: the same switch as Settings
+  // the Studio's Sheet notes tile: the same switch as Settings. Main flips its own setting (0.15.105, Marcy 2026-12-19: the
+  // tile read on while the setting was off, so each click asked for off and nothing ever changed) and always resends
+  // the band's state, so the tile shows the real switch again even when nothing changed
+  else if (c.command === 'sheet-notes') { setSetting('sheetNotes', !settings.sheetNotes); sheetSent = ''; sendSheet() }
   else if (c.command === 'sheet-place') setSetting('sheetPlace', c.value)   // the band's placement buttons: the same setting as Settings
   else if (c.command === 'song-library') {
     if (!stageSong.ok || !stageSong.id) stageDone('library', false, 'nothing')

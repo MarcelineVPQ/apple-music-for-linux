@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.105-dev.1] — The Sheet notes tile can't get stuck
+
+### Fixed
+- **The Studio's Sheet notes tile could get stuck.** It could read "Experimental" (on) while the setting was off: each click then asked to turn it off, nothing changed, and the band never came back. A click now flips the real setting, and the tile always shows what the setting really is.
+
 ## [0.15.104-dev.1] — Where look-ahead's time goes
 
 ### Added
