@@ -146,6 +146,9 @@ function createSheetBand(opts) {
   let animEpoch = 0         // the song clock's discontinuity count the strip last followed
   let wake = 0              // the timeout to the next note change
   let items = []            // [{ g, syl, i }] per drawn note
+  // cache: OK — key=the build; invalidated=every buildNotes (rebuilt); bound=the song's syllables (hundreds)
+  let lineSyls = []         // [{ syl, t, end, cls }] words placed along the pitch line (no notes there)
+  let sylNow = -2
   let nowIdx = -2
   let page = -1             // reduced motion: the page shown
   let duration = 0
@@ -233,6 +236,23 @@ function createSheetBand(opts) {
       } else if (n.ext && x1 - 2 > sylRight + 3) sv(doc, 'line', { x1: Math.max(x0 - 8, sylRight + 3), x2: x1, y1: SYL_Y + 3, y2: SYL_Y + 3, class: 'ext' }, svg)
       items.push({ g, syl, i, cls: g.getAttribute('class'), sylCls: syl ? syl.className : '' })
     })
+    // the words along the pitch line where the notes are unsure (rap, speech: Marcy 2026-12-19, a learned Sure Shot
+    // showed the line without its words, while its first play had them): each sung syllable at its time
+    lineSyls = []
+    sylNow = -2
+    sylRight = -1e9
+    const inLine = (t) => gated.song === 'line' || lineSpans.some((r) => t >= r.t0 && t < r.t1)
+    // loop: NOT-WORTH — the song's syllables (hundreds), once per build
+    for (const sy of (doc2.syllables || [])) {
+      if (!sy.text || !inLine(sy.t)) continue
+      const v = opts.voice && sy.line != null ? opts.voice(sy.line) : ''
+      const sx = Math.max(x(sy.t), sylRight + SYL_GAP)
+      const span = el(doc, 'span', 's' + (v ? ' ' + v : ''), syls)
+      span.textContent = sy.text
+      span.style.transform = 'translateX(' + r1(sx) + 'px)'
+      sylRight = sx + sylWidth(sy.text)
+      lineSyls.push({ syl: span, t: sy.t, end: sy.end, cls: span.className })
+    }
     built = 'notes:' + (st.key || '') + ':' + (entry && entry.created)
   }
 
@@ -323,6 +343,21 @@ function createSheetBand(opts) {
   // the note being sung: its class at its start and end; one timeout to the next change while playing
   function mark(t) {
     if (!lay || m.band !== 'notes') return
+    if (lineSyls.length) {
+      // the word sung now along the pitch line, the ones before it past (class writes only on a change)
+      let at = -1
+      // loop: NOT-WORTH — binary search over the placed words, per frame
+      for (let lo = 0, hi = lineSyls.length - 1; lo <= hi;) { const mid = (lo + hi) >> 1; if (lineSyls[mid].t <= t) { at = mid; lo = mid + 1 } else hi = mid - 1 }
+      if (at !== sylNow) {
+        sylNow = at
+        // loop: NOT-WORTH — the placed words, on a word change only
+        for (let i = 0; i < lineSyls.length; i++) {
+          const it = lineSyls[i]
+          const c = it.cls + (i === at && t < it.end + 0.15 ? ' now' : i <= at ? ' past' : '')
+          if (it.syl.className !== c) it.syl.className = c
+        }
+      }
+    }
     const at = M.noteAt(lay, t)
     if (at !== nowIdx) {
       nowIdx = at

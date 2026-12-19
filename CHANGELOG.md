@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.112-dev.1] — Words along the pitch line
+
+### Added
+- **The notes band shows the words where it shows only the pitch line.** Where the notes are unsure (rap, speech, shouting), a learned song showed the voice's pitch line without its words, while its first play had them under its notes. Each sung word now sits under the pitch line at its time, lit as it is sung. Checked on a learned "Sure Shot": 626 words placed, none before.
+
 ## [0.15.111-dev.1] — The notes line names a busy graphics card
 
 ### Fixed
