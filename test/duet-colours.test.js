@@ -82,7 +82,10 @@ test('the lyric views route the colours by singer; background vocals inherit the
   const css = fs.readFileSync(path.join(__dirname, '..', 'lyrics-view.css'), 'utf8')
   assert.match(css, /\.line\.singer-2, \.dots\.singer-2 \{ --sing: var\(--active-2, var\(--active\)\); \}/)
   assert.match(css, /\.line\.singer-group, \.dots\.singer-group \{ --sing: var\(--active-mix, var\(--active\)\); \}/)
-  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\.line, \.dots \{ --sing: var\(--active\); \}/, ''), /color: var\(--active\)|text-shadow:[^;]*var\(--active\)/)
+  // only lines sung together put the singers' own colours on a word (a fringe either side, Marcy 2026-12-19)
+  assert.match(css, /\.line\.active\.together \.w\.sung, \.dots\.together \{ text-shadow: -0\.045em 0 0 var\(--active\), 0\.045em 0 0 var\(--active-2, var\(--active\)\); \}/)
+  const rest = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\.line, \.dots \{ --sing: var\(--active\); \}/, '').replace(/\.line\.active\.together[^{]*\{[^}]*\}/g, '')
+  assert.doesNotMatch(rest, /color: var\(--active\)|text-shadow:[^;]*var\(--active\)/)
   // 0.15.68: one column, no sides (test/duet-lanes.test.js): colour is the one per-singer difference
   const lyr = fs.readFileSync(path.join(__dirname, '..', 'lyrics.html'), 'utf8')
   assert.match(lyr, /'--active-2': '--s-accent-2-text'/)

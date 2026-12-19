@@ -161,7 +161,8 @@ test('view, default: the lines differ only by their colour class; no lanes, no t
   assert.equal(list.has('lanes'), false)
   const src = parseTtml(fixture)
   lines.forEach((el, i) => {
-    const want = src[i].agent === 'v1' ? 'singer-1' : src[i].agent === 'v2' ? 'singer-2' : 'singer-group'
+    // a line marked as sung together also carries .together (Marcy 2026-12-19: both singers' colours as a fringe)
+    const want = src[i].agent === 'v1' ? 'singer-1' : src[i].agent === 'v2' ? 'singer-2' : src[i].agent === 'group' ? 'singer-group together' : 'singer-group'
     assert.equal(el.className.replace(/\s+/g, ' '), 'line ' + want, src[i].text)
     assert.deepEqual(el.style.props, {})
     assert.equal(el.has('tagged'), false)

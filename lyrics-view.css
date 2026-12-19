@@ -89,6 +89,12 @@
   transform: scale(min(1.1, var(--pop-max, 1.1)));
   text-shadow: 0 0 0.67em var(--sing), 0 0 0.19em var(--sing);
 }
+/* sung together (Marcy 2026-12-19): each singer's colour as a fringe either side of the word, a chromatic-aberration
+   offset, so a shared word shows both singers (--active left, --active-2 right; the blend stays the word's own) */
+.line.active.together .w.sung, .dots.together { text-shadow: -0.045em 0 0 var(--active), 0.045em 0 0 var(--active-2, var(--active)); }
+.line.active.together .w.now {
+  text-shadow: -0.06em 0 0 var(--active), 0.06em 0 0 var(--active-2, var(--active)), 0 0 0.67em var(--sing), 0 0 0.19em var(--sing);
+}
 /* background vocals: smaller, dimmer and in italics, under their line, with their own highlight.
    They start under the main word they come in on (mock-up B, after 0.15.40): lyrics-view.js placeBacking
    measures the line once when it's laid out and sets the row's side paddings (--bgv-start/--bgv-end,

@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.113-dev.1] — Both singers' colours on words sung together
+
+### Added
+- **Lines sung together show both singers.** Where the lyrics mark a line as sung together in a song with two singers, each word carries a fringe in both singers' colours, a chromatic-aberration offset: the first singer's colour on one side, the second singer's on the other. The lit word keeps its glow.
+
 ## [0.15.112-dev.1] — Words along the pitch line
 
 ### Added

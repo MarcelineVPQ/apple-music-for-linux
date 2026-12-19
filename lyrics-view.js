@@ -737,7 +737,10 @@ function createLyricsView(opts) {
     laneCount = duet.lanes
     lineVoice = duet.voice || []
     fitLanes()
-    const laneClass = (i) => (duet.voice[i] ? ' ' + duet.voice[i] : '') + (duet.lane && duet.lane[i] >= 0 && duet.lanes > 1 ? ' lane' : '')
+    // a line the lyrics mark as sung together (Apple's 'group' agent, in a song with two or more singers): both
+    // singers' colours as a fringe on its words (lyrics-view.css .together); an unmarked line is not one
+    const together = (i) => duet.duet && duet.voice[i] === 'singer-group' && prep.lines[i] && prep.lines[i].agent === 'group'
+    const laneClass = (i) => (duet.voice[i] ? ' ' + duet.voice[i] : '') + (together(i) ? ' together' : '') + (duet.lane && duet.lane[i] >= 0 && duet.lanes > 1 ? ' lane' : '')
     const setLane = (el, i) => { if (duet.lane && duet.lane[i] >= 0 && duet.lanes > 1) el.style.setProperty('--lane', String(duet.lane[i])) }
     const gaps = prep.gaps
     let g = 0
