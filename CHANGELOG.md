@@ -7,8 +7,10 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.96-dev.1] — Sonata's log names what moves the highlight back
+
 ### Added
-- **The highlight's direction check (Development builds' log).** When a lit word goes back while the song plays on (the first words of a line lighting in turns before they are sung), Sonata's log names what moved it: the clock stepping back, or the line's word times being replaced (look-ahead, Precise word timing, refine). No visible change; it finds the cause of the flicker so it can be fixed.
+- **The highlight's direction check (Sonata's log).** When a lit word goes back while the song plays on (the first words of a line lighting in turns before they are sung), Sonata's log names what moved it: the clock stepping back, or the line's word times being replaced (look-ahead, Precise word timing, refine). No visible change; it finds the cause of the flicker so it can be fixed.
 
 ## [0.15.95-dev.1] — Security fix: Electron 44.9.3 blocks the compromised eMudhra certificates
 
