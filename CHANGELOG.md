@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.104-dev.1] — Where look-ahead's time goes
+
+### Added
+- **Per-stage times in the log** (look-ahead play, engine 0.2.18): when a song's stream ends, its log line now says how long each stage took (vocal separation, alignment, word decode, notes, singers), so the next speed work starts from measured numbers. No visible change.
+
 ## [0.15.103-dev.1] — Singers recognised by ear on first play
 
 ### Added

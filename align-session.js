@@ -378,6 +378,19 @@ function streamedMessage(raw, got) {
 // (feat. Kate Bush)" by Peter Gabriel: Peter Gabriel, Kate Bush). null: one voice named, or the lyrics already mark
 // two singers or more (Apple's own duet marks are used as they are).
 const MAX_VOICES = 8
+// The engine's per-stage times of a stream ({stage: [runs, p50 ms, p95 ms, total s]}, engine 0.2.18) as one log
+// phrase: where a song's look-ahead time went, stage by stage
+function stageText(stages) {
+  if (!stages || typeof stages !== 'object') return ''
+  const parts = []
+  // loop: NOT-WORTH — the engine's five stages, once per song
+  for (const k of ['sep', 'emit', 'decode', 'notes', 'singers']) {
+    const v = stages[k]
+    if (Array.isArray(v) && v.length === 4 && v.every(Number.isFinite)) parts.push(k + ' ' + v[0] + '× p50 ' + v[1] + ' p95 ' + v[2] + ' ms, ' + v[3] + ' s')
+  }
+  return parts.length ? '; stages: ' + parts.join(' · ') : ''
+}
+
 function creditedVoices(title, artist, raw) {
   if (LL.singersOf((raw && raw.lines) || []).length >= 2) return null
   const feat = String(title || '').match(/[([]\s*(?:feat\.?|ft\.?|featuring|with)\s+([^)\]]+)[)\]]/i)
@@ -979,7 +992,7 @@ function createAlignSession(deps) {
     // error: LOGGED-OK — one log line; the song plays on (delayed) with section timing
     job.done.then((result) => {
       const st = (result && result.stats) || {}
-      log('stream of "' + s.title + '" ended: ' + (st.words != null ? st.words : s.stream ? s.stream.words : 0) + ' words' + (st.late_words != null ? ', ' + st.late_words + ' late' : '') + (st.hop_ms_p95 != null ? ', hop p95 ' + st.hop_ms_p95 + ' ms' : ''))
+      log('stream of "' + s.title + '" ended: ' + (st.words != null ? st.words : s.stream ? s.stream.words : 0) + ' words' + (st.late_words != null ? ', ' + st.late_words + ' late' : '') + (st.hop_ms_p95 != null ? ', hop p95 ' + st.hop_ms_p95 + ' ms' : '') + stageText(st.stages))
     }, (e) => {
       if (e && e.code === 'cancelled') return
       log('stream of "' + s.title + '" failed (' + ((e && (e.code || e.message)) || '?') + '): its sections are aligned instead')
@@ -1562,7 +1575,7 @@ function createAlignSession(deps) {
   }
 }
 
-module.exports = {
+module.exports = { stageText,
   creditedVoices, cleanVoices,
   RATE, MIN_COVERAGE, STREAM_CHUNK, SECTION_LINES, ENTRY_VERSION,
   GIVEN_REACH_S, END_SLACK, fitToSong, alignedKey, findAligned, lyricsHash, validEntry, canAlign, untimed, canAlignPlain, plainTimed, canGiveNotes, givenSyllables, sectionGiven, separateMessages, givenNotesMessages, lyricSpan, applyAligned, prepareLines, sections, sectionRequest, finalMessages, sectionResult, mergeEntry, mergeWhole, withOffset,

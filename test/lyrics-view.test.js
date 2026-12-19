@@ -317,3 +317,10 @@ test('view singers: heard voices colour the lines and name the singer where the 
   const again = list.children.filter((c) => c.classList && c.classList.contains('line'))
   assert.ok(again[2].classList.contains('singer-2'))
 })
+
+test('stream stats: the per-stage times become one log phrase', () => {
+  const { stageText } = require('../align-session')
+  assert.equal(stageText(undefined), '')
+  assert.equal(stageText({ sep: [30, 120.5, 180, 3.9], emit: [30, 40, 55, 1.2], bogus: [1, 2, 3, 4], notes: ['x'] }),
+    '; stages: sep 30× p50 120.5 p95 180 ms, 3.9 s · emit 30× p50 40 p95 55 ms, 1.2 s')
+})
