@@ -1041,6 +1041,7 @@ function createAlignSession(deps) {
     const until = s.plain ? s.buf.end : Math.min(s.buf.end, (sec ? sec.end : s.span.end) + TAIL_PAD)
     const spans = s.buf.spans
     let pcm = s.buf.pcm(until, req.offset)
+    if (whole && req.offset === 0 && deps.keepAudio) deps.keepAudio({ key: s.id, title: s.title, rate }, pcm)
     const start = track(s, () => { pcm = null })
     const id = 'a' + (++jobs)
     const lineHeard = (line, next) => {
@@ -1242,6 +1243,8 @@ function createAlignSession(deps) {
   function submitGivenNotes(s) {
     notesOn(s, true)
     let pcm = s.buf.pcm(Math.min(s.buf.end, s.span.end + TAIL_PAD), 0)
+    // Development builds: the heard song kept for the singer research (main writes it; nothing on Stable)
+    if (deps.keepAudio) deps.keepAudio({ key: s.id, title: s.title, rate }, pcm)
     const start = track(s, () => { pcm = null })
     const nid = 'n' + (++jobs)
     const syl = givenSyllables(s.raw, LS.hyphenatorFor((s.info && s.info.lang) || 'en'))

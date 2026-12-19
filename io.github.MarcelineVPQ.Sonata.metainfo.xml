@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.102-dev.1" date="2026-12-18" type="development">
+      <description>
+        <p>Development builds keep heard songs for singer recognition</p>
+      </description>
+    </release>
     <release version="0.15.101-dev.1" date="2026-12-18" type="development">
       <description>
         <p>Held words line up on songs measured off Apple's timing</p>

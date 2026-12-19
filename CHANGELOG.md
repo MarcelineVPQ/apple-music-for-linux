@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.102-dev.1] — Development builds keep heard songs for singer recognition
+
+### Added
+- **Singer recognition, first step (Development builds).** Songs heard to the end are kept on this computer (newest 12, in Sonata's `song-audio` data folder) so the voices in them can be measured: the start of telling who sings each line by ear. Nothing leaves the computer; Stable builds keep nothing.
+
 ## [0.15.101-dev.1] — Held words line up on songs measured off Apple's timing
 
 ### Fixed

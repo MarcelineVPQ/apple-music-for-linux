@@ -797,6 +797,9 @@ function getAlignSession() {
       resend: (key) => { if (lyricsKey === key) lyricsKey = null },
       paused: () => alignPaused(),
       slow: alignSlow,
+      // 0.15.102: singer recognition research (Marcy 2026-12-18: who sings each line, by ear): Development builds keep the
+      // newest songs heard whole as WAV in <userData>/song-audio, for the voice measurements; never on Stable
+      keepAudio: updateFeed.isDevVersion(app.getVersion()) ? (meta, pcm) => require('./song-audio').keep(path.join(app.getPath('userData'), 'song-audio'), meta, pcm, (m) => console.log('song audio:', m)) : null,
       notes: {
         wanted: () => notesActive() && getNotesSwitch().wanted(),
         syl: notesLogLib.syllableSpec,
