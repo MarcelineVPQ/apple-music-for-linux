@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.99-dev.1",
-  "file": "sonata-0.15.99-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.99-dev.1/sonata-0.15.99-dev.1-x86_64.AppImage",
-  "sha512": "c41aa3c4a2d783c1f3809ef434fdf8aa99ab9326bc675be5a78641d271bd354d8b105193524a9ecee761d65a674de7ed3e250b9bc42e2aef5ac3d287ccfa54b5",
-  "size": 127384893,
-  "date": "2026-12-19T05:17:45Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.99-dev.1",
-  "notes": "### Fixed\n- **Held words after a hyphenated word.** On songs with Apple's own word timing, a word like \"never-ending\" threw every Expressive word after it in the line one word off, so a long held last word (the \"sun\" of Zara Larsson's \"Midnight Sun\") showed no hold at all, or a neighbour's. Each measured word now lands on its own word.\n- **Play logs keep each song's lyrics.** A play's record now always starts with the lyrics it was shown with.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.99-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.100-dev.1",
+  "file": "sonata-0.15.100-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.100-dev.1/sonata-0.15.100-dev.1-x86_64.AppImage",
+  "sha512": "7828a518023d382885b17f7bdc241954cb9335a4f6b6d14e65575f8ed19d36636692d5142042c86e56fdcdb7df8b589278fc03175d336d5b28efd469c07a80b7",
+  "size": 127389041,
+  "date": "2026-12-19T05:24:50Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.100-dev.1",
+  "notes": "### Fixed\n- **Audio cutting out every few seconds with look-ahead.** Apple's animated album art is a short looping video; each time it looped, Sonata took it for a seek in the song and dropped a moment of the delayed audio, every few seconds for as long as the art played. The lyrics clock was pulled around by it too. Album-art videos are now ignored while a song plays; music videos are unchanged.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.100-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
