@@ -671,8 +671,55 @@ function noteFor(state) {
   return null
 }
 
+// 0.15.101: a song's measured vowels can sit a steady offset from its lyrics' word times through the whole song (Marcy
+// 2026-12-18, Zara Larsson "Midnight Sun": every vowel 0.6 s after Apple's word, so its held "sun" was taken for
+// another repeat and dropped; "Nicole Kidman" the same night: 0.02 s). Measured from the song itself: the median
+// gap between each measured vowel and its word's start, trusted when enough words agree; the expression then moves
+// onto the lyrics' clock, the one the highlight follows.
+const OFFSET_MIN = 0.3      // s: a smaller median gap is a vowel's ordinary lag behind its word's start
+const OFFSET_WORDS = 20     // measured words needed
+const OFFSET_SPREAD = 0.5   // s: their middle half must lie within this (one steady offset, not scattered times)
+function songOffset(doc, lines) {
+  if (!doc || !Array.isArray(doc.words) || !Array.isArray(lines)) return 0
+  const gaps = []
+  const places = new Map()   // cache: OK — key=line index; invalidated=never (this call only); bound=the song's lines
+  // loop: NOT-WORTH — the song's measured words (hundreds), once when its expression arrives
+  for (const x of doc.words) {
+    const line = lines[x.l]
+    if (num(x.t) === null || !line || !Array.isArray(line.words)) continue
+    if (!places.has(x.l)) places.set(x.l, enginePlaces(line.words, line.text))
+    const p = places.get(x.l)
+    const w = line.words[p ? (p[x.w] ? p[x.w].w : -1) : x.w]
+    if (w && num(w.t) !== null) gaps.push(x.t - w.t)
+  }
+  if (gaps.length < OFFSET_WORDS) return 0
+  // loop: NOT-WORTH — the song's measured words (hundreds), once per expression (the view keeps the result)
+  gaps.sort((a, b) => a - b)
+  const at = (q) => gaps[Math.floor(q * (gaps.length - 1))]
+  if (at(0.75) - at(0.25) > OFFSET_SPREAD) return 0
+  const med = at(0.5)
+  return Math.abs(med) >= OFFSET_MIN ? Math.round(med * 1000) / 1000 : 0
+}
+function shiftDoc(doc, off) {
+  if (!doc || !off) return doc
+  const m = (v) => (num(v) === null ? v : r3(v - off))
+  // loop: NOT-WORTH — one word's envelope / contour points (tens), once per expression (the view keeps the result)
+  const track = (a) => (Array.isArray(a) ? a.map((p) => [m(p[0])].concat(p.slice(1))) : a)
+  const one = (x) => {
+    const o = Object.assign({}, x, { t: m(x.t), e: m(x.e) })
+    if (x.vb) { o.vb = Object.assign({}, x.vb, { t: m(x.vb.t), e: m(x.vb.e) }); if (x.vb.tr) o.vb.tr = track(x.vb.tr) }
+    if (x.env) o.env = track(x.env)
+    if (x.ct) o.ct = track(x.ct)
+    return o
+  }
+  // loop: NOT-WORTH — the song's measured words and vocalise (hundreds), once when its expression arrives
+  return Object.assign({}, doc, { words: (doc.words || []).map(one), voc: Array.isArray(doc.voc) ? doc.voc.map(one) : doc.voc, off })
+}
+/** The expression on the lyrics' clock: shifted by its measured steady offset (none when there is none). */
+function onLyricsClock(doc, lines) { return shiftDoc(doc, songOffset(doc, lines)) }
+
 module.exports = {
-  enginePlaces,
+  enginePlaces, songOffset, shiftDoc, onLyricsClock, OFFSET_MIN,
   noteFor,
   VERSIONS, FORMAT, CONF_MIN, HOLD_MIN, LETTER_S, MAX_EXTRA, GHOST_MIN, GHOST_ENTER, GHOST_FADE, GHOST_MAX, WAVE_EM, VOCALISE,
   compact, mergeSection, forView, vocaliseExpressions, matchWord, lineExpressions, lateFrom, LATE_MIN, OPEN_MIN, sameHold, lineExprReport, shows, stretchTimeline, letterBirth, codaRide, visibleExtras, squeezePlan, nudgePx, splitPush, nudgeTiming, bornAt, contourPx, heldAt, defaultOn, waveKeyframes,

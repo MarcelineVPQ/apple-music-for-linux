@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.101-dev.1] — Held words line up on songs measured off Apple's timing
+
+### Fixed
+- **Held words dropped when a song's measured singing sat off Apple's word times.** On some first plays every measured vowel landed a steady fraction of a second after Apple's word (Zara Larsson's "Midnight Sun": 0.6 s through the whole song), so most of its held notes were taken for another repeat and dropped. Sonata now measures that offset per song and lines the holds up with the words.
+
 ## [0.15.100-dev.1] — Animated album art no longer cuts the audio with look-ahead
 
 ### Fixed
