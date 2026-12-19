@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.113-dev.1",
-  "file": "sonata-0.15.113-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.113-dev.1/sonata-0.15.113-dev.1-x86_64.AppImage",
-  "sha512": "0d9d327363beddcaafe90b9fce72e795312ac7261a7f6c9234688fa396d9ad948533285f4f616456af2111eda33d249c238d6d812e9aa11c197cc057d14a03de",
-  "size": 127397119,
-  "date": "2026-12-19T23:20:59Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.113-dev.1",
-  "notes": "### Added\n- **Lines sung together show both singers.** Where the lyrics mark a line as sung together in a song with two singers, each word carries a fringe in both singers' colours, a chromatic-aberration offset: the first singer's colour on one side, the second singer's on the other. The lit word keeps its glow.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.113-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.114-dev.1",
+  "file": "sonata-0.15.114-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.114-dev.1/sonata-0.15.114-dev.1-x86_64.AppImage",
+  "sha512": "d5cdf5ec07ce6bbb6a080c277df802401594539e277b9e6dc993ecc56da9832be8ead58ed35bf7f4bd92295a5a9cdef1d01691a37e32e854fe35465e394fa4cf",
+  "size": 127397158,
+  "date": "2026-12-19T23:24:50Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.114-dev.1",
+  "notes": "### Added\n- **Development builds keep voice training data.** A song whose lyrics mark two or more singers, heard to the end, is kept on this PC in the voice-data folder: its audio in mono, and who sings each line (and each word, when timed). It is the teaching material for a voice model that tells singers apart, for groups where today's model cannot (Sure Shot). Nothing is sent anywhere; collection stops at 4 GB; never on Stable.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.114-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
