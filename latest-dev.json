@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.108-dev.1",
-  "file": "sonata-0.15.108-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.108-dev.1/sonata-0.15.108-dev.1-x86_64.AppImage",
-  "sha512": "3ba25aa4bf8bbd0dc3d79ae533ded6bfe563d2d3c0a9549b9440be5b74c92838f39f04aea88a0234179e7a4fd5ad24d39c01e0e5c36dec7ec201d3f425cc9ec5",
-  "size": 127393088,
-  "date": "2026-12-19T20:51:07Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.108-dev.1",
-  "notes": "### Fixed\n- **Words no longer flicker back at a song's start** (a syllable lit, went dark and lit again). Apple's player gives\n  whole seconds rounded to the nearest second, but the lyrics clock read them as rounded down, so on those songs it\n  could start up to half a second ahead and then jump back. It now reads them right, and a clock that is ahead slows\n  down until it's in step instead of ever going back.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.108-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.109-dev.1",
+  "file": "sonata-0.15.109-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.109-dev.1/sonata-0.15.109-dev.1-x86_64.AppImage",
+  "sha512": "ee376f16fe1a75f94eba421084593032418b7abcf3f26e997dd2bb0def858099ec922737f0ef1f66ef3cfbe995c2bde2d58aed8eb3555e892a24840a00953a27",
+  "size": 127393042,
+  "date": "2026-12-19T21:01:10Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.109-dev.1",
+  "notes": "### Fixed\n- **Long held words stretch again**, for their whole length (\"Midnight Sun\": every 9 s \"sun\" of the outro). Notes\n  measured on Apple's own word timing number Apple's words, keeping \"never-ending\" whole, but 0.15.99 read every line as\n  the engine splits hyphens: each held vowel moved one word left, and the last word's hold was dropped. Each line now\n  takes the numbering its measured vowels fit.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.109-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
