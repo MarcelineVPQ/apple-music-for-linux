@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.100-dev.1",
-  "file": "sonata-0.15.100-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.100-dev.1/sonata-0.15.100-dev.1-x86_64.AppImage",
-  "sha512": "7828a518023d382885b17f7bdc241954cb9335a4f6b6d14e65575f8ed19d36636692d5142042c86e56fdcdb7df8b589278fc03175d336d5b28efd469c07a80b7",
-  "size": 127389041,
-  "date": "2026-12-19T05:24:50Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.100-dev.1",
-  "notes": "### Fixed\n- **Audio cutting out every few seconds with look-ahead.** Apple's animated album art is a short looping video; each time it looped, Sonata took it for a seek in the song and dropped a moment of the delayed audio, every few seconds for as long as the art played. The lyrics clock was pulled around by it too. Album-art videos are now ignored while a song plays; music videos are unchanged.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.100-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.101-dev.1",
+  "file": "sonata-0.15.101-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.101-dev.1/sonata-0.15.101-dev.1-x86_64.AppImage",
+  "sha512": "5a7e779e89c7031bb6108047c86bc3a14fbcc60371bc57b090019e02f90b9afbea1be803ae395eb95123f04e7eaf75d6084db05c3ca96b0f1538c9cc1b963109",
+  "size": 127388991,
+  "date": "2026-12-19T06:15:49Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.101-dev.1",
+  "notes": "### Fixed\n- **Held words dropped when a song's measured singing sat off Apple's word times.** On some first plays every measured vowel landed a steady fraction of a second after Apple's word (Zara Larsson's \"Midnight Sun\": 0.6 s through the whole song), so most of its held notes were taken for another repeat and dropped. Sonata now measures that offset per song and lines the holds up with the words.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.101-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
