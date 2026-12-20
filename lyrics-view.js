@@ -676,9 +676,9 @@ function createLyricsView(opts) {
     const svg = doc.createElementNS(ns, 'svg')
     svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true')
     svg.style.position = 'absolute'
-    svg.innerHTML = '<filter id="xrough"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3">' +
-      '<animate attributeName="seed" values="1;5;9;2;7" dur="0.4s" repeatCount="indefinite"/></feTurbulence>' +
-      '<feDisplacementMap in="SourceGraphic" scale="3.5"/></filter>'
+    svg.innerHTML = '<filter id="xrough"><feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="3" seed="3">' +
+      '<animate attributeName="seed" values="1;5;9;2;7;4" dur="0.24s" repeatCount="indefinite"/></feTurbulence>' +
+      '<feDisplacementMap in="SourceGraphic" scale="9"/></filter>'
     doc.body.appendChild(svg)
   }
   // into `box` (the bold copy, or its held syllable's text): the text before the vowel, each vowel letter (.xv,

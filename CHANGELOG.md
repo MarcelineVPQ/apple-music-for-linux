@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.120-dev.1] — Grit you can see
+
+### Changed
+- **Grit is torn and scorched.** A gritty word's edges are now deep and fast-changing, with a burnt fringe either side, so rasp and growl read at a glance instead of barely showing.
+
 ## [0.15.119-dev.1] — Guessed lines heard live
 
 ### Fixed
