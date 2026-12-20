@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.141-dev.1" date="2026-12-20" type="development">
+      <description>
+        <p>Backing lines light again</p>
+      </description>
+    </release>
     <release version="0.15.140-dev.1" date="2026-12-20" type="development">
       <description>
         <p>The song's own band</p>

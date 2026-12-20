@@ -1572,8 +1572,11 @@ function createAlignSession(deps) {
         // Are" first play: no stream, the notes of lines 1-7 came 48 s in): the stream brings the notes line by line,
         // the learned words stay, the stream's words fill only the missed lines (wordsFor); the whole-song pass at
         // the end fills them for good, as for any streamed song
-        lookahead: (!have || notesMissing) && !need && info && info.lookahead > 0 ? info.lookahead : 0, stream: null, streamFailed: '', wordsKnown: notesOnly,
-        wordsFor: have && notesMissing && !notesOnly ? new Set(have.missed || []) : null }
+        // 0.15.141 (Marcy 2026-12-20, "Long Way Down": the second chorus's "(Long way down)", missed by the aligner,
+        // never lit): a learned song streamed for its notes takes the stream's words for its missed lines too
+        lookahead: (!have || notesMissing) && !need && info && info.lookahead > 0 ? info.lookahead : 0, stream: null, streamFailed: '',
+        wordsKnown: notesOnly && !(have.missed && have.missed.length),
+        wordsFor: have && notesMissing && (!notesOnly || (have.missed && have.missed.length)) ? new Set(have.missed || []) : null }
       song.slow = !song.lookahead && !!slow()
     },
     /** Per lyrics poll tick: records while playing; aligns each section once it has been heard. */
@@ -1639,6 +1642,9 @@ function createAlignSession(deps) {
     /** The helper jobs queued and not started (tests, For the Curious). */
     get waiting() { return pending.size },
     /** Look-ahead: the song on screen streams its words ('' none, 'starting', 'streaming', 'failed: code'). */
+    /** The stream's words reach the view (a first play, or a learned song's missed lines): only then do its
+     *  estimated lines light measured words only (main's 'lyrics-measured'). */
+    get streamWords() { return !!song && !!song.lookahead && !song.wordsKnown },
     get streamState() { return !song || !song.lookahead ? '' : song.streamFailed ? 'failed: ' + song.streamFailed : song.stream ? (song.stream.ready ? 'streaming' : 'starting') : '' },
     _onChunk: onChunk       // tests
   }

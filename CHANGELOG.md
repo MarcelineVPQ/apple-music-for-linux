@@ -7,6 +7,15 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.141-dev.1] — Backing lines light again
+
+### Fixed
+- **Lines the aligner missed (a backing vocal under the lead) never lit on a learned song.** Since 0.15.138 a learned
+  song streams for its drums and band; while any stream ran, the view lit a missed line's words only as the stream
+  measured them, but those streams sent no words. Now only a stream whose words reach the view does that, and a
+  learned song streamed for its notes takes the stream's words for its missed lines (heard and placed as they are
+  sung, instead of a guess).
+
 ## [0.15.140-dev.1] — The song's own band
 
 ### Added

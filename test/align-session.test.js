@@ -983,6 +983,43 @@ test('session, look-ahead: a learned song with missed lines and no notes streams
   assert.deepEqual(Object.keys(msgs[msgs.length - 1][1].lines), ['0'], 'only the missed line takes the stream\'s words')
 })
 
+// 0.15.141 (Marcy 2026-12-20, "Long Way Down": a backing line the aligner missed never lit): a learned song past its
+// refill plays, streamed for its notes, takes the stream's words for its missed lines, and only then counts as measured
+test('session, look-ahead: a learned song streamed for its notes fills its missed lines from the stream', async () => {
+  const st = fakeStream()
+  let missing = false
+  const env = setup(echoHelper, { stream: st.fn, notes: { missing: () => missing, section: () => {}, wanted: () => missing, sectionWanted: () => true, pitchWanted: () => false, done: () => {}, failed: () => {}, unfinished: () => {}, pitch: () => {}, syl: () => null } })
+  const end = A.lyricSpan(VERSES).end + 4
+  env.s.setLyrics('Song|Artist', 'Song', 'Artist', VERSES, true)
+  await playWithGap(env, 11, end)
+  await env.s.stop(true)
+  const e = env.store.get('aligned|Song|Artist')
+  assert.deepEqual(e.missed, [0])
+  env.store.set('aligned|Song|Artist', Object.assign({}, e, { fills: 2 }))   // its refill plays used up
+  missing = true
+  env.s.setLyrics('x|y', 'x', 'y', [], true)
+  env.s.setLyrics('Song|Artist', 'Song', 'Artist', VERSES, true, { duration: end + 5, lookahead: 3000 })
+  play(env, 0, 3)
+  assert.equal(st.heads.length, 1, 'streamed')
+  assert.equal(env.s.streamWords, true, 'its words reach the view')
+  st.on({ type: 'stream', state: 'ready', device: 'cuda' })
+  const w = (line) => ({ line, words: [{ t: 1 + line, end: 1.4 + line, text: VERSES[line].text.split(' ')[0] }] })
+  st.on({ type: 'words', lines: [w(0), w(1)] })
+  const msgs = env.sent.filter((x) => x[0] === 'lyrics-stream')
+  assert.deepEqual(Object.keys(msgs[msgs.length - 1][1].lines), ['0'], 'the missed line takes the stream\'s words')
+})
+
+test('session, look-ahead: a stream for the drums alone sends no words, so its song is not measured', () => {
+  const st = fakeStream()
+  const env = setup(null, { stream: st.fn, drumsMissing: () => true })
+  // Apple's own word timing: only the drum line is streamed
+  const raw = RAW.map((l, i) => Object.assign({}, l, { words: ALIGNED_WORDS[i] }))
+  env.helperRef.separate = async () => ({ kept: true })
+  env.s.setLyrics('Known|Artist', 'Known', 'Artist', raw, true, { duration: 25, lookahead: 3000 })
+  assert.ok(env.logs.some((l) => /streaming "Known" for its drum line/.test(l)), env.logs.join('\n'))
+  assert.equal(env.s.streamWords, false)
+})
+
 test('session, look-ahead: the helper\'s ready answer after the stream closed (Forget this song) is ignored, no crash', () => {
   const st = fakeStream()
   const env = setup(null, { stream: st.fn })

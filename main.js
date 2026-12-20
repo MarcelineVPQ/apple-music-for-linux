@@ -1444,7 +1444,9 @@ function lookaheadStatusText() {
 // stream hasn't started (paused, no helper) or failed: the estimate lights them, as before.
 function wordsMeasured() {
   if (!lookahead || lookahead.phase !== 'on' || !(lookahead.song.ms > 0) || !alignSession) return false
-  return /^(starting|streaming)$/.test(alignSession.streamState)
+  // 0.15.141: only a stream whose words reach the view (a stream for the drums or notes alone left a learned song's
+  // estimated lines waiting for words that never came: they never lit)
+  return alignSession.streamWords && /^(starting|streaming)$/.test(alignSession.streamState)
 }
 let measuredSent = ''   // cache: OK — key=the song and the state last sent ('lyrics-measured'); invalidated=either changes; bound=one string
 // the song report's look-ahead: "3 s (cuda)" while this song is delayed, else 'off'
