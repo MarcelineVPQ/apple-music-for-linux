@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.128-dev.1",
-  "file": "sonata-0.15.128-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.128-dev.1/sonata-0.15.128-dev.1-x86_64.AppImage",
-  "sha512": "8d08821bfe0f5f70ed93cd44c92006e7f06b81da9ee5e32abfc331f0333488484380d594e897a0501785f7677f9549e0968a1d6302b488b9e47deaa1f1b34408",
-  "size": 127413600,
-  "date": "2026-12-20T03:40:32Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.128-dev.1",
-  "notes": "### Added\n- **The lyrics take on the song's genre.** Punk is heavy, uppercase and crooked; hip-hop bold and punchy; metal tall, condensed and uppercase; rock bold with a solid kick; pop clean and bright; R&B, soul and ballads light, wide and slanted; electronic mono and neon; country and folk a warm serif. The genre comes from the player (Apple Music's genres now), mapped by any player's genre names. Theme and singer colours stay, and the emotion looks still go on each word.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.128-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.129-dev.1",
+  "file": "sonata-0.15.129-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.129-dev.1/sonata-0.15.129-dev.1-x86_64.AppImage",
+  "sha512": "d61aa6af377a2c82af46b212b0cdd1a3cfcb4538aabfed16700158c1b1336221c7c3f2c991971bbef0b12b5ac3411d90526a8f663f54c0c3e62e88deb5dae007",
+  "size": 127409465,
+  "date": "2026-12-20T03:53:50Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.129-dev.1",
+  "notes": "### Fixed\n- **Genre looks were barely visible.** The lyrics are already bold, and Sonata's font has no heavier weight, so rock, pop and hip-hop looked like before; the Studio's spacing also won over the genre's. Now rock is in small capitals with a hard shadow, hip-hop wide with a block shadow, pop in a rounded face, and every genre's spacing holds in the Studio.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.129-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
