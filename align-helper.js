@@ -440,6 +440,7 @@ function createAlignHelper(opts, deps = {}) {
     }
   }
 
+  let spawnedServer = ''   // the engine the running helper was started from (opts.paths.server then)
   function ensure() {
     if (child) return child
     if (crashes >= MAX_CRASHES) throw new Error('helper crashed ' + crashes + ' times, off until restart')
@@ -453,6 +454,7 @@ function createAlignHelper(opts, deps = {}) {
     try { if (c && c.pid) setPriority(c.pid, HELPER_NICE) } catch (e) { log('helper priority: ' + e.message) }
     // lifetime: OK — one helper child · ends on quit (idle), stop(), a timeout kill, its own crash, or process exit (live)
     child = c
+    spawnedServer = p.server
     releasing = false
     live.add(c)
     stderrTail = []
@@ -537,6 +539,15 @@ function createAlignHelper(opts, deps = {}) {
   }
 
   function request(id, messages, ms, progress, isStream) {
+    // 0.15.146: the engine was updated while this helper ran (its files replaced, the old engine folder removed: a module
+    // it had not loaded yet, the notes', failed silently): a new song's stream starts a helper on the new engine. The
+    // old one's jobs (the last song's stream and whole-song pass) end with it, once per update
+    if (child && spawnedServer && spawnedServer !== opts.paths.server && messages[0] && messages[0].cmd === 'stream') {
+      log('helper: its engine was updated; restarting it for the new one')
+      const old = child
+      kill()
+      gone(old, false)
+    }
     return new Promise((resolve, reject) => {
       let c
       // error: PASSES-ON — not installed / crashed too often: the caller's promise rejects (Settings shows it, the session logs it)

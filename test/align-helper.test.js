@@ -500,3 +500,22 @@ test('the engine\'s "log" messages (engine 0.2.12: what each first-play line wai
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'align-helper.js'), 'utf8')
   assert.match(src, /else if \(msg\.type === 'log'\) \{ if \(typeof msg\.text === 'string'\) log\('engine: ' \+ msg\.text\.slice\(0, 300\)\) \}/)
 })
+
+// 0.15.146: the engine updated under a running helper (Marcy 2026-12-20: no notes on any first play after the update to
+// 0.2.41; the helper still ran the removed 0.2.39): a new song's stream starts a helper on the new engine
+test('an engine updated under a running helper: the next stream restarts it on the new engine', async () => {
+  const spawned = []
+  const logs = []
+  const realSpawn = require('child_process').spawn
+  const paths = Object.assign({}, FIXTURE)
+  const h = H.createAlignHelper({ paths, env: env(''), log: (m) => logs.push(m) }, { spawn: (cmd, args, o) => { spawned.push(args[1]); return realSpawn(cmd, args, o) }, setPriority: () => {} })
+  try {
+    await h.ping()
+    await h.ping()
+    assert.equal(spawned.length, 1)                  // the same helper while its engine is the same
+    paths.server = FIXTURE.server.replace('/fixtures/', '/fixtures/./')   // the update: another path (the same script for the fake)
+    h.stream('s1', { song: 'x', lines: [] }, () => {}).done.catch(() => {})
+    assert.ok(logs.some((l) => /engine was updated; restarting/.test(l)), logs.join('\n'))
+    assert.equal(spawned.length, 2)
+  } finally { h.stop() }
+})

@@ -7,6 +7,14 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.146-dev.1] — Notes again after an engine update
+
+### Fixed
+- **No notes on the staff after the helper updated itself.** When the engine updated while a song played, its files
+  were replaced and the old engine's folder removed, but the running helper kept going on the old engine. The parts it
+  had not loaded yet, the sheet notes among them, then failed without a word, so every first play after the update
+  showed no notes. Now the next song starts the helper on the new engine.
+
 ## [0.15.145-dev.1] — The whole band, by instrument
 
 ### Added
