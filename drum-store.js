@@ -10,7 +10,12 @@ const crypto = require('crypto')
 const MAX_SONGS = 1000
 const SAME_S = 0.03            // two hits of one lane closer than this are the same hit (a play measured again)
 
-function createDrumStore(dir) {
+// 0.15.135: the same store keeps the bass notes ([[t, end, midi], ...], <userData>/bass-notes): opts.bass
+const DRUM = { ok: (h) => [0, 1, 2].includes(h[1]), lane: (h) => h[1], keep: (h) => [Math.round(h[0] * 1000) / 1000, h[1]] }
+const BASS = { ok: (h) => Number.isFinite(h[1]) && h[1] > h[0] && Number.isInteger(h[2]) && h[2] >= 12 && h[2] <= 72, lane: (h) => h[2], keep: (h) => [Math.round(h[0] * 1000) / 1000, Math.round(h[1] * 1000) / 1000, h[2]] }
+
+function createDrumStore(dir, opts = {}) {
+  const kind = opts.bass ? BASS : DRUM
   // cache: OK — key=song key; invalidated=never (hits only grow); bound=the songs played this session, one array each
   const mem = new Map()
   const file = (key) => path.join(dir, crypto.createHash('sha1').update(String(key)).digest('hex').slice(0, 20) + '.json')
@@ -25,7 +30,7 @@ function createDrumStore(dir) {
     try {
       const got = JSON.parse(fs.readFileSync(file(key), 'utf8'))
       // loop: NOT-WORTH — one song's hits (≤ a few thousand), once per song
-      if (Array.isArray(got)) hits = got.filter((h) => Array.isArray(h) && Number.isFinite(h[0]) && [0, 1, 2].includes(h[1]))
+      if (Array.isArray(got)) hits = got.filter((h) => Array.isArray(h) && Number.isFinite(h[0]) && kind.ok(h))
     } catch (e) { /* error: NOT-WORTH — no file yet (a song never heard by look-ahead): no lanes */ }
     mem.set(key, hits)
     return hits
@@ -38,18 +43,18 @@ function createDrumStore(dir) {
     const fresh = []
     // loop: NOT-WORTH — one hop's hits (a few) against the song's, by binary search
     for (const h of hits) {
-      if (!Array.isArray(h) || !Number.isFinite(h[0]) || ![0, 1, 2].includes(h[1])) continue
+      if (!Array.isArray(h) || !Number.isFinite(h[0]) || !kind.ok(h)) continue
       let lo = 0, hi = have.length
       while (lo < hi) { const mid = (lo + hi) >> 1; if (have[mid][0] < h[0] - SAME_S) lo = mid + 1; else hi = mid }
       let dup = false
       // loop: NOT-WORTH — the hits within SAME_S (one or two)
-      for (let i = lo; i < have.length && have[i][0] <= h[0] + SAME_S; i++) if (have[i][1] === h[1]) { dup = true; break }
+      for (let i = lo; i < have.length && have[i][0] <= h[0] + SAME_S; i++) if (kind.lane(have[i]) === kind.lane(h)) { dup = true; break }
       if (dup) continue
       // its sorted place: past every hit at or before it
       let at = lo
       // loop: NOT-WORTH — the hits within SAME_S before it (one or two)
       while (at < have.length && have[at][0] <= h[0]) at++
-      have.splice(at, 0, [Math.round(h[0] * 1000) / 1000, h[1]])
+      have.splice(at, 0, kind.keep(h))
       fresh.push(have[at])
     }
     if (fresh.length) save(key)

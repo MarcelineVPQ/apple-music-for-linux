@@ -7,6 +7,14 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.135-dev.1] — The bass lane
+
+### Added
+- **The bass lane, the band's second player.** Under the drum lanes, every bass note as a bar: as long as it rings,
+  placed by pitch (the song's lowest bass note at the bottom). Heard on a first play as it plays, on any other song
+  from the parts separated for its notes or drums, and kept for every later play. Needs Precise timing engine 0.2.33
+  or newer.
+
 ## [0.15.134-dev.1] — Every song gets its drum line
 
 ### Fixed

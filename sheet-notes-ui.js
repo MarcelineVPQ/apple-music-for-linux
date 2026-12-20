@@ -35,6 +35,10 @@ const LANE_PPS = 160
 const LANE_HEAD = 0.3
 // a lane's row from the top: cymbals, snare, kick (drum notation and rhythm games put the kick at the bottom)
 const laneRow = (lane) => 2 - lane
+// 0.15.135, the band's second player: the bass lane under the kick, BASS_H px; each note a bar as long as it rings,
+// its height in the lane its pitch (the song's lowest bass note at the bottom, its highest at the top)
+const BASS_H = 26
+const BASS_Y = 3 * LANE_H      // the bass lane's top in the lanes' box
 const STAFF_H = 132            // the staff box's height (the 18 px label row is above it; the band is 150 px)
 // px per second: the staff; the first play's wider view of what was heard (its pitch line); the first play's notes
 // (0.15.70: at the staff's 110 px/s with the playhead at 30 % a part that arrived after it was sung was already
@@ -150,6 +154,7 @@ function createSheetBand(opts) {
   const lanesBg = el(doc, 'div', 'sn-lanes', box)
   // loop: NOT-WORTH — three lanes, built once with the band (top to bottom: cymbals, snare, kick)
   for (const i of [2, 1, 0]) el(doc, 'div', 'sn-lane ' + LANE_NAMES[i], lanesBg).textContent = LANE_LABELS[i]
+  el(doc, 'div', 'sn-lane bass', lanesBg).textContent = 'Bass'
   // the lanes' own strip (LANE_PPS), in its own window right of the clef's gutter, moved by its own Web Animation
   const laneView = el(doc, 'div', 'sn-lview', lanesBg)
   const lstrip = el(doc, 'div', 'sn-lstrip', laneView)
@@ -189,6 +194,8 @@ function createSheetBand(opts) {
   let gems = null           // the strip's lanes SVG (rebuilt with the strip)
   // cache: OK — key=the song's hits; invalidated=drawGems (a new song, a rebuild); bound=one element per hit
   let gemEls = []           // one per drum hit, in drums' order
+  let bass = []             // the song's bass notes [[t, end, midi], ...], sorted (main's 'lyrics-bass')
+  let bassKey = ''
   let drumWake = 0          // the timeout to the next hit
   let drumAt = -1           // the last hit that burst
   let lanim = null          // the lanes strip's Web Animation
@@ -347,7 +354,13 @@ function createSheetBand(opts) {
   }
 
   // --- the rhythm-game lanes: the song's drum hits as gems on the strip (same animation as the notes) ---
-  const lanesOn = () => drums.length > 0 && drumsKey === st.key && (m.band === 'notes' || m.band === 'line') && !root.classList.contains('over')
+  const lanesOn = () => ((drums.length > 0 && drumsKey === st.key) || (bass.length > 0 && bassKey === st.key)) && (m.band === 'notes' || m.band === 'line') && !root.classList.contains('over')
+  // the bass notes' pitch range on this song (its lowest at the lane's bottom)
+  let bassLo = 28, bassHi = 52
+  function bassBar(n) {
+    const y = BASS_Y + 3 + (1 - (n[2] - bassLo) / Math.max(1, bassHi - bassLo)) * (BASS_H - 10)
+    return sv(doc, 'rect', { x: r1(n[0] * LANE_PPS), y: r1(y), width: r1(Math.max(4, (n[1] - n[0]) * LANE_PPS - 2)), height: 4, rx: 2, class: 'gem bass' }, gems)
+  }
   function gem(h) {
     const x = r1(h[0] * LANE_PPS)
     return sv(doc, 'rect', { x: r1(x - 5), y: laneRow(h[1]) * LANE_H + 2, width: 10, height: LANE_H - 4, rx: 3, class: 'gem ' + LANE_NAMES[h[1]] }, gems)
@@ -359,11 +372,22 @@ function createSheetBand(opts) {
     drumAt = -1
     root.classList.toggle('drums', lanesOn())
     if (!lanesOn()) return
-    const W = Math.ceil(Math.max(duration, drums[drums.length - 1][0] + 4) * LANE_PPS) + 40
+    const dr = drumsKey === st.key ? drums : []
+    const bs = bassKey === st.key ? bass : []
+    const lastT = Math.max(dr.length ? dr[dr.length - 1][0] : 0, bs.length ? bs[bs.length - 1][1] : 0)
+    const W = Math.ceil(Math.max(duration, lastT + 4) * LANE_PPS) + 40
     lstrip.style.width = W + 'px'
-    gems = sv(doc, 'svg', { class: 'sn-gems', width: W, height: 3 * LANE_H }, lstrip)
+    gems = sv(doc, 'svg', { class: 'sn-gems', width: W, height: BASS_Y + BASS_H }, lstrip)
     // loop: NOT-WORTH — the song's hits (≤ a few thousand), once per strip build
-    gemEls = drums.map(gem)
+    gemEls = dr.map(gem)
+    if (bs.length) {
+      // loop: NOT-WORTH — the song's bass notes (≤ a few thousand), once per strip build
+      const ms = bs.map((n) => n[2]).sort((a, b) => a - b)
+      bassLo = ms[Math.floor(ms.length * 0.02)]
+      bassHi = Math.max(bassLo + 5, ms[Math.ceil(ms.length * 0.98) - 1])
+      // loop: NOT-WORTH — the song's bass notes, once per strip build
+      bs.forEach(bassBar)
+    }
   }
   // a hop's new hits on a first play: into the sorted list, their gems added (a rebuild only when one lands before the last)
   function addDrums(fresh) {
@@ -614,6 +638,15 @@ function createSheetBand(opts) {
       gpu.setAttribute('aria-label', 'Graphics card: ' + gpu.title)
     },
     setTime,
+    // the song's bass notes (main's 'lyrics-bass': all of a song's on a new song, a first play's new ones as heard)
+    setBass(d) {
+      if (!d || !Array.isArray(d.notes)) return
+      // loop: NOT-WORTH — the notes sent (a song's, once; a hop's few), checked once
+      const ok = d.notes.filter((n) => Array.isArray(n) && Number.isFinite(n[0]) && Number.isFinite(n[1]) && Number.isInteger(n[2]))
+      if (!d.add || d.key !== bassKey) { bassKey = d.key; bass = ok.slice().sort((a, b) => a[0] - b[0]) } else { bass = bass.concat(ok).sort((a, b) => a[0] - b[0]) }
+      drawGems()
+      setTime()
+    },
     // the song's drum hits (main's 'lyrics-drums': all of a song's on a new song, a first play's new ones as heard)
     setDrums(d) {
       if (!d || !Array.isArray(d.hits)) return
