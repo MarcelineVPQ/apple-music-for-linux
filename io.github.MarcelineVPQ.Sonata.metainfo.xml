@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.157-dev.1" date="2026-12-20" type="development">
+      <description>
+        <p>A breath between songs</p>
+      </description>
+    </release>
     <release version="0.15.156-dev.1" date="2026-12-20" type="development">
       <description>
         <p>One band, drawn one way</p>

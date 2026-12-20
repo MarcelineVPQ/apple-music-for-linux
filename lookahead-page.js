@@ -52,7 +52,7 @@ function mainWorld(endS) {
       const natural = lastDur > 0 && lastPos >= lastDur - endS
       const kind = String((it && it.type) || (a.playParams && a.playParams.kind) || '')
       const held = !!(window.__sonataLaHold && natural)
-      send({ ev: 'item', natural, held, kind, title: a.name || '', artist: a.artistName || '', isrc: String(a.isrc || ''), duration: a.durationInMillis ? a.durationInMillis / 1000 : 0, id: String((it && it.id) || '') })
+      send({ ev: 'item', natural, held, pos: lastPos, prevDur: lastDur, kind, title: a.name || '', artist: a.artistName || '', isrc: String(a.isrc || ''), duration: a.durationInMillis ? a.durationInMillis / 1000 : 0, id: String((it && it.id) || '') })
       /* error: NOT-WORTH — a pause MusicKit refuses: the helper's gate drops the new song's audio until main plays it from its start */
       if (held) { try { mk.pause() } catch (e) {} }
       lastPos = 0

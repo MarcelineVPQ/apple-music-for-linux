@@ -269,7 +269,7 @@ test('page main world: a natural item change is reported before the player is he
   listeners.nowPlayingItemDidChange()
   assert.equal(calls.length, 2)
   const news = JSON.parse(calls[0].slice(5))
-  assert.deepEqual(news, { ev: 'item', natural: true, held: true, kind: 'songs', title: 'New', artist: 'B', isrc: 'GBX', duration: 200, id: 'b2' })
+  assert.deepEqual(news, { ev: 'item', natural: true, held: true, pos: 239.2, prevDur: 240, kind: 'songs', title: 'New', artist: 'B', isrc: 'GBX', duration: 200, id: 'b2' })
   assert.equal(calls[1], 'pause')                          // after the news: main's pause event is known to be the hold
   // a skip in the middle of a song: not natural, never held
   mk.currentPlaybackTime = 30
@@ -461,20 +461,36 @@ test('controller: delayed into learned at a natural end: the tail drains, then t
   assert.deepEqual(w.sent.slice(-1), ['track 0'])
   assert.deepEqual(w.player, [])
   w.emitHelper({ kind: 'ev', name: 'drained' })
+  assert.deepEqual(w.player, [])                   // 0.15.157: the song settles first
+  await new Promise((r) => setTimeout(r, LA.SETTLE_MS + 50))
   assert.deepEqual(w.player, ['seek0play'])
   w.la.pageEvent({ ev: 'playing' })
   assert.deepEqual(w.sent.slice(-1), ['open'])
   w.la.stop()
 })
 
-test('controller: delayed into delayed at a natural end: the held player plays on at once', async () => {
+test('controller: delayed into delayed at a natural end: the held player plays on after the settle pause', async () => {
   const w = fakeWorld()
   w.la.start()
   await settle()
   w.la.pageEvent({ ev: 'item', natural: false, title: 'A' })
   w.la.pageEvent({ ev: 'item', natural: true, held: true, title: 'B' })
   assert.deepEqual(w.sent.slice(-1), ['track ' + MS])
+  assert.deepEqual(w.player, [])                   // 0.15.157: SETTLE_MS of quiet between the songs first
+  await new Promise((r) => setTimeout(r, LA.SETTLE_MS + 50))
   assert.deepEqual(w.player, ['resume'])
+  w.la.stop()
+})
+
+test('controller: a skip during the settle pause: the pending start is dropped', async () => {
+  const w = fakeWorld()
+  w.la.start()
+  await settle()
+  w.la.pageEvent({ ev: 'item', natural: false, title: 'A' })
+  w.la.pageEvent({ ev: 'item', natural: true, held: true, title: 'B' })
+  w.la.pageEvent({ ev: 'item', natural: false, title: 'C' })
+  await new Promise((r) => setTimeout(r, LA.SETTLE_MS + 50))
+  assert.deepEqual(w.player, [])
   w.la.stop()
 })
 

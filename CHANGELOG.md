@@ -7,6 +7,17 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.157-dev.1] — A breath between songs
+
+### Changed
+- **A second of quiet between songs.** When a song ends by itself, its last notes play out, then the next song waits a
+  second before it starts, instead of starting the instant the old one stops. A skip still changes song at once.
+
+### Fixed
+- **Why an ending was taken for a skip is now logged.** Some songs that ended by themselves were treated as skips,
+  and their last fraction of a second was cut. The log now says where the old song was when the player changed
+  songs, so the next such ending shows why.
+
 ## [0.15.156-dev.1] — One band, drawn one way
 
 ### Changed
