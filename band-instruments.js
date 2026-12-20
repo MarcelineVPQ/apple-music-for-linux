@@ -59,6 +59,8 @@ function familyAt(windows, voted, part, t) {
 // Not drawn as band rows: the drums have their own lanes; the singing is the lyrics
 const BAND_SKIP = new Set(['drums', 'voice'])
 const BAND_MIN_NOTES = 8      // an instrument with fewer notes in the whole song is a stray guess, not a row
+const DUP_SHARE = 0.8          // an instrument with this share of its notes (same start, same pitch) in another's is that one
+const TAB = require('./tab')
 // names that fit the band's label column (the full name shows on hover)
 const SHORT = { clean_electric_guitar: 'Clean guitar', distorted_electric_guitar: 'Distorted guitar', acoustic_guitar: 'Acoustic guitar', electric_bass: 'Bass', acoustic_bass: 'Upright bass', string_ensemble: 'Strings', electric_piano: 'Electric piano', synth_pad: 'Synth pad', synth_lead: 'Synth lead', french_horn: 'French horn', brass_section: 'Brass', contrabass: 'Double bass' }
 const nice = (label) => {
@@ -77,14 +79,29 @@ function bandRows(notes) {
     if (!by.has(n[3])) by.set(n[3], [])
     by.get(n[3]).push(n)
   }
+  // 2026-12-20: an instrument that only repeats another's notes (the model wrote one synth out as both "synth pad" and
+  // "synth strings": 785 of 790 notes the same) is folded into the one with more notes: one row, not two identical rows
+  const sig = (n) => Math.round(n[0] * 10) + ':' + n[2]
+  // loop: NOT-WORTH — the song's instruments (a handful) and their notes, once per strip build
+  const big = [...by.entries()].sort((a, b) => b[1].length - a[1].length)
+  for (let i = 0; i < big.length; i++) {
+    const have = new Set(big[i][1].map(sig))
+    for (let j = i + 1; j < big.length; j++) {
+      const ns = big[j][1]
+      // loop: NOT-WORTH — one instrument's notes against another's, the song's few instruments, once per strip build
+      if (ns.length && ns.filter((n) => have.has(sig(n))).length >= DUP_SHARE * ns.length) { by.delete(big[j][0]); big.splice(j--, 1) }
+    }
+  }
   const out = []
   // loop: NOT-WORTH — the song's instruments (a handful), once per strip build
   for (const [label, ns] of by) {
     if (ns.length < BAND_MIN_NOTES) continue
+    const tuning = TAB.tuningFor(label)
     // loop: NOT-WORTH — one instrument's notes, sorted once per strip build
     const ms = ns.map((n) => n[2]).sort((a, b) => a - b)
     const lo = ms[Math.floor(ms.length * 0.02)], hi = Math.max(lo + 5, ms[Math.ceil(ms.length * 0.98) - 1])
-    out.push({ label, name: nice(label), full: String(label).replace(/_/g, ' '), notes: ns, lo, hi, mid: ms[ms.length >> 1] })
+    // a guitar or the bass: its notes as tab (tab.js), on the strings and frets a player would use
+    out.push({ label, name: nice(label), full: String(label).replace(/_/g, ' '), notes: ns, lo, hi, mid: ms[ms.length >> 1], tab: tuning ? TAB.assign(ns, tuning) : null, strings: tuning ? tuning.length : 0 })
   }
   // loop: NOT-WORTH — the song's instruments (a handful), once per strip build
   return out.sort((a, b) => b.mid - a.mid)

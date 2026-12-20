@@ -37,6 +37,8 @@ const BASS_H = 26
 // 0.15.139: the guitar and keys lanes under the bass, CHORD_H px each: each chord a block as long as it is played, its
 // name on it (G, Em, F#m)
 const CHORD_H = 22
+const TAB_GAP = 11            // px between a tab row's strings (its fret numbers 10 px, readable)
+const TAB_HOLD_S = 0.4         // s: a tab note held longer draws how long it rings
 // lead vs rhythm (Marcy 2026-12-19): the guitar's single-note lines in their own row under its chords (Rhythm / Lead);
 // a keys melody sits in the keys row with its chords. Each note a bar placed by pitch, like the bass
 // 0.15.140: the lanes are the song's own band (Marcy 2026-12-20): only the rows a song uses are drawn, top to bottom in
@@ -421,7 +423,7 @@ function createSheetBand(opts) {
     // loop: NOT-WORTH — eight rows (and the song's few instruments), once per strip build
     for (const r of ROWS) {
       // loop: NOT-WORTH — the song's instruments (a handful), once per strip build
-      if (r[0] === 'bass') for (const b of bandRowsNow) rows.push(['band:' + b.label, b.name, CHORD_H, 'band', b.full])
+      if (r[0] === 'bass') for (const b of bandRowsNow) rows.push(['band:' + b.label, b.name, b.tab ? b.strings * TAB_GAP + 6 : CHORD_H, 'band' + (b.tab ? ' tab' : ''), b.full])
       if (r[0] === 'other') for (const f of [...famSecs.keys()].sort((a, b) => famSecs.get(b) - famSecs.get(a))) rows.push(['fam:' + f, famLabel.get(f), CHORD_H, 'other'])
       rows.push(r)
     }
@@ -461,6 +463,22 @@ function createSheetBand(opts) {
     const y = rowY['band:' + b.label] + 2 + (1 - (n[2] - b.lo) / Math.max(1, b.hi - b.lo)) * (CHORD_H - 8)
     return sv(doc, 'rect', { x: r1(n[0] * LANE_PPS), y: r1(Math.max(rowY['band:' + b.label] + 1, Math.min(rowY['band:' + b.label] + CHORD_H - 4, y))), width: r1(Math.max(3, (n[1] - n[0]) * LANE_PPS - 1)), height: 3, rx: 1.5, class: 'gem lead band' }, gems)
   }
+  // 0.15.151: a guitar or the bass as tab: its strings (the highest on top, as tab is read) and each note's fret on its
+  // string where it starts; a note held past TAB_HOLD_S s draws a faint line for as long as it rings
+  function tabRow(b, W) {
+    const top = rowY['band:' + b.label] + 3 + TAB_GAP / 2
+    const yOf = (s) => top + (b.strings - 1 - s) * TAB_GAP
+    // loop: NOT-WORTH — four or six strings, once per strip build
+    for (let s = 0; s < b.strings; s++) sv(doc, 'rect', { x: 0, y: r1(yOf(s) - 0.5), width: W, height: 1, class: 'tabline' }, gems)
+    // loop: NOT-WORTH — the instrument's notes (≤ a few thousand), once per strip build
+    for (const n of b.tab) {
+      const x = r1(n.t * LANE_PPS), w = 5 + 6 * String(n.f).length
+      if (n.end - n.t > TAB_HOLD_S) sv(doc, 'rect', { x: r1(x + w), y: r1(yOf(n.s) - 0.75), width: r1(Math.max(2, (n.end - n.t) * LANE_PPS - w - 1)), height: 1.5, class: 'tabhold' }, gems)
+      // the number on its own backing: the string line stops at it, as in printed tab
+      sv(doc, 'rect', { x, y: r1(yOf(n.s) - 5.5), width: w, height: 11, rx: 3, class: 'tabpill' }, gems)
+      sv(doc, 'text', { x: r1(x + w / 2), y: r1(yOf(n.s) + 3.5), class: 'tabnum' }, gems).textContent = String(n.f)
+    }
+  }
   function chordBlock(part, c) {
     const x = r1(c[0] * LANE_PPS), w = r1(Math.max(6, (c[1] - c[0]) * LANE_PPS - 2)), y = rowY[rowOf.get(c) || part] + 2
     sv(doc, 'rect', { x, y, width: w, height: CHORD_H - 4, rx: 3, class: 'gem chord ' + part }, gems)
@@ -485,7 +503,7 @@ function createSheetBand(opts) {
     lstrip.style.width = W + 'px'
     gems = sv(doc, 'svg', { class: 'sn-gems', width: W, height: rowsH }, lstrip)
     // loop: NOT-WORTH — the song's instruments and their notes (≤ a few thousand), once per strip build
-    for (const b of bandRowsNow) for (const n of b.notes) bandBar(b, n)
+    for (const b of bandRowsNow) { if (b.tab) tabRow(b, W); else for (const n of b.notes) bandBar(b, n) }
     // loop: NOT-WORTH — the song's chords per part (≤ a few hundred), once per strip build
     if (!bandRowsNow.length) for (const part of PARTS) {
       if (chordsKey[part] === st.key) for (const c of chordsOf[part]) chordBlock(part, c)

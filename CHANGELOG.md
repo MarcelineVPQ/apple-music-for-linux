@@ -7,6 +7,19 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.151-dev.1] — Guitar and bass as tab
+
+### Added
+- **Guitar and bass show as tab in the band.** Once a song's band is written out, its guitars and bass are drawn the way
+  players read them: one line per string, the highest on top, and each note's fret number on its string as it scrolls
+  under the playhead. The frets are the ones a player would use: the hand stays in place, a chord's notes each on their
+  own string, and an open string when it's the near choice. A string lights up for as long as its note rings, so you can
+  follow along and play the song.
+
+### Fixed
+- **No more two identical instrument rows.** When the band writes one instrument out twice under two names (a synth as
+  both "synth pad" and "synth strings"), the copy is folded into one row.
+
 ## [0.15.150-dev.1] — The band plays songs without lyrics; the last song's notes clear
 
 ### Fixed
