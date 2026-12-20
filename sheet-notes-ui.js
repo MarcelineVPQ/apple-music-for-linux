@@ -13,6 +13,7 @@
 'use strict'
 const M = require('./sheet-notes-model')
 const BI = require('./band-instruments')
+const TAB = require('./tab')
 const { createInfoTip } = require('./info-tip')
 const { GLYPHS, SPACE } = require('./sheet-notes-glyphs')
 
@@ -222,6 +223,8 @@ function createSheetBand(opts) {
   let bandRowsNow = []
   // cache: OK — key=bandOf (the song's band notes, replaced whole by setBand); invalidated=a new bandOf; bound=one song's rows
   let bandRowsOf = null, bandRowsAll = []
+  // cache: OK — key=the live bass / lead list (replaced whole on each hop's notes); invalidated=a new list; bound=two rows
+  const liveTabOf = { bass: null, guitarL: null }, liveTabAll = { bass: [], guitarL: [] }, liveTab = { bass: null, guitarL: null }
   let drumWake = 0          // the timeout to the next hit
   let drumAt = -1           // the last hit that burst
   let lanim = null          // the lanes strip's Web Animation
@@ -424,9 +427,23 @@ function createSheetBand(opts) {
     // take guitar names only; the keys row piano, organ or synth pad)
     // loop: NOT-WORTH — a part's few voted instruments, twice per strip build
     const nameOf = (part) => { const v = voted[part].find((x) => OWN[part].includes(x.family)); return v ? v.label : '' }
+    // 0.15.155 (Marcy 2026-12-20: tab on the first play too): the live bass and the guitar's lead lines (heard ahead by the
+    // look-ahead) drawn as tab as they come in, before the song's whole band is written out; worked out once per new list
+    liveTab.bass = null; liveTab.guitarL = null
+    if (!bandRowsNow.length && bassKey === st.key && bass.length) {
+      if (liveTabOf.bass !== bass) { liveTabOf.bass = bass; liveTabAll.bass = TAB.assign(bass, TAB.BASS) }
+      liveTab.bass = liveTabAll.bass
+    }
+    const lg = !bandRowsNow.length && leadKey.guitar === st.key ? leadOf.guitar : []
+    if (lg.length) {
+      // loop: NOT-WORTH — the guitar's lead notes, once per new list (cached below)
+      if (liveTabOf.guitarL !== lg) { liveTabOf.guitarL = lg; liveTabAll.guitarL = TAB.assign(lg.filter((n) => !rowOf.get(n)), TAB.GUITAR) }
+      liveTab.guitarL = liveTabAll.guitarL.length ? liveTabAll.guitarL : null
+    }
     const rows = []
     // loop: NOT-WORTH — eight rows (and the song's few instruments), once per strip build
-    for (const r of ROWS) {
+    for (const r0 of ROWS) {
+      const r = liveTab[r0[0]] ? [r0[0], r0[1], (r0[0] === 'bass' ? 4 : 6) * TAB_GAP + 6, r0[0] + ' tab'] : r0
       // loop: NOT-WORTH — the song's instruments (a handful), once per strip build
       if (r[0] === 'bass') for (const b of bandRowsNow) rows.push(['band:' + b.label, b.name, b.tab ? b.strings * TAB_GAP + 6 : CHORD_H, 'band' + (b.tab ? ' tab' : ''), b.full])
       if (r[0] === 'other') for (const f of [...famSecs.keys()].sort((a, b) => famSecs.get(b) - famSecs.get(a))) rows.push(['fam:' + f, famLabel.get(f), CHORD_H, 'other'])
@@ -470,13 +487,14 @@ function createSheetBand(opts) {
   }
   // 0.15.151: a guitar or the bass as tab: its strings (the highest on top, as tab is read) and each note's fret on its
   // string where it starts; a note held past TAB_HOLD_S s draws a faint line for as long as it rings
-  function tabRow(b, W) {
-    const top = rowY['band:' + b.label] + 3 + TAB_GAP / 2
-    const yOf = (s) => top + (b.strings - 1 - s) * TAB_GAP
+  function tabRow(b, W) { tabAt(rowY['band:' + b.label], b.strings, b.tab, W) }
+  function tabAt(rowTop, strings, tab, W) {
+    const top = rowTop + 3 + TAB_GAP / 2
+    const yOf = (s) => top + (strings - 1 - s) * TAB_GAP
     // loop: NOT-WORTH — four or six strings, once per strip build
-    for (let s = 0; s < b.strings; s++) sv(doc, 'rect', { x: 0, y: r1(yOf(s) - 0.5), width: W, height: 1, class: 'tabline' }, gems)
+    for (let s = 0; s < strings; s++) sv(doc, 'rect', { x: 0, y: r1(yOf(s) - 0.5), width: W, height: 1, class: 'tabline' }, gems)
     // loop: NOT-WORTH — the instrument's notes (≤ a few thousand), once per strip build
-    for (const n of b.tab) {
+    for (const n of tab) {
       const x = r1(n.t * LANE_PPS), w = 5 + 6 * String(n.f).length
       if (n.end - n.t > TAB_HOLD_S) sv(doc, 'rect', { x: r1(x + w), y: r1(yOf(n.s) - 0.75), width: r1(Math.max(2, (n.end - n.t) * LANE_PPS - w - 1)), height: 1.5, class: 'tabhold' }, gems)
       // the number on its own backing: the string line stops at it, as in printed tab
@@ -525,12 +543,15 @@ function createSheetBand(opts) {
         // loop: NOT-WORTH — the part's lead notes, once per strip build
         const ms = leadOf[part].map((n) => n[2]).sort((a, b) => a - b)
         const lo = ms[Math.floor(ms.length * 0.02)], hi = Math.max(lo + 5, ms[Math.ceil(ms.length * 0.98) - 1])
-        for (const n of leadOf[part]) leadBar(part, n, lo, hi)
+        // (the guitar's own lead lines as tab, 0.15.155; a line moved to another instrument's row stays a bar)
+        for (const n of leadOf[part]) if (!(part === 'guitar' && liveTab.guitarL && !rowOf.get(n))) leadBar(part, n, lo, hi)
+        if (part === 'guitar' && liveTab.guitarL) tabAt(rowY.guitarL, 6, liveTab.guitarL, W)
       }
     }
     // loop: NOT-WORTH — the song's hits (≤ a few thousand), once per strip build
     gemEls = dr.map(gem)
-    if (bs.length && !bandRowsNow.length) {
+    if (liveTab.bass) tabAt(rowY.bass, 4, liveTab.bass, W)
+    else if (bs.length && !bandRowsNow.length) {
       // loop: NOT-WORTH — the song's bass notes (≤ a few thousand), once per strip build
       const ms = bs.map((n) => n[2]).sort((a, b) => a - b)
       bassLo = ms[Math.floor(ms.length * 0.02)]

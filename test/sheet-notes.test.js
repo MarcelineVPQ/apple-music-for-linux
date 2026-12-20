@@ -1098,3 +1098,11 @@ test('band: the instrument lanes show for a song with nothing on the staff (no l
   const line = src.split('\n').find((l) => /const lanesOn = /.test(l))
   assert.ok(line && /m\.band !== 'off'/.test(line) && !/m\.band === 'notes' \|\| m\.band === 'line'/.test(line), line)
 })
+
+// 0.15.155: the first play's live bass and guitar lead lines are drawn as tab (before the whole band is written out)
+test('band: the live bass and the guitar lead show as tab on a first play', () => {
+  const src = require('fs').readFileSync(require.resolve('../sheet-notes-ui.js'), 'utf8')
+  assert.match(src, /TAB\.assign\(bass, TAB\.BASS\)/)
+  assert.match(src, /if \(liveTab\.bass\) tabAt\(rowY\.bass, 4, liveTab\.bass, W\)/)
+  assert.match(src, /tabAt\(rowY\.guitarL, 6, liveTab\.guitarL, W\)/)
+})

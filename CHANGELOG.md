@@ -7,6 +7,14 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.155-dev.1] — Tab on a song's first play
+
+### Added
+- **Bass and lead guitar as tab from the first play.** On a song played for the first time, the bass and the guitar's
+  single-note lines heard ahead by the look-ahead were bars placed by pitch, and tab came only once the whole band was
+  written out after the song. They now draw as tab as they come in: the bass on its four strings, the lead guitar on
+  six. Once the band is written out it replaces them with the whole song's tab.
+
 ## [0.15.154-dev.1] — A band cut short is written out on the next play
 
 ### Fixed
