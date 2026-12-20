@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.128-dev.1] — Genre-influenced text
+
+### Added
+- **The lyrics take on the song's genre.** Punk is heavy, uppercase and crooked; hip-hop bold and punchy; metal tall, condensed and uppercase; rock bold with a solid kick; pop clean and bright; R&B, soul and ballads light, wide and slanted; electronic mono and neon; country and folk a warm serif. The genre comes from the player (Apple Music's genres now), mapped by any player's genre names. Theme and singer colours stay, and the emotion looks still go on each word.
+
 ## [0.15.127-dev.1] — Song changes logged
 
 ### Changed

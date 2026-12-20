@@ -1,7 +1,7 @@
 {
   "name": "apple-music-for-linux",
   "author": "Marcus Tomlinson",
-  "version": "0.15.127-dev.1",
+  "version": "0.15.128-dev.1",
   "description": "Apple Music for Linux",
   "main": "main.js",
   "scripts": {
@@ -62,6 +62,7 @@
       "highlight-trace.js",
       "lyrics-lanes.js",
       "lyrics-sections.js",
+      "genre-look.js",
       "stage-model.js",
       "window-bounds.js",
       "song-actions.js",

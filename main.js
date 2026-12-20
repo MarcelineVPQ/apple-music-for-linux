@@ -38,6 +38,7 @@ const lyricsTiming = require('./lyrics-timing')
 const sheetStoreLib = require('./sheet-notes-store')
 const expressive = require('./lyrics-expressive')
 const songSections = require('./lyrics-sections')
+const genreLook = require('./genre-look')
 const { createCssReplacer } = require('./css-replacer');
 const updateFeed = require('./update-feed');
 const versionDisplay = require('./version-display');   // every version, channel and product name people read
@@ -435,6 +436,7 @@ const nowPlayingScript = `(() => {
       artist: attrs ? (attrs.artistName || '') : '',
       album: attrs ? (attrs.albumName || '') : '',
       composer: attrs ? (attrs.composerName || '') : '',
+      genres: attrs && Array.isArray(attrs.genreNames) ? attrs.genreNames.slice(0, 4).map(String) : [],
       duration: attrs && attrs.durationInMillis ? attrs.durationInMillis / 1000 : 0,
       /* the catalogue id (library songs: their library id); only the Sung notes log keeps it */
       appleId: item ? String((attrs && attrs.playParams && attrs.playParams.catalogId) || item.id || '') : '',
@@ -1821,6 +1823,8 @@ async function lyricsTick() {
     // look-ahead measures this song's words: a line on its estimate lights only its measured ones (wordsMeasured)
     data.measured = wordsMeasured()
     measuredSent = key + '|' + data.measured
+    // genre-influenced text: the song's genre sets the lyrics' type (genre-look.js)
+    data.genre = genreLook.lookFor(state.genres)
     // Expressive words: the song's measured expression, only when on and kept for these lyrics (else no field)
     const expr = expressiveFor(state.title, state.artist, plain ? prep.lines : base, key)
     if (expr) data.expr = expr

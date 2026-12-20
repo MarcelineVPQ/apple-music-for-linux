@@ -528,6 +528,7 @@ function createLyricsView(opts) {
   let shownLatest = -1
   let raf = 0
   let wake = 0
+  let genreClass = ''      // the view's genre-* class (genre-look.js), '' when none
   let songOnset            // the song's onset stored with it ('lyrics-data' onset, s; undefined: none)
   // who sings each line, heard on the look-ahead stream (0.15.103, singer recognition; main 'lyrics-singers'): for a
   // song whose lyrics mark one singer. Kept across re-layouts of the same song, dropped with it.
@@ -736,6 +737,13 @@ function createLyricsView(opts) {
     aligned = !!data.aligned
     measuredSong = data.measured === true
     alignState = typeof data.alignState === 'string' ? data.alignState : ''
+    // genre-influenced text (genre-look.js): one genre-* class on the view, none when the genre is unknown
+    const genre = /^[a-z]+$/.test(data.genre || '') ? 'genre-' + data.genre : ''
+    if (genre !== genreClass) {
+      if (genreClass) container.classList.remove(genreClass)
+      if (genre) container.classList.add(genre)
+      genreClass = genre
+    }
     if (songKey !== prevKey) {
       // a new song: its lyrics wait for its own time, never drawn with the previous song's clock
       waiting = T.trackGate(clock, data.duration, performance.now())

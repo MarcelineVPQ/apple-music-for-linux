@@ -248,3 +248,25 @@
 /* the Studio's sheet notes "Over the sung line" (lyrics-view.js opts.room): the sung line opens room
    above itself for the staff; a transparent top border, so the line's own padding and text are untouched */
 .line.room, .dots.room { border-top: var(--room, 0px) solid transparent; }
+
+/* Genre-influenced text (0.15.128, genre-look.js): the song's genre sets the lyrics' type; the theme and singer
+   colours stay (every colour from --sing), and the emotion looks still go on each word. Set once per song on the
+   view (a song change lays the lines out anyway); no animation of its own, so no idle cost. */
+.genre-punk .line { font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; }
+.genre-punk .line .w:nth-child(odd) { rotate: -1deg; }
+.genre-punk .line .w:nth-child(even) { rotate: 1.2deg; }
+.genre-punk .line.active .w.now { text-shadow: 0.06em 0.06em 0 color-mix(in srgb, var(--sing) 25%, transparent), 0 0 0.4em var(--sing); }
+.genre-hiphop .line { font-weight: 800; letter-spacing: 0.02em; }
+.genre-hiphop .line.active .w.now { text-shadow: 0 0.12em 0 color-mix(in srgb, var(--sing) 30%, transparent), 0 0 0.5em var(--sing); }
+.genre-metal .line { font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; font-stretch: condensed; }
+.genre-metal .line.active .w.now { text-shadow: 0 -0.03em 0 color-mix(in srgb, var(--sing) 40%, transparent), 0 0 0.35em var(--sing); }
+.genre-rock .line { font-weight: 800; }
+.genre-rock .line.active .w.now { text-shadow: 0 0.08em 0 color-mix(in srgb, var(--sing) 30%, transparent), 0 0 0.5em var(--sing); }
+.genre-pop .line { font-weight: 700; }
+.genre-pop .line.active .w.now { text-shadow: 0 0 0.9em var(--sing), 0 0 0.25em var(--sing); }
+.genre-soul .line { font-weight: 300; font-style: italic; letter-spacing: 0.05em; }
+.genre-soul .line.active .w.now { text-shadow: 0 0 1em var(--sing); }
+.genre-electronic .line { font-family: 'DM Mono', 'IBM Plex Mono', 'DejaVu Sans Mono', monospace; letter-spacing: 0.06em; }
+.genre-electronic .line.active .w.now { text-shadow: 0 0 0.25em var(--sing), 0 0 0.8em var(--sing); }
+.genre-folk .line { font-family: Georgia, 'DejaVu Serif', serif; font-weight: 400; }
+.genre-folk .line.active .w.now { text-shadow: 0 0.06em 0 color-mix(in srgb, var(--sing) 30%, transparent), 0 0 0.45em var(--sing); }
