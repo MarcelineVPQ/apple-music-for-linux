@@ -1551,7 +1551,7 @@ function gpuMeterTick() {
     gpuMeterProbes = gameGuardLib.linuxProbes({
       execFile, fs, platform: process.platform,
       // loop: HOT-PATH-OK — ≤ 1 meter check per 2 s, only while the band shows; N ≈ 8 processes
-      ownPids: () => app.getAppMetrics().map((m) => m.pid).concat(alignHelper && alignHelper.pid ? [alignHelper.pid] : [])
+      ownPids: () => app.getAppMetrics().map((m) => m.pid).concat(alignHelper && alignHelper.pid ? gameGuardLib.descendantPids(alignHelper.pid) : [])   // the helper and its band pass
     })
   }
   gpuMeterProbes.meter()
@@ -1573,7 +1573,7 @@ function alignGuardTick() {
       probes: gameGuardLib.linuxProbes({
         execFile, fs, platform: process.platform,
         // loop: HOT-PATH-OK — ≤ 1 game-guard check per 5 s, only while precise timing has work; N ≈ 8 processes
-        ownPids: () => app.getAppMetrics().map((m) => m.pid).concat(alignHelper && alignHelper.pid ? [alignHelper.pid] : [])
+        ownPids: () => app.getAppMetrics().map((m) => m.pid).concat(alignHelper && alignHelper.pid ? gameGuardLib.descendantPids(alignHelper.pid) : [])   // the helper and its band pass
       }),
       log: (m) => console.log('align:', m),
       onChange: (st) => {

@@ -7,6 +7,14 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.148-dev.1] — The band pass is never taken for another program on the graphics card
+
+### Fixed
+- **The band pass no longer pauses precise timing.** It runs in its own process under the helper, which the guard did
+  not count as Sonata's: it took it for another program using the graphics card, paused precise timing for half a
+  minute and cancelled the pass, and the next song started with no notes. Every process under the helper is now
+  Sonata's own, for the guard and for the graphics card meter.
+
 ## [0.15.147-dev.1] — Sturdier helper: five review fixes
 
 ### Fixed

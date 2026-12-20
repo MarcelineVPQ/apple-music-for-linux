@@ -247,4 +247,28 @@ function createGameGuard(opts) {
   }
 }
 
-module.exports = { PROBE_MS, RESUME_MS, NV_BUSY, AMD_BUSY, METER_TIGHT, METER_VRAM, parseGameModeCount, isSteamGame, parsePmon, parseMeter, decide, pauseText, linuxProbes, createGameGuard }
+/**
+ * A process and every process under it (Linux /proc): the helper's own children (the band pass) are Sonata's GPU use,
+ * never another program (2026-12-20: the band pass looked like another program on the card and paused precise timing). -> pids, [] for none.
+ */
+function descendantPids(pid, read = (f) => require('fs').readFileSync(f, 'utf8'), list = (d) => require('fs').readdirSync(d)) {
+  if (!pid) return []
+  const out = [], todo = [pid], seen = new Set()
+  // loop: NOT-WORTH — the helper's few processes, once per guard check (≤ 1 per 5 s)
+  while (todo.length && out.length < 64) {
+    const p = todo.pop()
+    if (seen.has(p)) continue
+    seen.add(p); out.push(p)
+    // error: NOT-WORTH — a process that just left: no children
+    let tasks = []
+    try { tasks = list('/proc/' + p + '/task') } catch (e) {}
+    // loop: NOT-WORTH — a process's threads (a few dozen), read once per check
+    for (const t of tasks) {
+      // error: NOT-WORTH — a thread that just ended: no children
+      try { for (const c of read('/proc/' + p + '/task/' + t + '/children').split(/\s+/)) if (/^\d+$/.test(c)) todo.push(Number(c)) } catch (e) {}
+    }
+  }
+  return out
+}
+
+module.exports = { descendantPids, PROBE_MS, RESUME_MS, NV_BUSY, AMD_BUSY, METER_TIGHT, METER_VRAM, parseGameModeCount, isSteamGame, parsePmon, parseMeter, decide, pauseText, linuxProbes, createGameGuard }

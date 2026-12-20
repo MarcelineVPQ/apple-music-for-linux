@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.148-dev.1" date="2026-12-20" type="development">
+      <description>
+        <p>The band pass is never taken for another program on the graphics card</p>
+      </description>
+    </release>
     <release version="0.15.147-dev.1" date="2026-12-20" type="development">
       <description>
         <p>Sturdier helper: five review fixes</p>

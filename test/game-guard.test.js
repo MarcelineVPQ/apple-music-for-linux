@@ -183,3 +183,18 @@ test('parseMeter: card use and memory, Sonata\'s share and others\', and the lev
   assert.equal(G.parseMeter(pmon, '', [7001]), null)
   assert.equal(G.parseMeter('', '31, 5200, 16303', []).ownMb, 0)   // no pmon table: the whole card, no shares
 })
+
+// 2026-12-20: the band pass runs in a process under the helper; not counted as Sonata's own, it looked like another program on the card, the
+// guard paused precise timing and cancelled the pass. Every process under the helper is Sonata's own
+test('descendantPids: the helper and every process under it', () => {
+  const kids = { 10: '11 12', 11: '13', 12: '', 13: '' }
+  const read = (f) => {
+    const m = /^\/proc\/(\d+)\/task\/(\d+)\/children$/.exec(f)
+    if (!m || !(m[1] in kids)) throw new Error('ENOENT')
+    return kids[m[1]]
+  }
+  const list = (d) => { const m = /^\/proc\/(\d+)\/task$/.exec(d); if (!m || !(m[1] in kids)) throw new Error('ENOENT'); return [m[1]] }
+  assert.deepEqual(G.descendantPids(10, read, list).sort((a, b) => a - b), [10, 11, 12, 13])
+  assert.deepEqual(G.descendantPids(99, read, list), [99])
+  assert.deepEqual(G.descendantPids(0, read, list), [])
+})
