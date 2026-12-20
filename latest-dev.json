@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.118-dev.1",
-  "file": "sonata-0.15.118-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.118-dev.1/sonata-0.15.118-dev.1-x86_64.AppImage",
-  "sha512": "9292763d82c7d78c4601c6b4cc844d2f81a9d49a7f315004d6a507706114beb256ba160fccd9239191305dc050d031dcbf64125e88f617df3ab9a4b97ac3616f",
-  "size": 127409408,
-  "date": "2026-12-20T01:17:43Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.118-dev.1",
-  "notes": "### Fixed\n- **A song played straight on from the one before started up to a quarter second off,** then crept back over several seconds. Its start is now known from the first moment (the last song's end), and a settled clock holds still.\n- **Look-ahead songs lit only the first word of each line** (engine 0.2.23 to 0.2.26). Fixed in engine 0.2.27; a new check feeds Sonata words the way the engine sends them.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.118-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.119-dev.1",
+  "file": "sonata-0.15.119-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.119-dev.1/sonata-0.15.119-dev.1-x86_64.AppImage",
+  "sha512": "ea12b28048413920748a8fba942acc8130134fcc7b4c7e18b33222d23300d6f3464844eb8faef644f9a2f5609937a0db3b4d893ae8d3f8eb567057fe7bade371",
+  "size": 127409431,
+  "date": "2026-12-20T01:29:22Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.119-dev.1",
+  "notes": "### Fixed\n- **A learned song's lines that alignment never placed were spread evenly on every play.** With look-ahead on, those lines now stream on every play and light as they are sung; the rest of the song keeps its learned timing.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.119-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
