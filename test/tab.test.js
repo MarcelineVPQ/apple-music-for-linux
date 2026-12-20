@@ -36,16 +36,6 @@ test('bass: four strings, its notes and nothing out of reach', () => {
   assert.deepEqual(r.map((x) => [x.s, x.f]), [[0, 0], [1, 0], [0, 3]])
 })
 
-// 0.15.156: a heard chord as its usual guitar shape
-test('chordShape: E major open, F barre, A minor on the A shape; on the guitar as the frets players use', () => {
-  assert.deepEqual(T.chordShape(4, 0), [40, 47, 52, 56, 59, 64])
-  const frets = (notes) => T.assign(notes.map((m) => [0, 1, m]), T.GUITAR).map((n) => n.f)
-  assert.deepEqual(frets(T.chordShape(4, 0)), [0, 2, 2, 1, 0, 0])
-  assert.deepEqual(frets(T.chordShape(5, 0)), [1, 3, 3, 2, 1, 1])
-  assert.deepEqual(frets(T.chordShape(9, 1)), [0, 2, 2, 1, 0])
-  assert.deepEqual(T.chordShape(7, 2), [43, 50, 55])
-})
-
 // 0.15.159: a chord is always playable: no fret 20 beside open strings; what one hand can't reach is left out
 test('assign: a chord stays within one hand\'s stretch', () => {
   const ns = [48, 55, 60, 64, 67, 61].map((m) => [0, 1, m])   // a C shape plus a stray C#4 at the same moment

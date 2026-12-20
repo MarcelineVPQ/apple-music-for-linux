@@ -1155,3 +1155,19 @@ test('session, no lyrics: the band is recorded by time sections, never streamed,
   assert.ok(env.sent.some((x) => x[0] === 'lyrics-drums' && x[1].key === 'Inst|Artist'))
   assert.deepEqual(kept, ['Inst|Artist'])
 })
+
+// 0.15.161: a song replayed after another started keeps the work its earlier play left waiting (Real World, 2026-12-20)
+test('session: the song on screen keeps the waiting work of its earlier play', async () => {
+  const gates = []
+  const env = setup((id, msgs) => new Promise((r) => gates.push(() => r(echoHelper(id, msgs)))), { slow: () => true })
+  const secs = A.sections(VERSES)
+  const full = (title) => { env.s.setLyrics(title + '|Artist', title, 'Artist', VERSES, true); env.setNow(0); play(env, 0, secs[1].end + 1) }
+  full('A')
+  full('B')                    // A's job starts
+  await new Promise((r) => setTimeout(r, 0))
+  full('C')                    // B's job waits
+  env.s.setLyrics('B|Artist', 'B', 'Artist', VERSES, true)   // B again: two songs back, but on screen
+  assert.ok(!env.logs.some((l) => /dropped the waiting work for "B"/.test(l)))
+  while (gates.length) { gates.shift()(); await new Promise((r) => setTimeout(r, 0)) }
+  assert.ok(env.store.get('aligned|B|Artist'), 'B\'s first play was timed')
+})

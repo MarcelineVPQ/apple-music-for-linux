@@ -7,6 +7,14 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.160-dev.1] — A first play's guitar shows its chords
+
+### Changed
+- **On a first play the guitar shows the chords it plays, named, instead of tab.** 0.15.156 drew each chord heard on
+  a first play as its textbook shape on the strings, which is not what the guitarist plays. The guitar row now names the
+  chords it is heard playing (C, G, Am) with its single-note lines, and turns to tab once its real notes are written
+  out. The bass stays tab on a first play: it plays one note at a time, and its notes are read directly.
+
 ## [0.15.159-dev.1] — Playable guitar chords in the tab
 
 ### Fixed

@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.160-dev.1" date="2026-12-20" type="development">
+      <description>
+        <p>A first play's guitar shows its chords</p>
+      </description>
+    </release>
     <release version="0.15.159-dev.1" date="2026-12-20" type="development">
       <description>
         <p>Playable guitar chords in the tab</p>

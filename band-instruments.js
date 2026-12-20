@@ -111,8 +111,10 @@ function bandRows(notes) {
 
 // 0.15.156 (Marcy 2026-12-20: one band, drawn one way): a first play's band, from what the look-ahead hears (the
 // separator's parts: their chords and lines, the bass, the instruments voted over them), as the same rows bandRows gives
-// for the written-out band: a guitar and the bass as tab (a heard chord as its usual shape), keys and other instruments
-// as named chords and their lines; a part's chords and lines go to the row of the instrument heard playing them.
+// for the written-out band: the bass as tab; a guitar, keys and other instruments as the chords they are heard playing,
+// named, and their lines (0.15.160, Marcy 2026-12-20: a chord name drawn as a textbook shape is not what the guitar
+// plays; its tab comes with its real notes, the written-out band); a part's chords and lines go to the row of the
+// instrument heard playing them.
 // live: { bass: [[t, end, midi]], chords: { guitar, keys, other: [[t, end, root, quality]] }, lead: { …: [[t, end, midi]] },
 // instr: the instrument windows (vote) }
 const PARTS = ['guitar', 'keys', 'other']
@@ -142,10 +144,9 @@ function liveRows(live) {
   const out = []
   // loop: NOT-WORTH — the song's few rows, once per new live data
   for (const r of rows.values()) {
-    const tuning = r.kind === 'guitar' ? TAB.GUITAR : r.kind === 'bass' ? TAB.BASS : null
-    // loop: NOT-WORTH — a row's chords, once per new live data
-    const shaped = tuning === TAB.GUITAR ? r.chordsIn.flatMap((c) => TAB.chordShape(c[2], c[3]).map((m) => [c[0], c[1], m])) : []
-    const ns = r.notes.concat(shaped).sort((a, b) => a[0] - b[0])
+    const tuning = r.kind === 'bass' ? TAB.BASS : null
+    // loop: NOT-WORTH — a row's notes, sorted once per new live data (cached by the band)
+    const ns = r.notes.slice().sort((a, b) => a[0] - b[0])
     // loop: NOT-WORTH — a row's notes, sorted once per new live data
     const ms = (ns.length ? ns.map((n) => n[2]) : r.chordsIn.map((c) => 60 + c[2])).sort((a, b) => a - b)
     if (!ms.length) continue

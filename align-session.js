@@ -912,7 +912,10 @@ function createAlignSession(deps) {
   // cache: OK — key=a queued job not started yet; invalidated=its start, or prune() when its song is two songs back; bound=the jobs of two songs
   const pending = new Set()
   let lastSong = null      // the song heard before the one on screen (its end-of-song jobs still run)
-  const current = (x) => x === song || x === lastSong
+  // 0.15.161 (Marcy 2026-12-20: Real World replayed right after its first play said "First play" again): a job of an
+  // earlier play of the song on screen is its own work, never dropped (the replay counted as a new song, and the first
+  // play's notes, still waiting for the helper, were thrown away)
+  const current = (x) => x === song || x === lastSong || !!(song && x && x.key === song.key)
   // -> start(): true when the job may run now (false: dropped, its audio already freed)
   function track(x, free) {
     const j = { s: x, free }
