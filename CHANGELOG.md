@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.129-dev.1] — Genres you can see
+
+### Fixed
+- **Genre looks were barely visible.** The lyrics are already bold, and Sonata's font has no heavier weight, so rock, pop and hip-hop looked like before; the Studio's spacing also won over the genre's. Now rock is in small capitals with a hard shadow, hip-hop wide with a block shadow, pop in a rounded face, and every genre's spacing holds in the Studio.
+
 ## [0.15.128-dev.1] — Genre-influenced text
 
 ### Added

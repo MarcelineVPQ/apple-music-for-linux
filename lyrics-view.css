@@ -252,21 +252,23 @@
 /* Genre-influenced text (0.15.128, genre-look.js): the song's genre sets the lyrics' type; the theme and singer
    colours stay (every colour from --sing), and the emotion looks still go on each word. Set once per song on the
    view (a song change lays the lines out anyway); no animation of its own, so no idle cost. */
-.genre-punk .line { font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; }
-.genre-punk .line .w:nth-child(odd) { rotate: -1deg; }
-.genre-punk .line .w:nth-child(even) { rotate: 1.2deg; }
-.genre-punk .line.active .w.now { text-shadow: 0.06em 0.06em 0 color-mix(in srgb, var(--sing) 25%, transparent), 0 0 0.4em var(--sing); }
-.genre-hiphop .line { font-weight: 800; letter-spacing: 0.02em; }
-.genre-hiphop .line.active .w.now { text-shadow: 0 0.12em 0 color-mix(in srgb, var(--sing) 30%, transparent), 0 0 0.5em var(--sing); }
-.genre-metal .line { font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; font-stretch: condensed; }
-.genre-metal .line.active .w.now { text-shadow: 0 -0.03em 0 color-mix(in srgb, var(--sing) 40%, transparent), 0 0 0.35em var(--sing); }
-.genre-rock .line { font-weight: 800; }
-.genre-rock .line.active .w.now { text-shadow: 0 0.08em 0 color-mix(in srgb, var(--sing) 30%, transparent), 0 0 0.5em var(--sing); }
-.genre-pop .line { font-weight: 700; }
-.genre-pop .line.active .w.now { text-shadow: 0 0 0.9em var(--sing), 0 0 0.25em var(--sing); }
-.genre-soul .line { font-weight: 300; font-style: italic; letter-spacing: 0.05em; }
-.genre-soul .line.active .w.now { text-shadow: 0 0 1em var(--sing); }
-.genre-electronic .line { font-family: 'DM Mono', 'IBM Plex Mono', 'DejaVu Sans Mono', monospace; letter-spacing: 0.06em; }
-.genre-electronic .line.active .w.now { text-shadow: 0 0 0.25em var(--sing), 0 0 0.8em var(--sing); }
-.genre-folk .line { font-family: Georgia, 'DejaVu Serif', serif; font-weight: 400; }
-.genre-folk .line.active .w.now { text-shadow: 0 0.06em 0 color-mix(in srgb, var(--sing) 30%, transparent), 0 0 0.45em var(--sing); }
+.genre-punk .line.line { font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; }
+.genre-punk .line .w:nth-child(odd) { rotate: -1.5deg; }
+.genre-punk .line .w:nth-child(even) { rotate: 1.5deg; }
+.genre-punk .line.active .w:is(.now, .sung) { text-shadow: 0.07em 0.07em 0 var(--s-shadow); }
+.genre-hiphop .line.line { font-weight: 900; letter-spacing: 0.07em; }
+.genre-hiphop .line.active .w:is(.now, .sung) { text-shadow: 0.06em 0.06em 0 var(--s-shadow), 0.12em 0.12em 0 var(--s-shadow); }
+.genre-hiphop .line.active .w.now { text-shadow: 0.06em 0.06em 0 var(--s-shadow), 0.12em 0.12em 0 var(--s-shadow), 0 0 0.5em var(--sing); }
+.genre-metal .line.line { font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; font-stretch: condensed; }
+.genre-metal .line.active .w:is(.now, .sung) { text-shadow: 0 0.05em 0 var(--s-shadow), 0 -0.03em 0 color-mix(in srgb, var(--sing) 50%, transparent); }
+.genre-rock .line.line { font-weight: 900; font-variant: small-caps; letter-spacing: 0.03em; }
+.genre-rock .line.active .w:is(.now, .sung) { text-shadow: 0.05em 0.08em 0 var(--s-shadow); }
+.genre-rock .line.active .w.now { text-shadow: 0.05em 0.08em 0 var(--s-shadow), 0 0 0.5em var(--sing); }
+.genre-pop .line.line { font-family: Comfortaa, 'Varela Round', 'Nunito', sans-serif; font-weight: 700; letter-spacing: 0.01em; }
+.genre-pop .line.active .w:is(.now, .sung) { text-shadow: 0 0 0.6em color-mix(in srgb, var(--sing) 55%, transparent); }
+.genre-soul .line.line { font-weight: 300; font-style: italic; letter-spacing: 0.06em; }
+.genre-soul .line.active .w:is(.now, .sung) { text-shadow: 0 0 1em var(--sing); }
+.genre-electronic .line.line { font-family: 'DM Mono', 'IBM Plex Mono', 'DejaVu Sans Mono', monospace; font-weight: 500; letter-spacing: 0.04em; }
+.genre-electronic .line.active .w:is(.now, .sung) { text-shadow: 0 0 0.2em var(--sing), 0 0 0.7em var(--sing); }
+.genre-folk .line.line { font-family: Georgia, 'DejaVu Serif', serif; font-weight: 400; }
+.genre-folk .line.active .w:is(.now, .sung) { text-shadow: 0 0.06em 0 var(--s-shadow); }
