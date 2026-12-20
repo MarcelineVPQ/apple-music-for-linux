@@ -1090,3 +1090,11 @@ test('band: setState never declares a name that hides the band\'s drawn state', 
   const src = require('fs').readFileSync(require.resolve('../sheet-notes-ui.js'), 'utf8')
   assert.equal((src.match(/\b(let|const|var)\s+drawn\b/g) || []).length, 1, 'one drawn, the band\'s own')
 })
+
+// 2026-12-20: a song with no lyrics has no notes or pitch line to draw, but its band does play: the lanes show whenever
+// Sheet notes is on, not only beside notes or a pitch line
+test('band: the instrument lanes show for a song with nothing on the staff (no lyrics)', () => {
+  const src = require('fs').readFileSync(require.resolve('../sheet-notes-ui.js'), 'utf8')
+  const line = src.split('\n').find((l) => /const lanesOn = /.test(l))
+  assert.ok(line && /m\.band !== 'off'/.test(line) && !/m\.band === 'notes' \|\| m\.band === 'line'/.test(line), line)
+})

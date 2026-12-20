@@ -378,7 +378,7 @@ function createSheetBand(opts) {
 
   // --- the rhythm-game lanes: the song's drum hits as gems on the strip (same animation as the notes) ---
   const partOn = (p) => (chordsOf[p].length > 0 && chordsKey[p] === st.key) || (leadOf[p].length > 0 && leadKey[p] === st.key)
-  const lanesOn = () => ((drums.length > 0 && drumsKey === st.key) || (bass.length > 0 && bassKey === st.key) || PARTS.some(partOn) || (bandOf.length > 0 && bandKey === st.key)) && (m.band === 'notes' || m.band === 'line') && !root.classList.contains('over')
+  const lanesOn = () => ((drums.length > 0 && drumsKey === st.key) || (bass.length > 0 && bassKey === st.key) || PARTS.some(partOn) || (bandOf.length > 0 && bandKey === st.key)) && m.band !== 'off' && !root.classList.contains('over')   // (a song with no lyrics: its band shows under an empty staff, 2026-12-20)
   // the rows this song uses, top to bottom; their labels, the pads, the lanes' and the band's height follow them
   function layoutRows() {
     // cache: OK — key=row id; invalidated=each layoutRows (a local); bound=the song's rows

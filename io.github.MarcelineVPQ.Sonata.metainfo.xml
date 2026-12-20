@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.152-dev.1" date="2026-12-20" type="development">
+      <description>
+        <p>The band shows on songs without lyrics</p>
+      </description>
+    </release>
     <release version="0.15.151-dev.1" date="2026-12-20" type="development">
       <description>
         <p>Guitar and bass as tab</p>

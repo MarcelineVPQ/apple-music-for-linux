@@ -7,6 +7,13 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.152-dev.1] — The band shows on songs without lyrics
+
+### Fixed
+- **A song with no lyrics shows its instruments.** 0.15.150 recorded the band of such a song, but the band only showed
+  its lanes beside notes or a pitch line, and a song without lyrics has neither. The lanes now show under the empty
+  staff as the song is heard.
+
 ## [0.15.151-dev.1] — Guitar and bass as tab
 
 ### Added

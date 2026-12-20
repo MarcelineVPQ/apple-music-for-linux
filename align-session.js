@@ -1296,7 +1296,7 @@ function createAlignSession(deps) {
     let pcm = s.buf.pcm(until, req.offset)
     const start = track(s, () => { pcm = null })
     const id = 'g' + (++jobs)
-    const what = 'lines ' + (sec.from + 1) + '–' + (sec.to + 1) + ' of ' + s.raw.length
+    const what = s.raw.length ? 'lines ' + (sec.from + 1) + '–' + (sec.to + 1) + ' of ' + s.raw.length : Math.round(sec.start) + '–' + Math.round(sec.end) + ' s'
     const run = () => {
       if (!start()) return null
       if (s.failed || s.cancelled) { pcm = null; return null }
