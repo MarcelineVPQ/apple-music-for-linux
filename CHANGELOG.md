@@ -7,6 +7,12 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.125-dev.1] — Song endings play out, take two
+
+### Fixed
+- **A song that ended by itself could still lose its last seconds** ("Unaccommodating" lost 4.2 s going into "You Gon' Learn"): the player jumps to the start a few seconds into the next song, while the old song's delayed ending still plays, and that jump was taken for a seek. Jumps to the start within the old song's delay of a song change now count as the new song loading.
+- A real seek's flush is now logged with how long after the song change it came, so any cut that's left names its cause.
+
 ## [0.15.124-dev.1] — Song endings play out
 
 ### Fixed

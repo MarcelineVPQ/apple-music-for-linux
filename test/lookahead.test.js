@@ -617,6 +617,23 @@ test('controller: a song end whose item change comes 0.6 s after the jump to 0:0
   w.la.stop()
 })
 
+test('controller: a jump to the start 3 s into the next song (the old song\'s tail still playing) is no seek', async () => {
+  // Marcy 2026-12-19: "Unaccommodating" into "You Gon' Learn" lost its last 4.2 s
+  let t = 1000000
+  const w = fakeWorld({ now: () => t })
+  w.la.start()
+  await settle()
+  w.la.pageEvent({ ev: 'item', natural: true, title: 'A' })
+  t += 200000
+  w.la.pageEvent({ ev: 'item', natural: true, title: 'B' })
+  w.sent.length = 0
+  t += 3000
+  w.la.pageEvent({ ev: 'seeking', t: 0 })
+  await new Promise((r) => setTimeout(r, 1600))
+  assert.ok(!w.sent.some((c) => c.startsWith('flush')), 'no flush: ' + w.sent.join(','))   // loop: NOT-WORTH — a test
+  w.la.stop()
+})
+
 test('controller: a song with no delay is never gated (a seek, a skip)', async () => {
   const w = fakeWorld({ decide: () => ({ ms: 0, why: 'learned' }) })
   w.la.start()

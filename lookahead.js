@@ -331,6 +331,8 @@ function createLookahead(deps) {
   let song = { ms: 0, why: 'off', anchor: null, key: '' }
   let holding = false        // an item change held the player (drain or resume pending)
   let drainTimer = null
+  let prevMs = 0             // the delay of the song before the last item change (its tail still plays)
+  const loadWindow = () => Math.max(LOAD_SEEK_MS, prevMs + 1500)
   let gated = false
   let confirmTimer = null    // the gate's CONFIRM_MS fallback
   let boundaryTimer = null   // a jump to the start waiting for its item change
@@ -581,7 +583,7 @@ function createLookahead(deps) {
     if (ev.video && ev.ev !== 'item' && song.ms > 0) return
     // a jump to a song's start that comes just before its item change is the song changing, not a seek:
     // held BOUNDARY_SEEK_MS for the item; only then is it a seek (a flush and its gate)
-    if (ev.ev === 'seeking' && !(ev.t >= LOAD_SEEK_S) && !late && song.ms > 0 && now() - itemAt >= LOAD_SEEK_MS) {
+    if (ev.ev === 'seeking' && !(ev.t >= LOAD_SEEK_S) && !late && song.ms > 0 && now() - itemAt >= loadWindow()) {
       if (boundaryTimer) clearTimeout(boundaryTimer)
       // lifetime: OK — one-shot; cleared by the item change, the next such seek or stop()
       boundaryTimer = setTimeout(() => { boundaryTimer = null; pageEvent(raw, true) }, BOUNDARY_SEEK_MS)
@@ -590,14 +592,18 @@ function createLookahead(deps) {
     if (ev.ev === 'item' && boundaryTimer) { clearTimeout(boundaryTimer); boundaryTimer = null }
     // the new song's player may set its position to the start while it loads: that is no seek (a flush
     // there would cut the old song's delayed tail)
-    if (ev.ev === 'seeking' && now() - itemAt < LOAD_SEEK_MS && !(ev.t >= LOAD_SEEK_S)) return
+    // 0.15.125 (Marcy 2026-12-19: "Unaccommodating" ended by itself into "You Gon' Learn" and lost its last 4.2 s; the
+    // player jumped to the start ~3 s into the new song, past LOAD_SEEK_MS, and the flush threw the old song's delayed
+    // ending away): the window covers the old song's delay too
+    if (ev.ev === 'seeking' && now() - itemAt < loadWindow() && !(ev.t >= LOAD_SEEK_S)) return
+    if (ev.ev === 'seeking' && song.ms > 0) log('seek to ' + (Number.isFinite(ev.t) ? ev.t.toFixed(1) + ' s' : '?') + ', ' + Math.round(now() - itemAt) + ' ms after the song change: flushed')
     // 0.15.85 (Marcy 2026-10-20: the first second or two of a song cut off, only the first track
     // when playback starts): a cold start announces its song twice, first with no title, then named a second later
     // ('look-ahead: "": 3000 ms (first)', then "Honey, Honey"); the second announcement flushed the delay line again
     // and dropped the second of the song already in it. The named one, within LOAD_SEEK_MS at the same delay, only
     // names it.
     const naming = ev.ev === 'item' && itemUntitled && now() - itemAt < LOAD_SEEK_MS && !ev.natural
-    if (ev.ev === 'item') { itemAt = now(); itemUntitled = !ev.title && !ev.id }
+    if (ev.ev === 'item') { itemAt = now(); itemUntitled = !ev.title && !ev.id; prevMs = song.ms }
     if (ev.ev === 'play' || ev.ev === 'item') route()   // a new stream may have come with it
     const oldMs = song.ms
     let nextMs = song.ms
