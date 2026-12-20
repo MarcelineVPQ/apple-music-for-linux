@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.121-dev.1",
-  "file": "sonata-0.15.121-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.121-dev.1/sonata-0.15.121-dev.1-x86_64.AppImage",
-  "sha512": "5e51bc340e131faa1c8713b1ad558a3ecf74aec71f683d239f3ba7e3eb0a95cd71cf8ec6a6784af38b4b51a53059d2e3d48e1b6404b4c64e3048a60d2a5ab9c1",
-  "size": 127409379,
-  "date": "2026-12-20T01:53:10Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.121-dev.1",
-  "notes": "### Fixed\n- **The rail said \"Paused while gaming\" when the graphics card was busy with other work.** It now says \"Paused: graphics card busy\" unless a game is running.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.121-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.122-dev.1",
+  "file": "sonata-0.15.122-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.122-dev.1/sonata-0.15.122-dev.1-x86_64.AppImage",
+  "sha512": "7fb63fef1eddfb61fd2fb0040f50d60ed29994e92b2bd22fc5ec837f4b8dbd5c6edd167fad4fb4aaba78685be53070306fcc7d2ee0a0ee672597426bfd75f09c",
+  "size": 127409363,
+  "date": "2026-12-20T02:06:22Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.122-dev.1",
+  "notes": "### Fixed\n- **A song measured again with a newer engine kept its old expression all play,** so grit, breath, runs and autotune only appeared from the play after. Look-ahead's new measurements now replace the old ones line by line during that play.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.122-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
