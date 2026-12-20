@@ -50,6 +50,19 @@ function statusText(st) {
   return 'Learning ' + WHAT[st.what] + ': song ' + Math.min(Math.max(st.at, 1), st.total) + ' of ' + st.total
 }
 
+/**
+ * The Studio's Learn panel (stage-ui learnPanel): idle, the three choices (enabled when look-ahead runs) and the
+ * speed knob; learning, the muted warning, where it is and Stop.
+ * st: learner.state or null · o: { ready (look-ahead runs), album (the song's album is known), speeds, speed }
+ */
+function panelState(st, o) {
+  const base = { ready: !!o.ready, album: !!o.album, speeds: o.speeds, speed: o.speed }
+  if (!st) return Object.assign(base, { on: false, line: o.ready ? 'Plays songs through with your speakers muted, and learns each one before you listen.' : 'Needs look-ahead play: play a song for a moment first.' })
+  const at = Math.min(Math.max(st.at, 1), st.total)
+  const title = (st.last || '').split('|')[0]
+  return Object.assign(base, { on: true, line: WHAT[st.what].replace(/^this /, 'This ') + ': song ' + at + ' of ' + st.total, song: title })
+}
+
 /** The words when learning ends (summary from stop()); why: 'done' | 'stopped' | a reason. */
 function doneText(r, why) {
   if (!r) return ''
@@ -60,4 +73,4 @@ function doneText(r, why) {
   return 'Learning stopped (' + why + '): ' + got
 }
 
-module.exports = { createLearner, statusText, doneText, SKIP, STOPPED_S }
+module.exports = { createLearner, statusText, panelState, doneText, SKIP, STOPPED_S }

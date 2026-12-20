@@ -1709,7 +1709,8 @@ function learnDecide(item) {
     setTimeout(() => learnStop('done'), 0)
   } else if (a === 'listen') {
     console.log('learn: "' + item.title + '": ' + learnModel.statusText(learner.state))
-    stageSay({ kind: 'ok', text: learnModel.statusText(learner.state) })
+    stageSay({ kind: 'ok', text: learnModel.statusText(learner.state) + ' (speakers muted)' })
+    learnPanel()
   }
   return d
 }
@@ -1736,10 +1737,13 @@ async function learnStart(what) {
   if (what === 'queue' && !(n > 0)) { lookahead.setQuiet(false); stageSay({ kind: 'error', text: 'Learn: nothing is up next' }); return }
   learner.start(what, n)
   console.log('learn: started (' + what + ', ' + learner.state.total + ' songs; speakers silent)')
+  stageSay({ kind: 'ok', text: 'Learning ' + learner.state.total + ' songs with your speakers muted' })
+  learnPanel()
 }
 function learnStop(why) {
   if (!learner.active) return
   const r = learner.stop()
+  learnPanel()
   const text = learnModel.doneText(r, why)
   console.log('learn: ' + text)
   // the player paused before the speakers come back: nothing of the next song is heard
@@ -1749,6 +1753,17 @@ function learnStop(why) {
   stageSay({ kind: why === 'done' || why === 'stopped' ? 'ok' : 'error', text })
   // lifetime: OK — shown and collected, no listeners kept (as notifyTrack's)
   if (why !== 'stopped' && Notification.isSupported()) new Notification({ title: 'Sonata', body: text, silent: true }).show()
+}
+// the Studio's Learn panel: what Learn is doing (muted, song N of M), else its choices; sent on a change only
+const LEARN_SPEEDS = [1]   // 2× once measured to learn as well as 1× (0.15.165: being measured)
+let learnPanelSig = ''
+function learnPanel() {
+  if (!stageAlive()) { learnPanelSig = ''; return }
+  const st = learnModel.panelState(learner.state, { ready: lookaheadRuns(), album: !!(stageSong && stageSong.albumId), speeds: LEARN_SPEEDS, speed: 1 })
+  const sig = JSON.stringify(st)
+  if (sig === learnPanelSig) return
+  learnPanelSig = sig
+  lyricsWindow.webContents.send('stage-learn', st)
 }
 function lookaheadPlayer(action) {
   if (!mainAlive()) return
@@ -2196,6 +2211,7 @@ function stageShowing() {
 }
 function setLyricsForm(stage) {
   const on = !!stage
+  learnPanelSig = ''   // the Studio's Learn panel is sent again on the next tick
   if (!lyricsWindow || lyricsWindow.isDestroyed()) {
     settings.lyricsStage = on
     saveSettings()
@@ -2347,6 +2363,9 @@ ipcMain.on('stage-command', (event, command, value) => {
     else songAct('link', stageSong, stageDone)
   }
   else if (c.command === 'song-album' || c.command === 'song-artist') stageOpenPage(c.command === 'song-album' ? 'album' : 'artist')
+  // error: NOT-WORTH — learnStart catches its own failures and says them in the Studio
+  else if (c.command === 'learn-start' && ['song', 'album', 'queue'].includes(c.value)) learnStart(c.value)
+  else if (c.command === 'learn-stop') learnStop('stopped')
   else if (c.command === 'song-more') stageMenu(songMenuItems(stageInfo(), lyricsWindow, ['learn', '-', 'cover', 'liner', '-', 'share'].concat(forgetOffered() ? ['-', 'forget'] : []), stageDone), c.value)
   else if (c.command === 'song-playlists') stagePlaylists(c.value)
   else if (c.command === 'row-menu') stageRowMenu(c.value)
@@ -3649,7 +3668,7 @@ function startNowPlayingLoop() {
     const wantNotify = settings.notifications
     // scrobbles that failed before (or waited at the last quit) go out when their backoff is over
     if (wantLastfm && scrobbleQueue) scrobbleQueue.tick()
-    if ((!wantLastfm && !wantDiscord && !wantNotify && !tray && !learner.active) || !mainAlive()) return
+    if ((!wantLastfm && !wantDiscord && !wantNotify && !tray && !learner.active && !stageAlive()) || !mainAlive()) return
     let state
     try {
       state = await appleWC().executeJavaScript(nowPlayingScript)
@@ -3659,6 +3678,7 @@ function startNowPlayingLoop() {
     if (!state || !state.ok) return
     setPlaying(!!state.isPlaying)
     // Learn: the run ends when look-ahead stops (the speakers would play) or the player has stopped (the queue is over)
+    learnPanel()   // the Studio's Learn panel follows look-ahead starting and the song's album (sent on a change)
     if (learner.active) {
       if (!lookaheadRuns() || !lookahead || !lookahead.quiet) learnStop('look-ahead stopped')
       else if (learner.tick(!!state.isPlaying, NOW_PLAYING_MS / 1000)) learnStop('done')

@@ -650,6 +650,26 @@
   .ib:focus { outline: none; }
   .ib:focus-visible { outline: 2px solid var(--s-ring); outline-offset: 2px; }
 
+  /* Learn: the room between the song's actions and the tiles */
+  #learn { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--s-edge); }
+  #learn .k { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--s-soft); margin-bottom: 6px; display: block; }
+  #learn .lr-line { margin: 0 0 8px; font-size: 12px; color: var(--s-soft); line-height: 1.35; }
+  #learn .lr-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  #learn .lr-b { -webkit-app-region: no-drag; font: inherit; font-size: 12px; font-weight: 600; padding: 7px 4px; border-radius: 8px; border: 1px solid var(--s-edge); background: none; color: var(--s-text); cursor: pointer; min-width: 0; }
+  #learn .lr-b:hover:not(:disabled) { border-color: var(--s-ring); }
+  #learn .lr-b:disabled { color: var(--s-soft); cursor: default; opacity: 0.6; }
+  #learn .lr-b:focus-visible { outline: 2px solid var(--s-ring); outline-offset: 2px; }
+  #learn .lr-speed { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--s-soft); }
+  #learn .lr-speed button { padding: 4px 10px; }
+  #learn .lr-speed button[aria-checked="true"] { border-color: var(--s-ring); color: var(--s-accent-text); }
+  #learn .lr-muted { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--s-accent-text); animation: lr-pulse 1.4s ease-in-out infinite; }
+  #learn .lr-muted i { width: 9px; height: 9px; border-radius: 50%; background: var(--s-accent-text); flex: none; }
+  /* the pulse runs only while learning (the run block is hidden otherwise: no frames when idle) */
+  @keyframes lr-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+  @media (prefers-reduced-motion: reduce) { #learn .lr-muted { animation: none; } }
+  #learn .lr-where { margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--s-text); }
+  #learn .lr-now { font-size: 12px; color: var(--s-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #learn .lr-b.stop { margin-top: 8px; width: 100%; }
   #layers { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--s-edge); }
   #layers .k { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--s-soft); margin-bottom: 8px; display: block; }
   /* minmax(0, 1fr): a plain 1fr can't shrink below its words, and the third tile ran past the column under
@@ -815,6 +835,26 @@
         <button id="a-more" class="ib act" aria-haspopup="menu" aria-label="More" title="More: View Album Cover, Liner Notes, Share"></button>
       </div>
       <div id="act-slot"><div id="act-note" aria-hidden="true"></div></div>
+      <!-- Learn (0.15.165): songs played through with the speakers muted and learned before they're heard; main
+           'stage-learn' says the state (learn-model.js panelState). Learning, the muted warning pulses. -->
+      <section id="learn" aria-label="Learn">
+        <span class="k">Learn</span>
+        <div id="lr-idle">
+          <p id="lr-line" class="lr-line"></p>
+          <div class="lr-pick" role="group" aria-label="What to learn">
+            <button id="lr-song" class="lr-b" aria-label="Learn this song" title="Play this song through muted and learn it">This song</button>
+            <button id="lr-album" class="lr-b" aria-label="Learn this album" title="Play this album through muted and learn every song in it">This album</button>
+            <button id="lr-queue" class="lr-b" aria-label="Learn Up Next" title="Play Up Next through muted, from the next song, and learn every song in it">Up Next</button>
+          </div>
+          <div id="lr-speed" class="lr-speed" role="radiogroup" aria-label="Learning speed"></div>
+        </div>
+        <div id="lr-run" role="status" hidden>
+          <div class="lr-muted"><i aria-hidden="true"></i>Speakers muted while Sonata learns</div>
+          <div id="lr-where" class="lr-where"></div>
+          <div id="lr-now" class="lr-now"></div>
+          <button id="lr-stop" class="lr-b stop" aria-label="Stop learning" title="Stop learning: the speakers come back">Stop learning</button>
+        </div>
+      </section>
       <!-- the stage's layers: each tile shows only when it does something (no dead controls) -->
       <div id="layers" hidden>
         <span class="k">In the Studio</span>
@@ -1304,6 +1344,8 @@
   ipcRenderer.on('stage-song', (event, st) => stage.setSong(st))
   ipcRenderer.on('stage-credits', (event, c) => stage.setCredits(c))
   ipcRenderer.on('stage-said', (event, n) => stage.said(n))
+  // lifetime: OK — one listener, added once at load, released with the window
+  ipcRenderer.on('stage-learn', (event, st) => stage.learnPanel(st))
   ipcRenderer.on('stage-row-credits', (event, c) => stage.rowCredits(c))
   ipcRenderer.on('stage-flip', (event, on) => stage.flip(!!on))
   // the Montage's photo: a click on the lyrics' empty space (never on a line) shows the next photo

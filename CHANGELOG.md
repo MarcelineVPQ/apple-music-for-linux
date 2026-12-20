@@ -7,6 +7,14 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.165-dev.1] — The Learn panel
+
+### Added
+- **A Learn panel in the Studio**, in the space under the song's buttons: This song, This album and Up Next, each
+  one press. While Sonata learns, the panel says so plainly: a pulsing "Speakers muted while Sonata learns", which
+  song of how many, the song it's on, and a Stop learning button. The speed knob shows 1× for now; 2× joins it once
+  it's measured to learn as well as 1×.
+
 ## [0.15.164-dev.1] — Learn Up Next starts with the next song
 
 ### Fixed

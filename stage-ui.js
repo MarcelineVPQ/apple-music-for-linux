@@ -157,6 +157,11 @@ function createStage(opts) {
   el.goArtist.onclick = () => send('song-artist')
   // lifetime: OK — set once at load, released with the window
   el.more.onclick = () => send('song-more', anchorOf(el.more))
+  // Learn (0.15.165): the three choices, Stop and the speed knob; main answers with 'stage-learn'
+  $('lr-song').onclick = () => send('learn-start', 'song')
+  $('lr-album').onclick = () => send('learn-start', 'album')
+  $('lr-queue').onclick = () => send('learn-start', 'queue')
+  $('lr-stop').onclick = () => send('learn-stop')
 
   function drawSong() {
     const s = song && song.ok ? song : null
@@ -173,6 +178,42 @@ function createStage(opts) {
     el.lib.setAttribute('aria-label', lib.label)
     el.lib.title = lib.title
     el.link.title = s && s.url ? 'Copy the song\'s Apple Music link' : 'Copy Link (no link known for this song yet)'
+  }
+
+  // the Learn panel (main 'stage-learn', learn-model.js panelState): idle = choices + speed; learning = muted + Stop
+  let speedSig = ''
+  function learnPanel(st) {
+    if (!st) return
+    $('lr-idle').hidden = !!st.on
+    $('lr-run').hidden = !st.on
+    if (st.on) {
+      $('lr-where').textContent = st.line || ''
+      $('lr-now').textContent = st.song ? 'Now: ' + st.song : ''
+      return
+    }
+    $('lr-line').textContent = st.line || ''
+    $('lr-song').disabled = !st.ready
+    $('lr-album').disabled = !st.ready || !st.album
+    $('lr-queue').disabled = !st.ready
+    const speeds = Array.isArray(st.speeds) ? st.speeds : [1]
+    const sig = speeds.join(',') + '|' + st.speed
+    if (sig === speedSig) return
+    speedSig = sig
+    const box = $('lr-speed')
+    box.replaceChildren(document.createTextNode('Speed'))
+    // loop: NOT-WORTH — one or two speeds, once per change of the offered speeds
+    for (const v of speeds) {
+      const b = document.createElement('button')
+      b.className = 'lr-b'
+      b.setAttribute('role', 'radio')
+      b.setAttribute('aria-checked', String(v === st.speed))
+      b.textContent = v + '×'
+      b.setAttribute('aria-label', 'Learn at ' + v + '× speed')
+      b.disabled = speeds.length < 2
+      // lifetime: OK — rebuilt only when the speeds change; the old buttons and their handlers go with replaceChildren
+      b.onclick = () => send('learn-speed', v)
+      box.appendChild(b)
+    }
   }
 
   // the note under the row: a short confirmation or what failed; it fades by itself (one opacity animation)
@@ -669,6 +710,7 @@ function createStage(opts) {
     setSheet,
     flip,
     said,
+    learnPanel,
     rowCredits,
     get shown() { return !!form.stage },
     get turned() { return turned },
