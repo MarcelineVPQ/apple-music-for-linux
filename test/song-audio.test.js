@@ -52,3 +52,15 @@ test('main: the voice data is the song on screen, Development builds only', () =
   assert.match(src, /if \(channel === 'lyrics-data'\) lastLyricsData = args\[0\]/)
   assert.match(src, /lastLyricsData\.key === meta\.key\) A\.keepVoices\(path\.join\(app\.getPath\('userData'\), 'voice-data'\)/)
 })
+
+// 0.15.154: a song's kept recording is found by its key, and only its own (a band pass cut short is redone from it)
+test('kept: the recording of this song only, or null', () => {
+  const os = require('os'), fs = require('fs'), path = require('path')
+  const A = require('../song-audio')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-'))
+  assert.equal(A.kept(dir, 'a|b|~1'), null)
+  A.keep(dir, { key: 'a|b|~1', title: 'a', rate: 22050 }, Buffer.alloc(400))
+  assert.equal(A.kept(dir, 'a|b|~1'), path.join(dir, A.fileName('a|b|~1')))
+  assert.equal(A.kept(dir, 'a b ~1'), null)   // same file name, another song
+  fs.rmSync(dir, { recursive: true, force: true })
+})

@@ -89,4 +89,12 @@ function keepVoices(dir, meta, pcm, data, log = () => {}, max = VOICE_MAX) {
   }
 }
 
-module.exports = { KEEP, keep, fileName, wavHeader, VOICE_MAX, voiceLabels, keepVoices }
+// 0.15.154: the song's kept recording, when one is there and is this song's (its .json names the key): a band pass cut
+// short (the helper restarted for an update) is redone from it when the song plays again, without waiting for its end
+function kept(dir, key) {
+  const file = path.join(dir, fileName(key))
+  // error: NOT-WORTH — no kept recording (or an unreadable one) means none; the song is kept again at its end
+  try { return JSON.parse(fs.readFileSync(file.replace(/\.wav$/, '.json'), 'utf8')).key === key && fs.statSync(file).size > 44 ? file : null } catch { return null }
+}
+
+module.exports = { KEEP, keep, kept, fileName, wavHeader, VOICE_MAX, voiceLabels, keepVoices }

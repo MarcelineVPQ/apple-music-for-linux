@@ -7,6 +7,14 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.154-dev.1] — A band cut short is written out on the next play
+
+### Fixed
+- **A song whose band was cut short gets it on its next play.** Writing out a song's band takes a minute or two after
+  the song ends; an update in that time (it restarts the helper) cut it short, and the song only tried again after
+  another whole play. When the song comes on now and its recording from before is kept, its band is written out at
+  once, as it plays, so its tab and chords appear during that play.
+
 ## [0.15.153-dev.1] — Synth, strings and keys as named chords
 
 ### Added

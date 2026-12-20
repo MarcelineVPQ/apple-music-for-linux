@@ -1909,6 +1909,12 @@ async function lyricsTick() {
     const lyricLines = plain ? alignSessionLib.untimed(base) : base
     // look-ahead: this song's delay as decided at its start (0: none); a delayed first play streams its words
     const lead = lookahead && lookahead.phase === 'on' ? lookahead.song.ms : 0
+    // 0.15.154: a song whose band was cut short (an update restarted the helper) and whose recording is kept: written out
+    // now, paced while the song plays (engine 0.2.43), not only after this play ends
+    if (aligner && updateFeed.isDevVersion(app.getVersion()) && bandModelReady() && !getBandStore().isFull(key)) {
+      const wav = require('./song-audio').kept(path.join(app.getPath('userData'), 'song-audio'), key)
+      if (wav) startBandPass({ key, title: state.title }, wav)
+    }
     if (aligner) aligner.setLyrics(key, state.title, state.artist, lyricLines, precise, { album: state.album, duration: state.duration, appleId: state.appleId, isrc: state.isrc, lang: got.lang || '', plain, lookahead: lead })
     const prep = alignSessionLib.prepareLines(lyricLines, { estimate: !!settings.estimatedWordTiming, entry: stored, plain: !!plain })
     let lines = prep.lines
