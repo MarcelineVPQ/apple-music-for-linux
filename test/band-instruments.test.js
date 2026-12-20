@@ -37,3 +37,10 @@ test('liveRows: the guitar\'s chords named with its lead line, the bass on its t
   assert.deepEqual(by['live-keys'].chords.map((c) => c[2]), ['Am', 'F'])
   assert.equal(by['live-keys'].tab, null)
 })
+
+// 0.15.162: a chord with its quality (engine chord reader) is named by it
+test('liveRows: a chord\'s quality names it (Fm7, Bbsus4)', () => {
+  const rows = B.liveRows({ bass: [], chords: { guitar: [], keys: [[0, 2, 5, 1, 'min7'], [2, 4, 10, 0, 'sus4']], other: [] }, lead: {}, instr: [] })
+  const keys = rows.find((r) => r.label === 'live-keys')
+  assert.deepEqual(keys.chords.map((c) => c[2]), ['Fm7', 'Bbsus4'])
+})

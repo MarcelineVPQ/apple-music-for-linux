@@ -19,3 +19,12 @@ test('drum store: hits merge sorted, a repeat within 30 ms of the same lane is o
   assert.deepStrictEqual(again.get('a'), [[0.5, 2], [1, 0], [1.01, 2], [1.5, 1]])
   fs.rmSync(dir, { recursive: true, force: true })
 })
+
+// 0.15.162: chords keep their quality; beats are kept per song
+test('drum store: chord quality kept, beats kept', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-'))
+  const ch = createDrumStore(dir, { chords: true })
+  assert.deepEqual(ch.add('k', [[0, 1, 5, 1, 'min7'], [1, 2, 5, 1, 'bad;']]), [[0, 1, 5, 1, 'min7']])
+  const bt = createDrumStore(path.join(dir, "b"), { beats: true })
+  assert.deepEqual(bt.add('k', [[0.5, 1], [1.0, 0], [1.01, 0], [2, 3]]), [[0.5, 1], [1, 0]])
+})

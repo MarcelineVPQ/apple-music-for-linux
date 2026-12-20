@@ -4,6 +4,9 @@
 // Pure: the band draws what runs() gives (sheet-notes-ui.js).
 
 const NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
+// 0.15.162: the engine's chord qualities (BTC's vocabulary) as the suffix players read
+const QUALITY = { maj: '', min: 'm', 7: '7', maj7: 'maj7', min7: 'm7', sus4: 'sus4', sus2: 'sus2', dim: 'dim', aug: 'aug', hdim7: 'm7b5', dim7: 'dim7', min6: 'm6', maj6: '6', 9: '9', maj9: 'maj9', min9: 'm9', 5: '5', minmaj7: 'm(maj7)', 11: '11', 13: '13' }
+const suffixOf = (q) => (Object.prototype.hasOwnProperty.call(QUALITY, q) ? QUALITY[q] : null)
 // chord shapes over their root: the simplest that explains what sounds wins (a triad before a seventh)
 const SHAPES = [['', [0, 4, 7]], ['m', [0, 3, 7]], ['5', [0, 7]], ['7', [0, 4, 7, 10]], ['m7', [0, 3, 7, 10]],
   ['maj7', [0, 4, 7, 11]], ['sus4', [0, 5, 7]], ['sus2', [0, 2, 7]], ['dim', [0, 3, 6]]]
@@ -78,7 +81,7 @@ function runs(notes) {
 // sharps or flats as the song's chords call for: a song in sharp keys (B, F#, C#) reads D#m, not Ebm
 const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 function spell(rs) {
-  const root = (n) => NAMES.indexOf(n.replace(/(m7|maj7|m|7|5|sus4|sus2|dim)$/, ''))
+  const root = (n) => NAMES.indexOf((/^[A-G][#b]?/.exec(n) || [''])[0])
   // loop: NOT-WORTH — the runs (≤ a few hundred), once per strip build
   const sharpish = rs.filter((r) => [1, 4, 6, 9, 11, 2].includes(root(r[2])) && !/m/.test(r[2].replace('maj', ''))).length
   const flattish = rs.filter((r) => [3, 5, 8, 10].includes(root(r[2])) && !/m/.test(r[2].replace('maj', ''))).length
@@ -87,4 +90,4 @@ function spell(rs) {
   return rs.map((r) => { const i = root(r[2]); return [r[0], r[1], SHARP[i] + r[2].slice(NAMES[i].length)] })
 }
 
-module.exports = { nameOf, playsChords, runs, spell, NAMES }
+module.exports = { nameOf, playsChords, runs, spell, NAMES, suffixOf }

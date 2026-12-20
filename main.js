@@ -73,6 +73,9 @@ function getChordStore(part) { if (!chordStores[part]) chordStores[part] = drumS
 // cache: OK — key=none (one store); invalidated=never; bound=one
 let bandStore = null
 function getBandStore() { if (!bandStore) bandStore = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), 'band-notes'), { band: true }); return bandStore }
+// cache: OK — key=none (one store); invalidated=never; bound=one store object
+let beatStore = null
+function getBeatStore() { if (!beatStore) beatStore = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), 'beats'), { beats: true }); return beatStore }
 function getBassStore() { if (!bassStore) bassStore = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), 'bass-notes'), { bass: true }); return bassStore }
 const { createCssReplacer } = require('./css-replacer');
 const updateFeed = require('./update-feed');
@@ -886,6 +889,11 @@ function getAlignSession() {
           const fresh = getLeadStore(channel.split('-')[1]).add(msg.key, msg.notes)
           if (!fresh.length) return
           msg = { key: msg.key, notes: fresh, add: true }
+        }
+        if (channel === 'lyrics-beats' && msg) {
+          const fresh = getBeatStore().add(msg.key, msg.hits)
+          if (!fresh.length) return
+          msg = { key: msg.key, hits: fresh, add: true }
         }
         if (channel === 'lyrics-bass' && msg) {
           const fresh = getBassStore().add(msg.key, msg.notes)
@@ -1953,6 +1961,7 @@ async function lyricsTick() {
     // the song's drum hits (rhythm-game lanes), heard on an earlier play
     sendLyrics('lyrics-drums', { key, hits: getDrumStore().get(key), add: false })
     sendLyrics('lyrics-bass', { key, notes: getBassStore().get(key), add: false })
+    sendLyrics('lyrics-beats', { key, hits: getBeatStore().get(key), add: false })
     // loop: NOT-WORTH — three parts, once per new song (lyricsTick only when the song changed)
     for (const part of ['guitar', 'keys', 'other']) {
       sendLyrics('lyrics-' + part, { key, chords: getChordStore(part).get(key), add: false })

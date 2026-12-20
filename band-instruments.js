@@ -152,7 +152,7 @@ function liveRows(live) {
     if (!ms.length) continue
     const lo = ms[Math.floor(ms.length * 0.02)], hi = Math.max(lo + 5, ms[Math.ceil(ms.length * 0.98) - 1])
     // loop: NOT-WORTH — a row's chords, once per new live data
-    const chords = !tuning && r.chordsIn.length ? CHORDS.spell(r.chordsIn.map((c) => [c[0], c[1], CHORDS.NAMES[c[2]] + SUFFIX[c[3]]])) : null
+    const chords = !tuning && r.chordsIn.length ? CHORDS.spell(r.chordsIn.map((c) => [c[0], c[1], CHORDS.NAMES[c[2]] + (CHORDS.suffixOf(c[4]) ?? SUFFIX[c[3]])])) : null
     out.push({ label: r.label, name: r.name, full: r.full, notes: ns, bars: tuning ? [] : r.notes, lo, hi, mid: ms[ms.length >> 1], tab: tuning ? TAB.assign(ns, tuning) : null, strings: tuning ? tuning.length : 0, chords })
   }
   // loop: NOT-WORTH — the song's few rows

@@ -198,6 +198,8 @@ function createSheetBand(opts) {
   let wake = 0              // the timeout to the next note change
   let drums = []            // the song's drum hits [[t, lane], ...], sorted (main's 'lyrics-drums')
   let drumsKey = null       // the song they belong to
+  let beats = []            // 0.15.162: the song's beats [[t, 1 bar start | 0], ...], sorted (main's 'lyrics-beats')
+  let beatsKey = null
   let gems = null           // the strip's lanes SVG (rebuilt with the strip)
   // cache: OK — key=the song's hits; invalidated=drawGems (a new song, a rebuild); bound=one element per hit
   let gemEls = []           // one per drum hit, in drums' order
@@ -476,6 +478,9 @@ function createSheetBand(opts) {
     const W = Math.ceil(Math.max(duration, lastT + 4) * LANE_PPS) + 40
     lstrip.style.width = W + 'px'
     gems = sv(doc, 'svg', { class: 'sn-gems', width: W, height: rowsH }, lstrip)
+    // 0.15.162: the song's bar lines and beats behind every lane (Beat This!, heard by the look-ahead)
+    // loop: NOT-WORTH — the song's beats (≤ ~1000), once per strip build
+    if (beatsKey === st.key) for (const b of beats) sv(doc, 'rect', { x: r1(b[0] * LANE_PPS - (b[1] ? 0.75 : 0.5)), y: 0, width: b[1] ? 1.5 : 1, height: rowsH, class: b[1] ? 'barline' : 'beatline' }, gems)
     // loop: NOT-WORTH — the song's instruments and their notes (≤ a few thousand), once per strip build
     // loop: NOT-WORTH — the song's instruments (a handful) and their chords or notes, once per strip build
     for (const b of bandRowsNow) {
@@ -783,6 +788,21 @@ function createSheetBand(opts) {
       if (!d.add) { bassKey = d.key; bass = ok.slice().sort((a, b) => a[0] - b[0]) } else { bass = bass.concat(ok).sort((a, b) => a[0] - b[0]) }
       drawGems()
       setTime()
+    },
+    // 0.15.162: the song's beats (main's 'lyrics-beats': all of a song's on a new song, a first play's new ones as heard)
+    setBeats(d) {
+      if (!d || !Array.isArray(d.hits)) return
+      // loop: NOT-WORTH — the beats sent (a song's, once; a hop's few), checked once
+      const ok = d.hits.filter((h) => Array.isArray(h) && Number.isFinite(h[0]) && (h[1] === 0 || h[1] === 1))
+      if (d.add && d.key !== beatsKey) return   // a late add of an older song: dropped
+      if (!d.add) { beatsKey = d.key; beats = ok.slice().sort((a, b) => a[0] - b[0]); drawGems(); setTime(); return }
+      const last = beats.length ? beats[beats.length - 1][0] : -1
+      beats = beats.concat(ok).sort((a, b) => a[0] - b[0])
+      // a hop's new beats after the last: their lines added behind the lanes (a rebuild only when one lands before)
+      if (!gems || ok.some((h) => h[0] < last)) { drawGems(); setTime(); return }
+      const H = Number(gems.getAttribute('height')) || 0
+      // loop: NOT-WORTH — one hop's beats (a few)
+      for (const b of ok) gems.insertBefore(sv(doc, 'rect', { x: r1(b[0] * LANE_PPS - (b[1] ? 0.75 : 0.5)), y: 0, width: b[1] ? 1.5 : 1, height: H, class: b[1] ? 'barline' : 'beatline' }, gems), gems.firstChild)
     },
     // the song's drum hits (main's 'lyrics-drums': all of a song's on a new song, a first play's new ones as heard)
     setDrums(d) {

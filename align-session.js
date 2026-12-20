@@ -995,6 +995,14 @@ function createAlignSession(deps) {
       if (Array.isArray(msg.lead) && msg.lead.length) deps.send('lyrics-' + msg.type + '-lead', { key: s.key, notes: msg.lead, add: true })
       return
     }
+    // the song's beats (engine 'beats', 0.15.162): [[t, 1 bar start | 0], ...] for the band's bar lines
+    if (msg.type === 'beats') {
+      const downs = new Set(Array.isArray(msg.downs) ? msg.downs : [])
+      // loop: NOT-WORTH — one hop's beats (a few)
+      const hits = Array.isArray(msg.beats) ? msg.beats.filter(Number.isFinite).map((t) => [t, downs.has(t) ? 1 : 0]) : []
+      if (hits.length) deps.send('lyrics-beats', { key: s.key, hits, add: true })
+      return
+    }
     if (msg.type === 'bass') {
       if (Array.isArray(msg.notes) && msg.notes.length) deps.send('lyrics-bass', { key: s.key, notes: msg.notes, add: true })
       return

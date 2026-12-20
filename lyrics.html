@@ -422,6 +422,8 @@
   .sn .gem.lead.band { fill: var(--s-accent-2-text); }
   .sn .gem.chord.band { fill: color-mix(in srgb, var(--s-accent-2-text) 30%, transparent); stroke: var(--s-accent-2-text); }
   .sn .tabline { fill: color-mix(in srgb, var(--s-text) 28%, transparent); }
+  .sn .barline { fill: color-mix(in srgb, var(--s-text) 30%, transparent); }
+  .sn .beatline { fill: color-mix(in srgb, var(--s-text) 10%, transparent); }
   .sn .tabnum { fill: var(--s-text); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; text-anchor: middle; }
   .sn .tabpill { fill: var(--s-material); }
   .sn .tabhold { fill: color-mix(in srgb, var(--s-accent-2-text) 70%, transparent); }
@@ -1269,6 +1271,9 @@
   // the rhythm-game lanes' drum hits (main: a song's saved hits on a new song, a first play's as look-ahead hears them)
   // lifetime: OK — one listener, added once at load, released with the window
   ipcRenderer.on('lyrics-drums', (event, d) => { sheetBand.setDrums(d); sheetBand.relayout() })
+  // the song's beats and bar starts (engine 0.2.44)
+  // lifetime: OK — one listener each, added once at load, released with the window
+  ipcRenderer.on('lyrics-beats', (event, d) => { sheetBand.setBeats(d) })
   ipcRenderer.on('lyrics-bass', (event, d) => { sheetBand.setBass(d); sheetBand.relayout() })
   ipcRenderer.on('lyrics-guitar', (event, d) => { sheetBand.setChords('guitar', d); sheetBand.relayout() })   // engine 0.2.35
   ipcRenderer.on('lyrics-keys', (event, d) => { sheetBand.setChords('keys', d); sheetBand.relayout() })

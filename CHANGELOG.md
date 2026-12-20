@@ -7,6 +7,15 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.162-dev.1] — Real chords and bar lines on a first play
+
+### Added
+- **Bar lines behind the band.** With engine 0.2.44, Sonata hears the song's beats and the first beat of each bar as
+  it plays: a stronger line at each bar's start and a faint one on each beat run behind every lane, so the drums,
+  chords and tab line up to the music's own grid. They are kept per song, so later plays show them too.
+- **Chords named in full.** The band's chord rows read the whole chord, as players write it (Fm7, B♭sus4, E♭maj7,
+  A5), not only major or minor. Engine 0.2.44's chord reader is right far more often on a first play.
+
 ## [0.15.161-dev.1] — A replayed song keeps its first play's notes
 
 ### Fixed

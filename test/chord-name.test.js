@@ -34,3 +34,13 @@ test('chords or a line: a pad holding notes together plays chords, a flute line 
   assert.equal(C.playsChords([[0, 2, 48], [0, 2, 52], [0, 2, 55], [2, 4, 45], [2, 4, 48]]), true)
   assert.equal(C.playsChords([[0, 0.5, 72], [0.5, 1, 74], [1, 1.5, 76], [1.5, 2, 77]]), false)
 })
+
+// 0.15.162: the engine's chord qualities as players read them
+test('suffixOf: BTC qualities read as chord names', () => {
+  assert.equal(C.suffixOf('maj'), '')
+  assert.equal(C.suffixOf('min7'), 'm7')
+  assert.equal(C.suffixOf('sus4'), 'sus4')
+  assert.equal(C.suffixOf('hdim7'), 'm7b5')
+  assert.equal(C.suffixOf('nope'), null)
+  assert.deepEqual(C.spell([[0, 1, 'F#m7'], [1, 2, 'Bbsus4']]).map((r) => r[2]), ['F#m7', 'Bbsus4'])
+})
