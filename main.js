@@ -1695,11 +1695,8 @@ function lookaheadDecide(item) {
 // songs already learned are skipped (learn-model.js). One run at a time; Stop, the queue's end or look-ahead stopping
 // ends it, and the listener's volume comes back.
 const learner = learnModel.createLearner()
-// cache: OK — key=none (one item); invalidated=replaced on every look-ahead decision; bound=1
-let lastLookaheadItem = null   // the song look-ahead decided last (Up Next's run starts with it)
 // the look-ahead's decision for a new song, with Learn's: a learned song is skipped, one past the run ends it
 function learnDecide(item) {
-  lastLookaheadItem = item
   const d = lookaheadDecide(item)
   if (!learner.active) return d
   const a = learner.song((item.title || '') + '|' + (item.artist || ''), d.why)
@@ -1721,8 +1718,8 @@ function learnScript(what, id) {
   const q = JSON.stringify(id || '')
   if (what === 'song') return '(async () => { const mk = MusicKit.getInstance(); await mk.setQueue({ song: ' + q + ' }); await mk.play(); return 1; })();'
   if (what === 'album') return '(async () => { const mk = MusicKit.getInstance(); await mk.setQueue({ album: ' + q + ' }); await mk.play(); return mk.queue && mk.queue.items ? mk.queue.items.length : 0; })();'
-  // Up Next from the song playing now, from its start (a song half heard is learned whole)
-  return '(async () => { const mk = MusicKit.getInstance(); const q = mk.queue; await mk.seekToTime(0); await mk.play(); return q && q.items ? q.items.length - Math.max(0, q.position) : 0; })();'
+  // Up Next: the songs after the one playing now, starting with the next (Marcy 2026-12-20)
+  return '(async () => { const mk = MusicKit.getInstance(); const q = mk.queue; const n = q && q.items ? q.items.length - Math.max(0, q.position) - 1 : 0; if (n > 0) { await mk.skipToNextItem(); await mk.play(); } return n; })();'
 }
 async function learnStart(what) {
   if (learner.active) return
@@ -1736,10 +1733,9 @@ async function learnStart(what) {
     stageSay({ kind: 'error', text: 'Learn couldn\'t start the player: ' + e.message })
     return
   }
+  if (what === 'queue' && !(n > 0)) { lookahead.setQuiet(false); stageSay({ kind: 'error', text: 'Learn: nothing is up next' }); return }
   learner.start(what, n)
   console.log('learn: started (' + what + ', ' + learner.state.total + ' songs; speakers silent)')
-  // the song already decided before the run began (Up Next's song playing now) counts as the first
-  if (what === 'queue' && lastLookaheadItem) learnDecide(lastLookaheadItem)
 }
 function learnStop(why) {
   if (!learner.active) return

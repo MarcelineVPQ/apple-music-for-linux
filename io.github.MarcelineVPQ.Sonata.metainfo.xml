@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.164-dev.1" date="2026-12-20" type="development">
+      <description>
+        <p>Learn Up Next starts with the next song</p>
+      </description>
+    </release>
     <release version="0.15.163-dev.1" date="2026-12-20" type="development">
       <description>
         <p>Learn a song, an album or Up Next before you listen</p>

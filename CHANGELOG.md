@@ -7,6 +7,12 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.164-dev.1] — Learn Up Next starts with the next song
+
+### Fixed
+- **Learn → Up Next starts with the next song.** It replayed the song playing now first; it now goes straight to
+  the next one and learns the songs after it.
+
 ## [0.15.163-dev.1] — Learn a song, an album or Up Next before you listen
 
 ### Added
