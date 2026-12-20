@@ -205,22 +205,22 @@
    Distressed, Mist, Ripple, Static), on the word while it's sung (lyrics-expressive.js voiceLooks) */
 /* grit (rasp, growl, shout): the letters' edges roughen like worn print (lyrics-view.js roughFilter) */
 /* grit: torn (deep, fast-changing edges) and scorched (a burnt fringe either side), Marcy's pick 2026-12-19 */
-.line.active .w.now.xgrit > .b {
+.line.active .w:is(.now, .sung).xgrit > .b {
   filter: url(#xrough);
   text-shadow: 0.05em 0 0 color-mix(in srgb, var(--sing) 40%, black), -0.05em 0.02em 0 color-mix(in srgb, var(--sing) 35%, white);
 }
 /* breathy, whispered: soft, pale and a little out of focus, in a wide halo */
-.line.active .w.now.xair {
+.line.active .w:is(.now, .sung).xair {
   color: color-mix(in srgb, var(--sing) 55%, var(--s-text));
   text-shadow: 0 0 0.9em var(--sing), 0 0 0.25em var(--sing);
 }
-.line.active .w.now.xair > .b { filter: blur(0.6px); }
+.line.active .w:is(.now, .sung).xair > .b { filter: blur(0.6px); }
 /* a run: each letter its own box, rising with the note it falls on (lyrics-view.js rippleLetters, lookMotion) */
 .w .xrl { display: inline-block; }
 /* pitch-corrected: digital static, the word's colour split either side with scanlines; it flickers in hard
    steps (lyrics-view.js lookMotion) */
-.line.active .w.now.xtune { text-shadow: -0.05em 0 0 var(--s-fx-split-a), 0.05em 0 0 var(--s-fx-split-b), 0 0 0.67em var(--sing); }
-.line.active .w.now.xtune > .b { -webkit-mask-image: repeating-linear-gradient(black 0 0.08em, transparent 0.08em 0.11em); }
+.line.active .w:is(.now, .sung).xtune { text-shadow: -0.05em 0 0 var(--s-fx-split-a), 0.05em 0 0 var(--s-fx-split-b), 0 0 0.67em var(--sing); }
+.line.active .w:is(.now, .sung).xtune > .b { -webkit-mask-image: repeating-linear-gradient(black 0 0.08em, transparent 0.08em 0.11em); }
 /* ghost vocalise: behind the lines (the list is its own stacking context, .xp), in a layer sticky at the
    list's top, so the ghosts stay put while the list scrolls (each placed in px of the list's visible
    height when it appears); decorative (aria-hidden) */

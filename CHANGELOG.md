@@ -7,6 +7,14 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.123-dev.1] — The song clock as it was, grit you can see
+
+### Fixed
+- **The song clock is back to how it worked in 0.15.116.** 0.15.118 guessed each next song's start and held it, so a guess a few tenths off stayed off all song.
+- **Grit, breathy and autotune stay on a word from when it's sung to the end of the line,** instead of only while it's lit (about 0.2 s on rap, too short to see).
+- **A learned song measured again keeps its notes and expression on screen** and plays without the first-play delay; the new measurements merge in at the end.
+- **Rap and spoken songs show their measured notes** at the nearest pitch, not the pitch line only.
+
 ## [0.15.122-dev.1] — New looks on the upgrade play
 
 ### Fixed

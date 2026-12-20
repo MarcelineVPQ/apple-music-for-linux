@@ -159,32 +159,16 @@ test('gate: sung songs show their notes everywhere', () => {
   }
 })
 
-test('gate: a rapped stretch shows the pitch line, never invented notes; with no pitch line, nothing', () => {
+test('gate: a rapped stretch shows its measured notes at their nearest pitch (Marcy 2026-12-19: notes, not the pitch line)', () => {
   const doc = docOf('synthetic-rap')
   const g = M.gate(doc)
-  assert.equal(g.song, 'line')
-  assert.match(g.why, /rap, speech or shouting/)
-  assert.ok(g.regions.length > 3 && g.regions.every((r) => r.show === 'line'))
-  assert.ok(M.layout(doc, g).notes.every((n) => n.show === 'line'))
-  doc.pitch = null
-  assert.ok(M.gate(doc).regions.every((r) => r.show === 'none'))
-  assert.equal(M.mode({ on: true, installed: true, precise: true, timed: true, aligned: true, doc }).text.startsWith('Pitch line only'), true)
-})
-
-test('gate: rap verses and a sung chorus in one song: the pitch line for the verses, notes for the chorus', () => {
-  const fx = fixture('wilson-way-te-recuerdo')
-  const g = M.gate(M.expand(fx.entry))
   assert.equal(g.song, 'notes')
-  const byLine = new Map(g.regions.filter((r) => r.line !== null).map((r) => [r.line, r]))
-  const text = (i) => fx.lines.find((l) => l.index === i).text
-  // rapped: "hola que tal espero que estés bien", "no dejo de pensar en ti …", "pues hay muchos recuerdos …"
-  for (const i of [1, 2, 9, 12]) assert.equal(byLine.get(i).show, 'line', i + ' ' + text(i))
-  // sung: "y no puedo soportarlo mas …", "cuando te vi por primera vez …", "no pensé que me rendiria a tus pies"
-  for (const i of [13, 14, 15]) assert.equal(byLine.get(i).show, 'notes', i + ' ' + text(i))
-  // the label says so while the playhead is in a pitch-line stretch
-  const m = M.mode({ on: true, installed: true, precise: true, timed: true, aligned: true, doc: M.expand(fx.entry), gate: g })
-  assert.equal(M.labelAt(m, byLine.get(1)), 'Notes · B minor · pitch line here: notes unsure')
-  assert.equal(M.labelAt(m, byLine.get(13)), 'Notes · B minor')
+  assert.match(g.why, /rap, speech or shouting/)
+  assert.ok(g.regions.length > 3 && g.regions.every((r) => r.show === 'notes'))
+  // rap verses and a sung chorus in one song: notes for both
+  const wg = M.gate(M.expand(fixture('wilson-way-te-recuerdo').entry))
+  const byLine = new Map(wg.regions.filter((r) => r.line !== null).map((r) => [r.line, r]))
+  for (const i of [1, 2, 9, 12, 13, 14, 15]) assert.equal(byLine.get(i).show, 'notes', String(i))
 })
 
 test('gate: a sung song keeps its notes through loose lines (Radiohead "15 Step": 22-38 cents, ~3 syllables a second)', () => {
@@ -195,7 +179,7 @@ test('gate: a sung song keeps its notes through loose lines (Radiohead "15 Step"
   assert.ok(sung.every((r) => r.show === 'notes'), JSON.stringify(sung.filter((r) => r.show !== 'notes')))
   // the same lines delivered fast are rapped, and an extreme spread is still the line
   const fast = M.gate(M.expand(fixture('radiohead-15-step').entry), { rapRate: 2 })
-  assert.ok(fast.regions.some((r) => r.show !== 'notes' && /rapped/.test(r.why)))
+  assert.ok(fast.regions.some((r) => r.show === 'notes' && /rapped/.test(r.why)), 'rapped lines keep their notes; the reason stays')
   assert.ok(M.gate(M.expand(fixture('radiohead-15-step').entry), { spreadMax: 25 }).regions.some((r) => /off the pitch grid/.test(r.why)))
 })
 

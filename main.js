@@ -836,6 +836,11 @@ function getAlignSession() {
 // an engine that serves it; before this run's helper has answered a ping, the installed one is taken to:
 // every engine this Sonata installs measures it, and a first play after a restart used to be skipped).
 // The align session's notes.missing, and look-ahead's "a first play for its notes" (lookaheadDecide)
+// notes or expression the song has never had (not a refine, relearn or newer-model play of learned ones)
+function notesNeverMeasured(title, artist, hash) {
+  return getNotesSwitch().wanted() && ((sheetNotesOn() && getSheetStore().missing(title, artist, hash)) ||
+    (expressiveOn() && alignHelper && (!alignHelper.answered || alignHelper.serves('expr')) && expressiveMissing(title, artist, hash)))
+}
 function notesMissing(title, artist, hash) {
   return getNotesSwitch().wanted() && ((sheetNotesOn() && getSheetStore().missing(title, artist, hash)) ||
     (expressiveOn() && alignHelper && (!alignHelper.answered || alignHelper.serves('expr')) && expressiveMissing(title, artist, hash)) ||
@@ -1543,9 +1548,13 @@ function lookaheadDecide(item) {
     aligned = alignSessionLib.validEntry(found.entry, alignSessionLib.lyricsHash(lyr.lines), lyr.lines)
   }
   // 0.15.70: a song whose words are timed (Apple's own, or aligned) but whose notes or expression aren't cached is
-  // a first play too: delayed, its stream's line notes arrive before each line is heard
+  // a first play too: delayed, its stream's line notes arrive before each line is heard.
+  // 0.15.123 (Marcy 2026-12-19, a learned "Sure Shot" measured again for a newer engine played like a first play:
+  // "it should massage and update, not start from scratch"): a learned song being refined, relearned or measured
+  // again keeps its notes and expression on screen and plays undelayed; it is recorded and measured whole at its end,
+  // and the new measurements are merged in line by line (notes-refine.js merge)
   const needsNotes = !!(lyr && Array.isArray(lyr.lines) && lyr.lines.length && notesActive() && sectionNotesWanted() &&
-    notesMissing(item.title, item.artist, alignSessionLib.lyricsHash(lyr.lines)))
+    notesNeverMeasured(item.title, item.artist, alignSessionLib.lyricsHash(lyr.lines)))
   const streamsNotes = !!(lookaheadPong && Array.isArray(lookaheadPong.features) && lookaheadPong.features.includes('stream-notes'))
   const learn = lookaheadLib.learnState(lyr, aligned, alignSessionLib.canAlign, lyricsTiming.hasWordTiming, needsNotes && streamsNotes)
   const d = lookaheadLib.decide({
@@ -1709,7 +1718,7 @@ async function lyricsTick() {
   if (lookahead) lookahead.playerVolumeSeen(Number(state.volume))   // Apple's own volume control, while look-ahead holds it
   const sampledAt = Date.now()   // when state.playbackTime was read (a lyrics lookup below may take a while)
   // the song's precise time when MusicKit gives whole seconds (player-time.js): every consumer below reads it
-  const pt = playerTime.read({ key: state.title + '|' + state.artist + '|' + state.duration, mk: state.mkTime != null ? state.mkTime : state.playbackTime, els: state.els, dur: state.duration })
+  const pt = playerTime.read({ key: state.title + '|' + state.artist + '|' + state.duration, mk: state.mkTime != null ? state.mkTime : state.playbackTime, els: state.els })
   if (state.mkTime != null) state = Object.assign({}, state, { playbackTime: pt.t, coarseTime: pt.coarse })
 
   // one recording (title|artist plus its ISRC, else its length): a live cut titled like the studio one is a new song

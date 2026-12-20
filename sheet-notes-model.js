@@ -455,6 +455,9 @@ function gate(doc, opts = {}) {
     if (st.n && st.spread <= max && !rapped && st.conf >= g.confMin) return { show: 'notes', why: '' }
     const why = !st.n ? 'no notes' : st.spread > max ? 'off the pitch grid (' + st.spread + ' cents)'
       : rapped ? 'rapped (' + r + ' syllables a second, ' + st.spread + ' cents off the grid)' : 'unsure pitch (confidence ' + st.conf + ')'
+    // measured notes are shown even off the grid (rap, speech, shouting), at their nearest pitch (Marcy 2026-12-19,
+    // a learned "Sure Shot" fell back to the pitch line: she wants the notes); the reason stays for the info
+    if (st.n && st.conf >= g.confMin) return { show: 'notes', why }
     return { show: voicedIn(doc.pitch, t0, t1) ? 'line' : 'none', why }
   }
   const songWide = notes.length && (songStats.spread > g.songSpreadMax || songStats.conf < g.confMin)
@@ -468,7 +471,7 @@ function gate(doc, opts = {}) {
     return Object.assign({}, c, verdict(st, c.t0, c.t1, c.line), { stats: st })
   })
   return {
-    song: !notes.length || songWide ? 'line' : 'notes',
+    song: !notes.length || (songWide && songStats.conf < g.confMin) ? 'line' : 'notes',
     why: !notes.length ? 'no notes' : songWide ? (songStats.spread > g.songSpreadMax ? 'the singing sits off the pitch grid (' + songStats.spread + ' cents): rap, speech or shouting' : 'the pitch is unsure (confidence ' + songStats.conf + ')') : '',
     stats: songStats,
     regions
