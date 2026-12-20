@@ -969,7 +969,14 @@ function createAlignSession(deps) {
       return
     }
     if (msg.type === 'singers') {
-      if (song === s && s.voices && msg.lines && typeof msg.lines === 'object') deps.send('lyrics-singers', { key: s.key, lines: cleanVoices(msg.lines, s.voices.length), names: s.voices })
+      if (song !== s) return
+      // voices recognised from the engine's voice prints (0.2.31): { voice: name }, the name heard replaces the credited one
+      const named = msg.named && typeof msg.named === 'object' ? msg.named : null
+      // loop: NOT-WORTH — the song's voices (1-4), once per singers message
+      if (named) for (const [v, n] of Object.entries(named)) if (/^[1-8]$/.test(v) && typeof n === 'string' && n) { s.heardNames[v] = n.slice(0, 80); log('stream of "' + s.title + '": voice ' + v + ' is ' + s.heardNames[v] + ' (by ear)') }
+      const names = (s.voices || [deps.singerNames ? (deps.singerNames(s.artist)[0] || '') : '']).map((n, i) => s.heardNames[i + 1] || n)
+      if (s.voices && msg.lines && typeof msg.lines === 'object') deps.send('lyrics-singers', { key: s.key, lines: cleanVoices(msg.lines, s.voices.length), names })
+      else if (!s.voices && named && names[0]) deps.send('lyrics-singers', { key: s.key, lines: { 0: 1 }, names })
       return
     }
     // the stream closed before the helper's answer came (Forget this song, a song change, a stop): nothing to update
@@ -991,7 +998,11 @@ function createAlignSession(deps) {
     if (!s.lookahead || s.stream || s.streamFailed || !deps.helper.stream || paused()) return
     const id = 'l' + (++jobs)
     s.voices = creditedVoices(s.title, s.artist, s.raw)
-    const job = deps.helper.stream(id, { song: s.id, lines: requestLines(s.raw), language: s.info && s.info.lang, lead: s.lookahead / 1000, duration: s.info && s.info.duration, rate, notes: sectionNotesOn(), singers: s.voices ? s.voices.length : 0 }, (msg) => onStreamMessage(s, msg))
+    // engine 0.2.31 voice prints: every song asks for its voices (one when the credits name one), with the name Sonata
+    // knows for the artist's singer, so the engine learns that voice and names it by ear on later songs
+    const known = deps.singerNames ? deps.singerNames(s.artist) : []
+    s.heardNames = {}
+    const job = deps.helper.stream(id, { song: s.id, lines: requestLines(s.raw), language: s.info && s.info.lang, lead: s.lookahead / 1000, duration: s.info && s.info.duration, rate, notes: sectionNotesOn(), singers: s.voices ? s.voices.length : 1, names: s.voices ? [] : known.slice(0, 1), artist: s.artist || '' }, (msg) => onStreamMessage(s, msg))
     s.stream = { id, job, parts: [], frames: 0, t: 0, next: 0, ready: false, words: 0 }
     // the helper can't stream (no GPU, a refusal, its exit): this song's sections are aligned as before
     // error: LOGGED-OK — one log line; the song plays on (delayed) with section timing

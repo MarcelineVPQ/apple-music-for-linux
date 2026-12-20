@@ -100,7 +100,7 @@ function createSingerNames(file, getJson, now = Date.now) {
     if (keys.length > MAX_ARTISTS) keys.sort((x, y) => data[x].at - data[y].at).slice(0, keys.length - MAX_ARTISTS).forEach((k) => delete data[k])
     try { fs.writeFileSync(file, JSON.stringify(data)) } catch (e) { console.error('singer names: not saved:', e.message) }   // error: LOGGED-OK — looked up again next time
   }
-  return function singer(artist) {
+  function singer(artist) {
     const k = norm(artist)
     if (!k) return Promise.resolve([])
     const d = load()[k]
@@ -116,6 +116,9 @@ function createSingerNames(file, getJson, now = Date.now) {
     pending.set(k, p)
     return p
   }
+  // what is already known for artist, without looking it up: [] when nothing yet (the engine's voice prints learn under it)
+  singer.known = (artist) => { const d = load()[norm(artist)]; return d && Array.isArray(d.singers) ? d.singers : [] }
+  return singer
 }
 
 module.exports = { createSingerNames, lookup, singersFrom, membersOf, norm, MAX_ARTISTS }

@@ -816,6 +816,7 @@ function getAlignSession() {
       engine: alignEngineVersion(),
       // a plain song placed from the audio while on screen: the next tick sends its lyrics again
       resend: (key) => { if (lyricsKey === key) lyricsKey = null },
+      singerNames: (artist) => getSingerNames().known(artist),   // the artist's singer already looked up (voice prints)
       paused: () => alignPaused(),
       slow: alignSlow,
       // 0.15.102: singer recognition research (Marcy 2026-12-18: who sings each line, by ear): Development builds keep the

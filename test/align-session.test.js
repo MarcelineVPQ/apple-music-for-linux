@@ -228,7 +228,7 @@ function setup(helperImpl, extra = {}) {
       return l
     },
     helper, store, send: (c, p) => sent.push([c, p]), now: () => nowMs, log: (m) => logs.push(m), latency: 0, paused: extra.paused, slow: extra.slow,
-    streamFirst: extra.streamFirst, setTimeout: extra.setTimeout, clearTimeout: extra.clearTimeout, notes: extra.notes
+    streamFirst: extra.streamFirst, setTimeout: extra.setTimeout, clearTimeout: extra.clearTimeout, notes: extra.notes, singerNames: extra.singerNames
   })
   return { s, listeners, sent, logs, store, calls, setNow: (v) => { nowMs = v } }
 }
@@ -1020,4 +1020,20 @@ test('session, look-ahead: a learned song\'s lines still missed after its refill
   assert.equal(msgs.length, 1)
   assert.deepEqual(Object.keys(msgs[0][1].lines), ['0'], 'only the missed line')
   if (env.jobs) assert.equal(env.jobs.length, jobs, 'no section or whole-song job')
+})
+
+// engine 0.2.31 voice prints: every song asks for its voices with the artist's known singer; a voice the engine
+// recognises by ear is named over the first sung line
+test('session, voice prints: a single-artist stream asks for one voice with the known singer, and shows the name heard', () => {
+  const st = fakeStream()
+  const env = setup(null, { stream: st.fn, singerNames: (a) => a === 'Green Day' ? ['Billie Joe Armstrong'] : [] })
+  env.s.setLyrics('Holiday|Green Day', 'Holiday', 'Green Day', RAW, true, { duration: 25, lookahead: 3000 })
+  play(env, 0, 3)
+  assert.equal(st.heads[0].singers, 1)
+  assert.deepEqual(st.heads[0].names, ['Billie Joe Armstrong'])
+  assert.equal(st.heads[0].artist, 'Green Day')
+  st.on({ type: 'singers', lines: { 0: 1, 1: 1 }, named: { 1: 'Billie Joe Armstrong' } })
+  const m = env.sent.filter((x) => x[0] === 'lyrics-singers').pop()
+  assert.deepEqual(m[1].names, ['Billie Joe Armstrong'])
+  assert.deepEqual(m[1].lines, { 0: 1 })
 })

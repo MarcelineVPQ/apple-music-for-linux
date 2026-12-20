@@ -7,6 +7,14 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.132-dev.1] — The singer known by ear
+
+### Added
+- **Sonata learns each singer's voice and knows it by ear.** Every song you play to the end teaches the engine the
+  lead singer's voice under the name Sonata found for the artist. On later songs the voice is matched by ear, so a
+  singer is named from how they sound, also on another artist's song or as a guest. Needs Precise timing engine
+  0.2.31 or newer; older engines keep the name from the artist alone.
+
 ## [0.15.131-dev.1] — Rhythm-game drum lanes, and who's singing
 
 ### Added
