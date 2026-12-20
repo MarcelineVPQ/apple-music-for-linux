@@ -46,8 +46,16 @@ let drumStore = null
 const singerNamesLib = require('./singer-names')
 // cache: OK — key=none (one lookup function); invalidated=never; bound=one function for the app's life
 let singerNames = null
+// one polite request queue for MusicBrainz, Wikidata, Wikipedia and setlist.fm, shared by everything that asks them
+// (2026-12-20: liner notes and singer names each had their own, together twice MusicBrainz's rate: HTTP 503)
+// cache: OK — key=none (one request queue); invalidated=never; bound=one function for the app's life
+let sharedJson = null
+function sharedGetJson() {
+  if (!sharedJson) sharedJson = linerSources.createGetJson({ fetch: thirdPartyFetch, ua: versionDisplay.userAgent(app.getVersion()) })
+  return sharedJson
+}
 function getSingerNames() {
-  if (!singerNames) singerNames = singerNamesLib.createSingerNames(path.join(app.getPath('userData'), 'singer-names.json'), linerSources.createGetJson({ fetch: thirdPartyFetch, ua: versionDisplay.userAgent(app.getVersion()) }))
+  if (!singerNames) singerNames = singerNamesLib.createSingerNames(path.join(app.getPath('userData'), 'singer-names.json'), sharedGetJson())
   return singerNames
 }
 function getDrumStore() { if (!drumStore) drumStore = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), 'drum-hits')); return drumStore }
@@ -2516,11 +2524,12 @@ async function resolveMontageSong(gen, song, testIds) {
   // the same artist and album: the photos showing just go on; another one: "Looking…" until its photos come
   if (montageMsg.set !== setKey) montageSend({ on: true, status: 'looking', photos: [] })
   let set = montageCache.get(setKey)
-  const fresh = set && Date.now() - set.at < (set.photos.length ? MONTAGE_FRESH : MONTAGE_NONE)
+  // an empty set from before 0.15.149 (Wikidata only) is asked again now: MusicBrainz may know the artist
+  const fresh = set && Date.now() - set.at < (set.photos.length ? MONTAGE_FRESH : MONTAGE_NONE) && (set.photos.length || set.mb)
   if (!fresh) {
     try {
-      const r = await montageSources.resolveMontage(montageFetch.getJson, ids, 1280)
-      set = { at: Date.now(), photos: r.photos, how: r.how }
+      const r = await montageSources.resolveMontage(montageFetch.getJson, ids, 1280, sharedGetJson())
+      set = { at: Date.now(), photos: r.photos, how: r.how, mb: true }
       montageCache.set(setKey, set)
     } catch (e) {
       // error: SHOWN — offline or the service busy: the saved set if there is one (the tile says "saved"), else the tile says offline / not loaded
@@ -2754,7 +2763,7 @@ const linerAlbumScript = (albumId, byName) => `(async () => {
 function getLinerNotes() {
   if (linerNotes) return linerNotes
   linerNotes = linerModel.createLinerNotes({
-    getJson: linerSources.createGetJson({ fetch: thirdPartyFetch, ua: versionDisplay.userAgent(app.getVersion()) }),
+    getJson: sharedGetJson(),
     store: { get: (k) => (linerStore ? linerStore.get(k) : null), set: (k, v) => { if (linerStore) linerStore.set(k, v) } },
     lang: linerSources.wikiLang(app.getLocale()),
     setlistKey: () => settings.setlistfmKey || '',

@@ -195,3 +195,24 @@ test('fetcher: images only as JPEG or PNG and at most 6 MB', async () => {
   await assert.rejects(f.getImage('https://upload.wikimedia.org/y.jpg'), (e) => e.kind === 'bad')
   await assert.rejects(f.getImage('https://upload.wikimedia.org/z.jpg'), (e) => e.kind === 'bad')
 })
+
+// 2026-12-20: newer artists' Wikidata items often carry no Apple Music ID (The Knocks): MusicBrainz links the exact Apple
+// Music ID to the artist and the artist to its Wikidata item. Still identifiers only, never a name
+test('the artist through MusicBrainz by the exact Apple Music ID, when Wikidata has no Apple ID', async () => {
+  const mbAsked = []
+  const getMB = async (url) => {
+    mbAsked.push(url)
+    if (url.startsWith('https://musicbrainz.org/ws/2/url?resource=' + encodeURIComponent('https://music.apple.com/us/artist/290983301'))) return { relations: [{ artist: { id: 'mb-knocks' } }] }
+    if (url.startsWith('https://musicbrainz.org/ws/2/artist/mb-knocks?inc=url-rels')) return { relations: [{ url: { resource: 'https://www.wikidata.org/wiki/Q7744878' } }, { url: { resource: 'https://example.org/x' } }] }
+    throw new Error('not expected: ' + url)
+  }
+  assert.equal(await S.qidViaMusicBrainz(getMB, '290983301'), 'Q7744878')
+  assert.equal(mbAsked.length, 2)
+  // two MusicBrainz artists on one Apple link, or two Wikidata links: unsure, so none
+  const twoArtists = async () => ({ relations: [{ artist: { id: 'a' } }, { artist: { id: 'b' } }] })
+  assert.equal(await S.qidViaMusicBrainz(twoArtists, '290983301'), '')
+  assert.equal(await S.qidViaMusicBrainz(getMB, 'not-an-id'), '')
+  assert.equal(await S.qidViaMusicBrainz(null, '290983301'), '')
+  // never a name search
+  for (const u of mbAsked) assert.ok(!/query=|search/.test(u), u)
+})

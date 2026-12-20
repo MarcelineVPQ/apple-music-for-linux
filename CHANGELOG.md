@@ -7,6 +7,17 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.149-dev.1] — Montage photos for more artists; MusicBrainz asked politely
+
+### Fixed
+- **The montage finds photos for more artists.** It matched an artist only by the Apple Music ID on their Wikidata
+  entry, which newer artists often lack. It now also follows MusicBrainz: the artist whose Apple Music link is that
+  exact ID, then their own Wikidata link. Still by identifier only, never by name, so it never shows someone else with
+  the same name. Songs that found nothing before are asked again.
+- **MusicBrainz no longer answers "too busy".** Liner notes and singer names each asked it through their own queue,
+  together twice the rate it allows. Every request to it (and to Wikidata, Wikipedia and setlist.fm) now shares one
+  polite queue.
+
 ## [0.15.148-dev.1] — The band pass is never taken for another program on the graphics card
 
 ### Fixed

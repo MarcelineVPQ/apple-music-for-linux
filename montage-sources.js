@@ -157,9 +157,33 @@ async function matchBy(getJson, prop, field, value) {
  * Music catalog IDs (digits). The artist by P2850, else the album's performer (P175); the venue only
  * through the album's P483.
  */
-async function matchItems(getJson, ids) {
+const MB_API = 'https://musicbrainz.org/ws/2/'
+/**
+ * The artist's Wikidata item through MusicBrainz, still by identifier only: the MusicBrainz artist whose Apple Music link
+ * is this exact ID (exactly one), then that artist's own Wikidata link (2026-12-20: newer artists' Wikidata items often
+ * carry no Apple Music ID, so the montage found nothing). getMB: the shared MusicBrainz queue. -> QID or ''.
+ */
+async function qidViaMusicBrainz(getMB, appleId) {
+  if (!getMB || !APPLE_ID.test(String(appleId || ''))) return ''
+  const u = await getMB(MB_API + 'url?resource=' + encodeURIComponent('https://music.apple.com/us/artist/' + appleId) + '&inc=artist-rels&fmt=json')
+  // loop: NOT-WORTH — one URL's few relations, once per artist
+  const arts = ((u && u.relations) || []).filter((r) => r && r.artist && r.artist.id).map((r) => r.artist.id)
+  if (new Set(arts).size !== 1) return ''
+  const a = await getMB(MB_API + 'artist/' + arts[0] + '?inc=url-rels&fmt=json')
+  // loop: NOT-WORTH — one artist's links (tens), once per artist
+  const qids = ((a && a.relations) || []).map((r) => r && r.url && /^https:\/\/www\.wikidata\.org\/wiki\/(Q\d+)$/.exec(r.url.resource)).filter(Boolean).map((m) => m[1])
+  return new Set(qids).size === 1 ? qids[0] : ''
+}
+
+async function matchItems(getJson, ids, getMB) {
   const album = await matchBy(getJson, 'P2281', 'p2281', ids.albumId)
   let artist = await matchBy(getJson, 'P2850', 'p2850', ids.artistId)
+  if (!artist && !(album && album.performers.length) && getMB) {
+    // error: NOT-WORTH — MusicBrainz busy or offline: the montage goes on without this route (asked again in 3 days)
+    let q = ''
+    try { q = await qidViaMusicBrainz(getMB, ids.artistId) } catch (e) {}
+    if (q) artist = reduceItem((await entities(getJson, [q]))[q])
+  }
   const more = []
   if (!artist && album && album.performers.length) more.push(album.performers[0])
   if (album) more.push(...album.venues)
@@ -339,9 +363,9 @@ function arrange(groups, year) {
  * -> { photos: [photo], how: { artist: qid|'', album: qid|'', venues: [qid] }, checked: n }
  *    photos is [] when nothing licensed was found (the tile says so).
  */
-async function resolveMontage(getJson, ids, width) {
+async function resolveMontage(getJson, ids, width, getMB) {
   const w = WIDTHS.includes(width) ? width : WIDTHS[1]
-  const { artist, album, venues } = await matchItems(getJson, ids)
+  const { artist, album, venues } = await matchItems(getJson, ids, getMB)
   const year = (album && album.year) || Number(ids.year) || 0
   const pages = { venue: [], era: [], own: [], rest: [] }
   // loop: NOT-WORTH — ≤ 2 venues, once per artist+album resolve
@@ -382,5 +406,5 @@ function creditText(photo) {
 
 module.exports = {
   WIDTHS, MAX_PHOTOS, MAX_IMAGE_BYTES, createFetcher, failure,
-  reduceItem, matchItems, eraCategories, licenceOf, authorOf, photoFrom, thumbFor, widthFor, arrange, resolveMontage, creditText
+  reduceItem, matchItems, qidViaMusicBrainz, eraCategories, licenceOf, authorOf, photoFrom, thumbFor, widthFor, arrange, resolveMontage, creditText
 }
