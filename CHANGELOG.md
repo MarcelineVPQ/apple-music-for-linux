@@ -7,6 +7,13 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.133-dev.1] — Drum lanes on songs you've played before
+
+### Fixed
+- **Drum lanes on songs Sonata already knows.** Only first plays (look-ahead) brought drum hits, so a song played
+  before showed no lanes. The parts of the song separated for its sheet notes now bring the drum hits too, and they
+  are kept for every later play. Needs Precise timing engine 0.2.32 or newer.
+
 ## [0.15.132-dev.1] — The singer known by ear
 
 ### Added

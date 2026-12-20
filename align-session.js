@@ -1280,6 +1280,8 @@ function createAlignSession(deps) {
         .then(() => deps.helper.separate(id, messages))
         .then((result) => {
           if (result && result.kept) s.kept.add(sec.from)
+          // engine 0.2.32: the section's drum hits (rhythm-game lanes on a learned song, which never streams)
+          if (result && Array.isArray(result.drums) && result.drums.length) deps.send('lyrics-drums', { key: s.key, hits: result.drums, add: true })
           log('separated ' + what + ' of "' + s.title + '" for its notes in ' + ((deps.now() - started) / 1000).toFixed(1) + ' s')
           if (result && result.kept && !s.cancelled && sectionAsked() && deps.helper.pitch) return sectionPitch(s, req.offset, what, sec)
           return null
