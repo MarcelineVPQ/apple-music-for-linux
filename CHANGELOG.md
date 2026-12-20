@@ -7,6 +7,13 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.137-dev.1] — One hit line for the whole band
+
+### Fixed
+- **The drum lanes' hit line sat left of the notes' playhead**, so a drum hit and the word sung with it crossed the
+  line at different places. The lanes' hit line now sits exactly under the staff's playhead: vocals and drums hit
+  the same line at the same moment.
+
 ## [0.15.136-dev.1] — The bass lane shows
 
 ### Fixed

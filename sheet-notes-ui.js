@@ -30,9 +30,6 @@ const LANE_NAMES = ['kick', 'snare', 'cymbals']
 const LANE_LABELS = ['Kick', 'Snare', 'Cymbals']
 // the lanes scroll faster than the staff, like a rhythm game: a 16th note at 140 bpm still has ~17 px between gems
 const LANE_PPS = 160
-// where the lanes' hit line sits across the band: a third in, so the hits to come show (the staff's playhead on a
-// first play sits far right, which would leave the lanes about a second of what's ahead)
-const LANE_HEAD = 0.3
 // a lane's row from the top: cymbals, snare, kick (drum notation and rhythm games put the kick at the bottom)
 const laneRow = (lane) => 2 - lane
 // 0.15.135, the band's second player: the bass lane under the kick, BASS_H px; each note a bar as long as it rings,
@@ -470,9 +467,10 @@ function createSheetBand(opts) {
   // the lanes' strip: like the staff's, at LANE_PPS, on the same clock (snaps with it, eases at the same rate)
   function placeLanes(t, playing, fit) {
     laneView.style.left = gutter + 'px'
-    laneHead.style.transform = 'translateX(' + r1(gutter + (boxW - gutter) * LANE_HEAD) + 'px)'
+    // one hit line for the whole band: the lanes' head sits exactly under the staff's (same x, same moment)
+    laneHead.style.transform = 'translateX(' + r1(boxW * headAt()) + 'px)'
     if (!gems) return
-    const lx = (u) => r1((boxW - gutter) * LANE_HEAD - u * LANE_PPS)
+    const lx = (u) => r1(boxW * headAt() - gutter - u * LANE_PPS)
     if (reduced()) { if (lanim) { lanim.cancel(); lanim = null } lstrip.style.transform = 'translateX(' + lx(t) + 'px)'; return }
     const end = Math.max(t + 1, duration || t + 600)
     if (!lanim) {
