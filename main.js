@@ -57,6 +57,9 @@ const chordStores = {}
 // cache: OK — key=part ('guitar' | 'keys' | 'other'); invalidated=never; bound=three stores
 const leadStores = {}
 function getLeadStore(part) { if (!leadStores[part]) leadStores[part] = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), part + '-lead'), { lead: true }); return leadStores[part] }
+// cache: OK — key=none (one store); invalidated=never; bound=one store object
+let instrStore = null
+function getInstrStore() { if (!instrStore) instrStore = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), 'band-instruments'), { instruments: true }); return instrStore }
 function getChordStore(part) { if (!chordStores[part]) chordStores[part] = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), part + '-chords'), { chords: true }); return chordStores[part] }
 function getBassStore() { if (!bassStore) bassStore = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), 'bass-notes'), { bass: true }); return bassStore }
 const { createCssReplacer } = require('./css-replacer');
@@ -823,6 +826,12 @@ function getAlignSession() {
           const fresh = getChordStore(channel.slice(7)).add(msg.key, msg.chords)
           if (!fresh.length) return
           msg = { key: msg.key, chords: fresh, add: true }
+        }
+        // the instruments in each part (engine 0.2.38): kept per song the same way
+        if (channel === 'lyrics-instruments' && msg) {
+          const fresh = getInstrStore().add(msg.key, msg.windows)
+          if (!fresh.length) return
+          msg = { key: msg.key, windows: fresh, add: true }
         }
         if ((channel === 'lyrics-guitar-lead' || channel === 'lyrics-keys-lead' || channel === 'lyrics-other-lead') && msg) {
           const fresh = getLeadStore(channel.split('-')[1]).add(msg.key, msg.notes)
@@ -1889,6 +1898,7 @@ async function lyricsTick() {
       sendLyrics('lyrics-' + part, { key, chords: getChordStore(part).get(key), add: false })
       sendLyrics('lyrics-' + part + '-lead', { key, notes: getLeadStore(part).get(key), add: false })
     }
+    sendLyrics('lyrics-instruments', { key, windows: getInstrStore().get(key), add: false })
     // the singer's name above the first sung line (any player: from the artist's name, not Apple's credits); a song
     // with featured singers gets its names from the heard voices instead (align-session.js)
     if (state.artist && !/[([]\s*(feat\.?|ft\.?|featuring|with)\s/i.test(state.title || '')) {

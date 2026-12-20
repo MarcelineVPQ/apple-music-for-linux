@@ -970,6 +970,10 @@ function createAlignSession(deps) {
     }
     // the bass notes heard this hop (engine 0.2.33): the band's bass lane
     // engine 0.2.35: the guitar's and keys' chords, to the band's lanes like the bass
+    if (msg.type === 'instruments') {
+      if (Array.isArray(msg.windows) && msg.windows.length) deps.send('lyrics-instruments', { key: s.key, windows: msg.windows, add: true })
+      return
+    }
     if (msg.type === 'guitar' || msg.type === 'keys' || msg.type === 'other') {
       if (Array.isArray(msg.chords) && msg.chords.length) deps.send('lyrics-' + msg.type, { key: s.key, chords: msg.chords, add: true })
       // lead vs rhythm: the single-note lines, like the bass
@@ -1301,6 +1305,7 @@ function createAlignSession(deps) {
             if (result && Array.isArray(result[part]) && result[part].length) deps.send('lyrics-' + part, { key: s.key, chords: result[part], add: true })
             if (result && Array.isArray(result[part + '_lead']) && result[part + '_lead'].length) deps.send('lyrics-' + part + '-lead', { key: s.key, notes: result[part + '_lead'], add: true })
           }
+          if (result && Array.isArray(result.instruments) && result.instruments.length) deps.send('lyrics-instruments', { key: s.key, windows: result.instruments, add: true })
           log('separated ' + what + ' of "' + s.title + '" for its notes in ' + ((deps.now() - started) / 1000).toFixed(1) + ' s')
           if (result && result.kept && !s.cancelled && !s.drumsOnly && sectionAsked() && deps.helper.pitch) return sectionPitch(s, req.offset, what, sec)
           return null

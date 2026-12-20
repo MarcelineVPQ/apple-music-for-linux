@@ -7,6 +7,16 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.142-dev.1] — The band names its instruments
+
+### Added
+- **The band names its instruments** (engine 0.2.38). Sonata listens to each band part and keeps, per song, which
+  instruments play in it: an instrument counts once it plays at least 8 s of the song, and gets its own name (Flute,
+  Trumpet, Hammond organ...) only when it is clearly that one, else its family (Brass, Strings, Winds, Synth pad,
+  Bells). The keys row takes its instrument's name; the Other row splits into one row per instrument the song really
+  has, each note and chord in the row of the instrument playing at that moment. Kept per song like the drums, so
+  every later play shows them too.
+
 ## [0.15.141-dev.1] — Backing lines light again
 
 ### Fixed

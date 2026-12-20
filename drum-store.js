@@ -18,8 +18,12 @@ const CHORD = { ok: (h) => Number.isFinite(h[1]) && h[1] > h[0] && Number.isInte
 const LEAD = { ok: (h) => Number.isFinite(h[1]) && h[1] > h[0] && Number.isInteger(h[2]) && h[2] >= 36 && h[2] <= 100, lane: (h) => h[2], keep: (h) => [Math.round(h[0] * 1000) / 1000, Math.round(h[1] * 1000) / 1000, h[2]] }
 const BASS = { ok: (h) => Number.isFinite(h[1]) && h[1] > h[0] && Number.isInteger(h[2]) && h[2] >= 12 && h[2] <= 72, lane: (h) => h[2], keep: (h) => [Math.round(h[0] * 1000) / 1000, Math.round(h[1] * 1000) / 1000, h[2]] }
 
+// 0.15.142: the instruments in each band part ([[t, end, part 0-2, family 0-7, name, p], ...], engine 0.2.38 windows on a
+// 2 s grid: one per part per start), <userData>/band-instruments: opts.instruments
+const INSTR = { ok: (h) => Number.isFinite(h[1]) && h[1] > h[0] && [0, 1, 2].includes(h[2]) && Number.isInteger(h[3]) && h[3] >= 0 && h[3] <= 7 && Number.isInteger(h[4]) && Number.isFinite(h[5]), lane: (h) => h[2], keep: (h) => [Math.round(h[0] * 1000) / 1000, Math.round(h[1] * 1000) / 1000, h[2], h[3], h[4], Math.round(h[5] * 100) / 100] }
+
 function createDrumStore(dir, opts = {}) {
-  const kind = opts.lead ? LEAD : opts.bass ? BASS : opts.chords ? CHORD : DRUM
+  const kind = opts.instruments ? INSTR : opts.lead ? LEAD : opts.bass ? BASS : opts.chords ? CHORD : DRUM
   // cache: OK — key=song key; invalidated=never (hits only grow); bound=the songs played this session, one array each
   const mem = new Map()
   const file = (key) => path.join(dir, crypto.createHash('sha1').update(String(key)).digest('hex').slice(0, 20) + '.json')

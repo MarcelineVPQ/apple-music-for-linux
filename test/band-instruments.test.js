@@ -1,0 +1,26 @@
+'use strict'
+const test = require('node:test')
+const assert = require('node:assert')
+const B = require('../band-instruments')
+
+const run = (part, fam, name, from, n, p = 0.5) => Array.from({ length: n }, (_, i) => [from + 2 * i, from + 2 * i + 5, part, fam, name, p])
+
+test('band instruments: a family needs 8 s of windows; a one-window guess never shows', () => {
+  const v = B.vote([...run(2, 6, 196, 0, 6), ...run(2, 4, 191, 40, 1)])
+  assert.deepEqual(v[2].map((x) => x.label), ['Flute'])
+  assert.deepEqual(v[0], [])
+})
+
+test('band instruments: the specific name only when one instrument leads most windows', () => {
+  const mixed = [...run(2, 5, 186, 0, 3), ...run(2, 5, 187, 6, 3)]     // horn and trumpet, half each
+  assert.deepEqual(B.vote(mixed)[2].map((x) => x.label), ['Brass'])
+  assert.deepEqual(B.vote(run(1, 3, -1, 0, 10))[1].map((x) => x.label), ['Synth pad'])
+})
+
+test('band instruments: a note in the other part takes the family playing at its time', () => {
+  const w = [...run(2, 6, 196, 0, 5), ...run(2, 5, 187, 20, 5)]
+  const v = B.vote(w)
+  assert.equal(B.familyAt(w, v, 2, 3), 6)
+  assert.equal(B.familyAt(w, v, 2, 25), 5)
+  assert.equal(B.familyAt(w, v, 2, 60), -1)
+})

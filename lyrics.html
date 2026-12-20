@@ -1270,6 +1270,9 @@
   ipcRenderer.on('lyrics-other', (event, d) => { sheetBand.setChords('other', d); sheetBand.relayout() })   // engine 0.2.37: flute, horns, strings
   ipcRenderer.on('lyrics-other-lead', (event, d) => { sheetBand.setLead('other', d); sheetBand.relayout() })   // the band's bass lane (engine 0.2.33)
   // lifetime: OK — one listener, added once at load, released with the window
+  // the instruments in each band part (engine 0.2.38): the lanes' names, and the other part split per instrument
+  ipcRenderer.on('lyrics-instruments', (event, d) => { sheetBand.setInstruments(d); sheetBand.relayout() })
+  // lifetime: OK — one listener, added once at load, released with the window
   ipcRenderer.on('lyrics-sheet', (event, st) => {
     sheetBand.setState(st)
     placeBand()
