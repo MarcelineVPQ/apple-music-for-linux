@@ -7,6 +7,12 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.136-dev.1] — The bass lane shows
+
+### Fixed
+- **The bass lane was cut off.** The window the lanes scroll in was only as tall as the three drum lanes, so the bass
+  notes under them were hidden. It now holds all four lanes.
+
 ## [0.15.135-dev.1] — The bass lane
 
 ### Added
