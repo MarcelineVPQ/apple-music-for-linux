@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.117-dev.1",
-  "file": "sonata-0.15.117-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.117-dev.1/sonata-0.15.117-dev.1-x86_64.AppImage",
-  "sha512": "b7b2633a102feb2dd99ccbb4c1b25cf8aab27843d14bcdebd4989c40c5c59ed0d60839a923bff8615df9f0053940a176e513c55d93b082d918d3c4b2d7f10571",
-  "size": 127409407,
-  "date": "2026-12-20T00:30:37Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.117-dev.1",
-  "notes": "### Added\n- **Expressive words show more of what the voice does.** With engine 0.2.26, a word lights with its own look while it's sung: **grit** (rasp, growl, shouting) roughens the letters' edges like worn print; **breathy** singing turns soft, pale and a little out of focus; a **run** of notes on one vowel ripples the letters, one per note; and a **pitch-corrected** vocal flickers with digital static. Each is judged against the song's own singing as it plays, so it works on a first play. Reduced motion keeps the looks still.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.117-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.118-dev.1",
+  "file": "sonata-0.15.118-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.118-dev.1/sonata-0.15.118-dev.1-x86_64.AppImage",
+  "sha512": "9292763d82c7d78c4601c6b4cc844d2f81a9d49a7f315004d6a507706114beb256ba160fccd9239191305dc050d031dcbf64125e88f617df3ab9a4b97ac3616f",
+  "size": 127409408,
+  "date": "2026-12-20T01:17:43Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.118-dev.1",
+  "notes": "### Fixed\n- **A song played straight on from the one before started up to a quarter second off,** then crept back over several seconds. Its start is now known from the first moment (the last song's end), and a settled clock holds still.\n- **Look-ahead songs lit only the first word of each line** (engine 0.2.23 to 0.2.26). Fixed in engine 0.2.27; a new check feeds Sonata words the way the engine sends them.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.118-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
