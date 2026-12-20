@@ -17,6 +17,7 @@
   --s-ghost: rgba(248,142,157,1);
   --s-accent-2-text: rgba(248,142,157,1);
   --s-accent-mix-text: rgba(248,142,157,1);
+  --s-accent-bgv-text: rgba(45,209,250,1);
   --s-accent-field-text: rgba(247,177,188,1);
   --s-soft-field-text: rgba(218,213,215,1);
   --s-notice-soft-text: rgba(224,220,222,1);
@@ -103,6 +104,7 @@
     --s-ghost: rgba(163,39,56,1);
     --s-accent-2-text: rgba(163,39,56,1);
     --s-accent-mix-text: rgba(163,39,56,1);
+    --s-accent-bgv-text: rgba(35,95,112,1);
     --s-accent-field-text: rgba(142,37,52,1);
     --s-soft-field-text: rgba(73,69,71,1);
     --s-notice-soft-text: rgba(69,66,68,1);

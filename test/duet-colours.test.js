@@ -161,3 +161,29 @@ test('the sheet-notes band lights each singer\'s notes in that singer\'s colour,
   assert.match(html, /\.sn-syls \.s\.now \{ color: var\(--sing\); \}/)
   assert.match(read('lyrics-view.js'), /voice: \(i\) => lineVoice\[i\] \|\| ''/)
 })
+
+// backing vocals in their own colour (Marcy 2026-12-19): readable everywhere, apart from the singer's colour
+test('backing vocals: their own colour, 4.5:1 everywhere, apart from the singers for every colour vision', () => {
+  const hex = (h) => { const s = 0.8, l = 0.5, k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l); const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return '#' + [f(0), f(8), f(4)].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('') }
+  const rgb = (c) => c.match(/\d+/g).slice(0, 3).map(Number)
+  // loop: NOT-WORTH — test sweep
+  for (let h = 0; h < 360; h += 15) {
+    for (const dark of [true, false]) {
+      for (const glass of [false, true]) {
+        const one = T.themeTokens({ dark, glass, palette: { accent: hex(h) } })
+        assert.ok(one.contrast.bgvText >= 4.5, 'contrast ' + h)
+        assert.ok(T.cvdDistance(rgb(one.vars['--s-accent-bgv-text']), rgb(one.vars['--s-accent-text'])) >= T.DUET_FLOOR, 'one singer ' + h)
+        // loop: NOT-WORTH — test sweep
+        for (const gap of [60, 120, 180]) {
+          const v = T.themeTokens({ dark, glass, palette: { accent: hex(h), accent2: hex(h + gap) } }).vars
+          const b = rgb(v['--s-accent-bgv-text'])
+          // a duet leaves less room: the backing colour still differs, and its rows stay smaller, italic and marked
+          assert.ok(Math.min(T.cvdDistance(b, rgb(v['--s-accent-text'])), T.cvdDistance(b, rgb(v['--s-accent-2-text']))) >= 8, 'duet ' + h + '+' + gap)
+        }
+      }
+    }
+  }
+  const lyr = fs.readFileSync(path.join(__dirname, '..', 'lyrics.html'), 'utf8')
+  assert.match(lyr, /'--active-bgv': '--s-accent-bgv-text'/)
+  assert.match(lyr, /\.line \.bgv \{ --sing: var\(--active-bgv, var\(--active\)\); \}/)
+})

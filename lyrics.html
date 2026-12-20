@@ -223,6 +223,8 @@
      come (--s-upcoming, 4.5:1). Being sung and sung: the singer's colour, as the main words. The ↳ takes
      the row's quiet colour. */
   .line .bgv { opacity: 1; }
+  /* backing vocals in their own colour (Marcy 2026-12-19; theme.js --s-accent-bgv-text, kept apart from the singers') */
+  .line .bgv { --sing: var(--active-bgv, var(--active)); }
   .line.active > :where(.ly-main) .bgv .w:not(.sung):not(.now), .line.active > .ly-main .bgv::before { color: var(--fg-dim); }
   /* the songwriter credit after the last line (lyrics-view.js writtenBy): quiet, like a booklet's credit */
   /* a song section's label ("Chorus", lyrics-sections.js) above its first line: small, quiet, the soft
@@ -845,7 +847,7 @@
     // the album's accents, as the theme made them readable on this card (never the raw colours):
     // singer 1 (and one-singer songs), singer 2 in a duet, and lines sung together
     const r = document.documentElement.style
-    const keys = { '--active': '--s-accent-text', '--active-2': '--s-accent-2-text', '--active-mix': '--s-accent-mix-text' }
+    const keys = { '--active': '--s-accent-text', '--active-2': '--s-accent-2-text', '--active-mix': '--s-accent-mix-text', '--active-bgv': '--s-accent-bgv-text' }
     // loop: NOT-WORTH — 3 properties per palette change
     for (const k in keys) { if (p && p.accent) r.setProperty(k, 'var(' + keys[k] + ')'); else r.removeProperty(k) }
   })

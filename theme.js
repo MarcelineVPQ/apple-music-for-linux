@@ -219,6 +219,12 @@
     const duet = accent2 ? duetColours(accent, accent2, accentText, fitText, text) : null
     const accent2Text = duet ? duet.a2 : accentText
     const mixText = duet ? duet.mix : accentText
+    // backing vocals (Marcy 2026-12-19: the chorus singers in their own colour): the accent's opposite hue, else the
+    // nearest candidate that clears DUET_MIN from singer 1, singer 2 and the together-blend for every colour vision
+    const [bh, bs, bl] = rgbToHsl(accent[0], accent[1], accent[2])
+    const bgv = nearestApart(hslToRgb((bh + 0.5) % 1, bs, bl), fitText, text, DUET_MIN,
+      (f) => Math.min(cvdDistance(f, accentText), duet ? Math.min(cvdDistance(f, accent2Text), cvdDistance(f, mixText)) : Infinity))
+    const bgvText = bgv.f
     // the accent as words on a field (--s-field's tint over the card: the About hero card's eyebrow): the
     // accent text pushed further toward the text colour until 4.5:1 with the field too (0.15.42: it was
     // 3.84:1 dark / 4.32:1 light with album colour and Glass)
@@ -292,6 +298,7 @@
       '--s-ghost': css(accentText),
       '--s-accent-2-text': css(accent2Text),
       '--s-accent-mix-text': css(mixText),
+      '--s-accent-bgv-text': css(bgvText),
       '--s-accent-field-text': css(accentFieldText),
       '--s-soft-field-text': css(softFieldText),
       '--s-notice-soft-text': css(noticeSoftText),
@@ -344,6 +351,9 @@
         accentText: Math.min(worstContrast(accentText, overLayers()), worstContrast(accentText, matLayers(), matBackdrops)),
         accent2Text: Math.min(worstContrast(accent2Text, overLayers()), worstContrast(accent2Text, matLayers(), matBackdrops)),
         mixText: Math.min(worstContrast(mixText, overLayers()), worstContrast(mixText, matLayers(), matBackdrops)),
+        bgvText: Math.min(worstContrast(bgvText, overLayers()), worstContrast(bgvText, matLayers(), matBackdrops)),
+        // backing vocals' smallest ΔE00 from the singers' colours over every colour vision
+        bgvGap: bgv.d,
         // the duet colours' smallest ΔE00 over normal, protan, deutan and tritan vision (duetColours)
         duetPair: duet ? duet.pair : null,
         duetMix: duet ? duet.mixGap : null,

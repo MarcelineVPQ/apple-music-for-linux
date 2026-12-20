@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.116-dev.1] — Backing vocals in their own colour
+
+### Added
+- **Backing vocals light in their own colour.** The chorus and backing lines under a sung line now take a colour of their own, from the album's colours: readable in every theme and Glass, and kept apart from the singers' colours for every kind of colour vision. They stay smaller, in italics and marked with the arrow, so colour is never the only cue.
+
 ## [0.15.115-dev.1] — Graphics card meter
 
 ### Added
