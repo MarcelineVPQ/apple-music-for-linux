@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.130-dev.1] — A typeface for every genre
+
+### Added
+- **Sonata ships its own typefaces for the genre looks**, each with its full range of weights, so a genre no longer depends on the fonts a PC has: punk in a distressed, gritty face (Rubik Dirt), hip-hop wide and heavy (Archivo), metal tall and condensed (Big Shoulders Display), rock a condensed poster face (Oswald), pop rounded (Nunito), soul an elegant italic serif (Playfair Display), electronic a futuristic face (Orbitron) and folk a warm serif (Fraunces). Listed in About → Credits.
+
 ## [0.15.129-dev.1] — Genres you can see
 
 ### Fixed

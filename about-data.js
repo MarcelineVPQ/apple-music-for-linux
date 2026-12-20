@@ -117,7 +117,8 @@ const CREDITS = [
   ['Art', [
     ['Flying toasters', 'Sonata\'s own 3D model, lit with the "White Home Studio" HDRI from Poly Haven (CC0). A wink to Berkeley Systems\' After Dark.', 'https://polyhaven.com'],
     ['Icons', 'Lucide, ISC.', 'https://lucide.dev'],
-    ['Music signs', 'The clefs, sharps and flats of the sheet notes: outlines from Noto Music by Google, SIL Open Font License 1.1 (licenses/NotoMusic-OFL.txt).', 'https://fonts.google.com/noto/specimen/Noto+Music']
+    ['Music signs', 'The clefs, sharps and flats of the sheet notes: outlines from Noto Music by Google, SIL Open Font License 1.1 (licenses/NotoMusic-OFL.txt).', 'https://fonts.google.com/noto/specimen/Noto+Music'],
+    ['Genre typefaces', 'The lyrics\' faces per genre: Rubik Dirt (punk), Archivo (hip-hop), Big Shoulders Display (metal), Oswald (rock), Nunito (pop), Playfair Display (soul), Orbitron (electronic) and Fraunces (folk), SIL Open Font License 1.1 (licenses/).', 'https://fonts.google.com']
   ]]
 ]
 

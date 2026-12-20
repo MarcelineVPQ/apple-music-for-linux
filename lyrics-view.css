@@ -252,23 +252,39 @@
 /* Genre-influenced text (0.15.128, genre-look.js): the song's genre sets the lyrics' type; the theme and singer
    colours stay (every colour from --sing), and the emotion looks still go on each word. Set once per song on the
    view (a song change lays the lines out anyway); no animation of its own, so no idle cost. */
-.genre-punk .line.line { font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; }
+@font-face { font-family: 'S Punk'; src: url('fonts/genre/RubikDirt.ttf'); font-display: block; }
+@font-face { font-family: 'S Hiphop'; src: url('fonts/genre/Archivo.ttf'); font-weight: 100 900; font-stretch: 62% 125%; font-display: block; }
+@font-face { font-family: 'S Metal'; src: url('fonts/genre/BigShouldersDisplay.ttf'); font-weight: 100 900; font-display: block; }
+@font-face { font-family: 'S Rock'; src: url('fonts/genre/Oswald.ttf'); font-weight: 200 700; font-display: block; }
+@font-face { font-family: 'S Pop'; src: url('fonts/genre/Nunito.ttf'); font-weight: 200 1000; font-display: block; }
+@font-face { font-family: 'S Soul'; src: url('fonts/genre/PlayfairDisplay-Italic.ttf'); font-weight: 400 900; font-style: italic; font-display: block; }
+@font-face { font-family: 'S Electronic'; src: url('fonts/genre/Orbitron.ttf'); font-weight: 400 900; font-display: block; }
+@font-face { font-family: 'S Folk'; src: url('fonts/genre/Fraunces.ttf'); font-weight: 100 900; font-display: block; }
+.genre-punk .line.line { font-family: 'S Punk', sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.01em; }
+.genre-punk .line .w > .b, .genre-punk .line .w::after { font-weight: 400; -webkit-text-stroke-width: 0; }
 .genre-punk .line .w:nth-child(odd) { rotate: -1.5deg; }
 .genre-punk .line .w:nth-child(even) { rotate: 1.5deg; }
 .genre-punk .line.active .w:is(.now, .sung) { text-shadow: 0.07em 0.07em 0 var(--s-shadow); }
-.genre-hiphop .line.line { font-weight: 900; letter-spacing: 0.07em; }
+.genre-hiphop .line.line { font-family: 'S Hiphop', sans-serif; font-weight: 800; font-stretch: 125%; letter-spacing: 0.01em; }
+.genre-hiphop .line .w > .b, .genre-hiphop .line .w::after { font-weight: 900; }
 .genre-hiphop .line.active .w:is(.now, .sung) { text-shadow: 0.06em 0.06em 0 var(--s-shadow), 0.12em 0.12em 0 var(--s-shadow); }
 .genre-hiphop .line.active .w.now { text-shadow: 0.06em 0.06em 0 var(--s-shadow), 0.12em 0.12em 0 var(--s-shadow), 0 0 0.5em var(--sing); }
-.genre-metal .line.line { font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; font-stretch: condensed; }
+.genre-metal .line.line { font-family: 'S Metal', sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+.genre-metal .line .w > .b, .genre-metal .line .w::after { font-weight: 900; }
 .genre-metal .line.active .w:is(.now, .sung) { text-shadow: 0 0.05em 0 var(--s-shadow), 0 -0.03em 0 color-mix(in srgb, var(--sing) 50%, transparent); }
-.genre-rock .line.line { font-weight: 900; font-variant: small-caps; letter-spacing: 0.03em; }
+.genre-rock .line.line { font-family: 'S Rock', sans-serif; font-weight: 600; letter-spacing: 0.01em; }
+.genre-rock .line .w > .b, .genre-rock .line .w::after { font-weight: 700; }
 .genre-rock .line.active .w:is(.now, .sung) { text-shadow: 0.05em 0.08em 0 var(--s-shadow); }
 .genre-rock .line.active .w.now { text-shadow: 0.05em 0.08em 0 var(--s-shadow), 0 0 0.5em var(--sing); }
-.genre-pop .line.line { font-family: Comfortaa, 'Varela Round', 'Nunito', sans-serif; font-weight: 700; letter-spacing: 0.01em; }
+.genre-pop .line.line { font-family: 'S Pop', sans-serif; font-weight: 700; letter-spacing: 0.01em; }
+.genre-pop .line .w > .b, .genre-pop .line .w::after { font-weight: 900; }
 .genre-pop .line.active .w:is(.now, .sung) { text-shadow: 0 0 0.6em color-mix(in srgb, var(--sing) 55%, transparent); }
-.genre-soul .line.line { font-weight: 300; font-style: italic; letter-spacing: 0.06em; }
+.genre-soul .line.line { font-family: 'S Soul', serif; font-weight: 400; font-style: italic; letter-spacing: 0.02em; }
+.genre-soul .line .w > .b, .genre-soul .line .w::after { font-weight: 700; }
 .genre-soul .line.active .w:is(.now, .sung) { text-shadow: 0 0 1em var(--sing); }
-.genre-electronic .line.line { font-family: 'DM Mono', 'IBM Plex Mono', 'DejaVu Sans Mono', monospace; font-weight: 500; letter-spacing: 0.04em; }
+.genre-electronic .line.line { font-family: 'S Electronic', monospace; font-weight: 500; letter-spacing: 0.05em; }
+.genre-electronic .line .w > .b, .genre-electronic .line .w::after { font-weight: 800; }
 .genre-electronic .line.active .w:is(.now, .sung) { text-shadow: 0 0 0.2em var(--sing), 0 0 0.7em var(--sing); }
-.genre-folk .line.line { font-family: Georgia, 'DejaVu Serif', serif; font-weight: 400; }
+.genre-folk .line.line { font-family: 'S Folk', serif; font-weight: 400; }
+.genre-folk .line .w > .b, .genre-folk .line .w::after { font-weight: 700; }
 .genre-folk .line.active .w:is(.now, .sung) { text-shadow: 0 0.06em 0 var(--s-shadow); }
