@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.121-dev.1] — Says why it paused
+
+### Fixed
+- **The rail said "Paused while gaming" when the graphics card was busy with other work.** It now says "Paused: graphics card busy" unless a game is running.
+
 ## [0.15.120-dev.1] — Grit you can see
 
 ### Changed

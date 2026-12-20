@@ -250,3 +250,12 @@ test('the Discord retry words come from main\'s constants (no typed "30 s")', ()
   assert.match(tip(45), /retries every 45 s/)
   assert.doesNotMatch(tip(undefined), /every/)
 })
+
+test('rail: precise timing paused for other graphics card work says so, never gaming', () => {
+  const R = require('../rail-model')
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'rail-model.js'), 'utf8')
+  assert.ok(/'paused-gpu'[\s\S]{0,200}Paused: graphics card busy/.test(src))
+  const main = require('fs').readFileSync(require('path').join(__dirname, '..', 'main.js'), 'utf8')
+  assert.ok(main.includes("reason === 'gpu' ? 'paused-gpu' : 'paused'"))
+  assert.ok(R)
+})

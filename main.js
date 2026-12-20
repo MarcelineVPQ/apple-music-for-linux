@@ -4353,7 +4353,7 @@ function railPrecise() {
   if (helperInstaller && helperInstaller.busy) return 'installing'
   if (!settings.lyricsPreciseTiming) return 'off'
   if (!alignInstalled()) return alignHealth && alignHealth.state === 'update' ? 'update' : alignHealth && alignHealth.state !== 'missing' ? 'repair' : 'missing'
-  if (alignPaused()) return 'paused'
+  if (alignPaused()) return gameGuard.state && gameGuard.state.reason === 'gpu' ? 'paused-gpu' : 'paused'
   if (alignHealth && alignHealth.state === 'sandboxed') return 'repair'
   if (engineOffer.state === 'available' && alignHealth && alignHealth.state === 'ok') return 'available'
   return alignHelper && alignHelper.running ? 'busy' : 'ready'

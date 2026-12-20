@@ -192,7 +192,10 @@
       : st.precise === 'busy'
         ? line('precise', 'Precise word timing', 'ok', 'Helper working', 'precise word timing on, the helper is running')
         : st.precise === 'paused'
-          ? line('precise', 'Precise word timing', 'wait', 'Paused while gaming', 'precise word timing paused while a game runs or the graphics card is busy; it goes on afterwards')
+          ? line('precise', 'Precise word timing', 'wait', 'Paused while gaming', 'precise word timing paused while a game runs; it goes on afterwards')
+        : st.precise === 'paused-gpu'
+          // other work on the card, not a game (Marcy 2026-12-19: the rail said gaming while a test ran)
+          ? line('precise', 'Precise word timing', 'wait', 'Paused: graphics card busy', 'precise word timing paused while other work uses the graphics card; it goes on afterwards')
         : st.precise === 'installing'
           ? line('precise', 'Precise word timing', 'wait', 'Installing the helper…', 'Settings → Precise timing is installing, updating or removing its helper; the progress is there')
         : st.precise === 'available'
