@@ -1013,6 +1013,7 @@ function createAlignSession(deps) {
     // error: LOGGED-OK — one log line; the song plays on (delayed) with section timing
     job.done.then((result) => {
       const st = (result && result.stats) || {}
+      if (deps.drumsFull) deps.drumsFull(s.key)   // heard to its end: the song's drum line is complete (drum-store isFull)
       log('stream of "' + s.title + '" ended: ' + (st.words != null ? st.words : s.stream ? s.stream.words : 0) + ' words' + (st.late_words != null ? ', ' + st.late_words + ' late' : '') + (st.hop_ms_p95 != null ? ', hop p95 ' + st.hop_ms_p95 + ' ms' : '') + stageText(st.stages))
     }, (e) => {
       if (e && e.code === 'cancelled') return
@@ -1366,6 +1367,7 @@ function createAlignSession(deps) {
   function due(s, time, final) {
     let job = null
     // given times, left before the end (a skip, the view closed): no notes this time; jobs still queued are skipped
+    if (s.drumsOnly && s.lookahead) { if (final) wrapUp(s); return null }   // the stream brings the drums: no section jobs
     if (s.drumsOnly && final) { log('drum line of "' + s.title + '": every heard section sent'); wrapUp(s); return null }
     if (s.given && final && !heardWhole(s)) {
       s.cancelled = true
@@ -1467,9 +1469,11 @@ function createAlignSession(deps) {
       if (!enabled || song || !deps.drumsMissing || !deps.helper.separate || !deps.drumsMissing(key)) return
       const secs = fitToSong(lyricSpan(raw), sections(raw), info && info.duration).secs
       if (!secs.length) return
-      log('recording "' + title + '" for its drum line')
+      const ahead = info && info.lookahead > 0 ? info.lookahead : 0
+      log((ahead ? 'streaming "' : 'recording "') + title + '" for its drum line')
       song = { id: 's' + (++songs), key, title, artist, raw, hash: lyricsHash(raw), span: lyricSpan(raw), secs, secCount: secs.length, skip: new Set(), next: 0, buf: createSongBuffer({ rate }), sent: false, failed: false, entry: null, kept: new Set(), finalQueued: false, fills: 0, wholeDone: true, need: null, notesQueued: false, info: info || {}, given: true, drumsOnly: true, cancelled: false,
-        lookahead: 0, stream: null, streamFailed: '', wordsKnown: true }
+        // with look-ahead (0.15.138): the stream brings the whole song's drums and bass ahead of the hit line; no sections
+        lookahead: ahead, stream: null, streamFailed: '', wordsKnown: true }
     },
     /** What setLyrics measures for the song (word timing, notes, look-ahead); the drum line comes after it. */
     timeSong(key, title, artist, raw, enabled, info) {

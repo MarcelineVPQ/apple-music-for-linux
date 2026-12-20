@@ -85,7 +85,20 @@ function createDrumStore(dir, opts = {}) {
     for (const f of byAge.slice(0, names.length - MAX_SONGS)) { try { fs.unlinkSync(f.p) } catch (e) { /* error: NOT-WORTH — gone already */ } }
   }
 
-  return { get, add }
+  // 0.15.138 (Marcy 2026-12-19: every song, every play, the whole band): a song whose look-ahead stream ran to its end
+  // has its whole drum line; until then it plays with look-ahead (lookahead.js learnState 'band'). A marker file beside
+  // its hits (<hash>.full), so a song with no drums at all (a cappella) is complete with no hits
+  const marker = (key) => file(key).replace(/\.json$/, '.full')
+  function isFull(key) {
+    if (!key) return false
+    try { return fs.existsSync(marker(key)) } catch (e) { return false }   // error: NOT-WORTH — unreadable: not complete (heard again)
+  }
+  function markFull(key) {
+    if (!key) return
+    try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(marker(key), '') } catch (e) { console.error('drum hits: complete mark not saved:', e.message) }   // error: LOGGED-OK — the song is heard again next play
+  }
+
+  return { get, add, isFull, markFull }
 }
 
 module.exports = { createDrumStore, MAX_SONGS }

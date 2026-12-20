@@ -7,6 +7,15 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.138-dev.1] — The whole band on every song
+
+### Changed
+- **Every song gets its whole drum and bass line, not just first plays.** A song Sonata had already learned only
+  picked up drums in the few stretches it was still refining, so most songs showed no lanes or only patches. Now any
+  song without its complete drum line (learned, Apple word-timed, instrumental) plays with the look-ahead until it
+  has one: the drums and bass stream in ahead of the hit line from the first second, and once a play reaches the end
+  the line is saved complete and later plays start with no delay. The status line says "learning its drums and bass".
+
 ## [0.15.137-dev.1] — One hit line for the whole band
 
 ### Fixed

@@ -108,7 +108,7 @@ test('learnState + decide (0.15.70): a song is learned only with its notes and e
 
 test('main (0.15.70): look-ahead asks whether the song still needs notes, logs the delay, and starts after a helper update', () => {
   const main = require('fs').readFileSync(require('path').join(__dirname, '..', 'main.js'), 'utf8')
-  assert.match(main, /lookaheadLib\.learnState\(lyr, aligned, alignSessionLib\.canAlign, lyricsTiming\.hasWordTiming, needsNotes && streamsNotes\)/)
+  assert.match(main, /lookaheadLib\.learnState\(lyr, aligned, alignSessionLib\.canAlign, lyricsTiming\.hasWordTiming, needsNotes && streamsNotes, bandMissing\)/)
   assert.match(main, /'first play delayed ' \+ d\.ms \/ 1000 \+ ' s \(needs notes\/expression\)'/)
   // the align session and look-ahead share one "still needs its notes" rule
   assert.match(main, /missing: notesMissing\n/)
@@ -834,4 +834,14 @@ test('look-ahead words sent one at a time (engine 0.2.23+) keep their place in t
   // the engine's words message as it is sent (stream.py words_message): one word, with its index
   const got = [1, 2, 3].map((k) => AS.streamedMessage(raw, [{ line: 0, words: [{ t: 10 + k, end: 10.2 + k, text: ['We', 'bide', 'our', 'time,'][k], conf: 0.9, index: k }] }]))
   assert.deepEqual(got.map((m) => m && m.lines[0].words[0].text), ['bide', 'our', 'time,'])
+})
+
+test('a song without its whole drum line plays with look-ahead for it (0.15.138: every song, every play)', () => {
+  const AS = require('../align-session'), T = require('../lyrics-timing')
+  const timed = { lines: [{ t: 1, text: 'a b' }, { t: 3, text: 'c d' }] }
+  const done = { lines: timed.lines, partial: false }
+  assert.equal(LA.learnState(timed, done, AS.canAlign, T.hasWordTiming, false, true), 'band')
+  assert.equal(LA.learnState(timed, done, AS.canAlign, T.hasWordTiming, false, false), 'learned')
+  assert.equal(LA.learnState({ instrumental: true, lines: [] }, null, AS.canAlign, T.hasWordTiming, false, true), 'band')
+  assert.equal(LA.decide({ on: true, ok: true, learn: 'band', engine: 'ready', ms: 3000 }).ms, 3000)
 })

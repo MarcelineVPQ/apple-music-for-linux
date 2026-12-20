@@ -71,13 +71,17 @@ function wanted(settings, avail, preciseOn) {
  * align-session.js canAlign and lyrics-timing.js hasWordTiming; notesMissing: the song still needs its
  * notes or expression measured this play (main: the align session's notes.missing, with the switches on).
  */
-function learnState(lyrics, aligned, canAlign, hasWords, notesMissing) {
+// bandMissing (0.15.138): the song has no complete drum line yet (drum-store isFull): every song gets its whole band, so
+// a song with nothing else to learn (learned, own word timing, an instrumental, no lyrics) plays with look-ahead once
+// more for it ('band')
+function learnState(lyrics, aligned, canAlign, hasWords, notesMissing, bandMissing) {
+  const band = bandMissing ? 'band' : 'nothing'
   if (!lyrics) return 'unknown'
   const lines = lyrics.lines || []
-  if (lyrics.instrumental || !lines.length || lines[0].t == null) return 'nothing'
-  if (hasWords(lines)) return notesMissing ? 'notes' : 'nothing'
-  if (!canAlign(lines)) return 'nothing'
-  if (aligned && aligned.lines && !aligned.partial) return notesMissing ? 'notes' : 'learned'
+  if (lyrics.instrumental || !lines.length || lines[0].t == null) return band
+  if (hasWords(lines)) return notesMissing ? 'notes' : band
+  if (!canAlign(lines)) return band
+  if (aligned && aligned.lines && !aligned.partial) return notesMissing ? 'notes' : bandMissing ? 'band' : 'learned'
   return 'first'
 }
 
@@ -115,6 +119,7 @@ function engineState(pong, preciseOn) {
 const WHY_TEXT = {
   first: 'This song plays {d} s behind: its first play',
   notes: 'This song plays {d} s behind: learning its notes',
+  band: 'This song plays {d} s behind: learning its drums and bass',
   learned: 'No delay: this song is learned',
   nothing: 'No delay: nothing to learn in this song',
   video: 'No delay: music videos are never delayed',

@@ -826,7 +826,8 @@ function getAlignSession() {
       // a plain song placed from the audio while on screen: the next tick sends its lyrics again
       resend: (key) => { if (lyricsKey === key) lyricsKey = null },
       singerNames: (artist) => getSingerNames().known(artist),
-      drumsMissing: (key) => !getDrumStore().get(key).length,   // every song gets its drum line (align-session drumsOnly)   // the artist's singer already looked up (voice prints)
+      drumsMissing: (key) => !getDrumStore().isFull(key),
+      drumsFull: (key) => getDrumStore().markFull(key),   // every song gets its drum line (align-session drumsOnly)   // the artist's singer already looked up (voice prints)
       paused: () => alignPaused(),
       slow: alignSlow,
       // 0.15.102: singer recognition research (Marcy 2026-12-18: who sings each line, by ear): Development builds keep the
@@ -1587,7 +1588,10 @@ function lookaheadDecide(item) {
   const needsNotes = !!(lyr && Array.isArray(lyr.lines) && lyr.lines.length && notesActive() && sectionNotesWanted() &&
     notesNeverMeasured(item.title, item.artist, alignSessionLib.lyricsHash(lyr.lines)))
   const streamsNotes = !!(lookaheadPong && Array.isArray(lookaheadPong.features) && lookaheadPong.features.includes('stream-notes'))
-  const learn = lookaheadLib.learnState(lyr, aligned, alignSessionLib.canAlign, lyricsTiming.hasWordTiming, needsNotes && streamsNotes)
+  // every song gets its whole band (0.15.138): a song without its complete drum line plays with look-ahead for it
+  const bandKey = item.title ? recordingId.trackKey(song) : ''
+  const bandMissing = !!(bandKey && settings.sheetNotes && streamsNotes && !getDrumStore().isFull(bandKey))
+  const learn = lookaheadLib.learnState(lyr, aligned, alignSessionLib.canAlign, lyricsTiming.hasWordTiming, needsNotes && streamsNotes, bandMissing)
   const d = lookaheadLib.decide({
     on: true, ok: true, video: !!item.video, learn,
     engine: lookaheadLib.engineState(lookaheadPong, preciseTimingOn()), gpuBusy: alignPaused() ? (gameGuard.state && gameGuard.state.reason === 'gpu' ? 'gpu' : 'game') : false,
