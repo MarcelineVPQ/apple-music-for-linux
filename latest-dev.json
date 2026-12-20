@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.127-dev.1",
-  "file": "sonata-0.15.127-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.127-dev.1/sonata-0.15.127-dev.1-x86_64.AppImage",
-  "sha512": "3aa94fe5687fc2f27faa4aa4305653c70879a4417fa2bf3c9af3b2945a41287de149d6eb3f74865720f080ff6fc8c0096097f32bc1098fe01a84dde9d9d4e27d",
-  "size": 127409274,
-  "date": "2026-12-20T03:30:40Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.127-dev.1",
-  "notes": "### Changed\n- **Every song change and look-ahead's hold at it are logged**: how the song ended, the delay before and after, each hold step (resumed at once, drained, or timed out), and after a restart from 0:00 which song the player names beside the song its queue is on, flagged when they differ. After \"ACES\" into \"Silencio\" the player kept naming \"Silencio\" while playing \"Make It Easy\"; the next time, the log names the step.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.127-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.128-dev.1",
+  "file": "sonata-0.15.128-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.128-dev.1/sonata-0.15.128-dev.1-x86_64.AppImage",
+  "sha512": "8d08821bfe0f5f70ed93cd44c92006e7f06b81da9ee5e32abfc331f0333488484380d594e897a0501785f7677f9549e0968a1d6302b488b9e47deaa1f1b34408",
+  "size": 127413600,
+  "date": "2026-12-20T03:40:32Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.128-dev.1",
+  "notes": "### Added\n- **The lyrics take on the song's genre.** Punk is heavy, uppercase and crooked; hip-hop bold and punchy; metal tall, condensed and uppercase; rock bold with a solid kick; pop clean and bright; R&B, soul and ballads light, wide and slanted; electronic mono and neon; country and folk a warm serif. The genre comes from the player (Apple Music's genres now), mapped by any player's genre names. Theme and singer colours stay, and the emotion looks still go on each word.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.128-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
