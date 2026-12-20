@@ -35,3 +35,13 @@ test('bass: four strings, its notes and nothing out of reach', () => {
   const r = T.assign([[0, 1, 28], [1, 2, 33], [2, 3, 31], [3, 4, 20], [4, 5, 70]], T.BASS)
   assert.deepEqual(r.map((x) => [x.s, x.f]), [[0, 0], [1, 0], [0, 3]])
 })
+
+// 0.15.156: a heard chord as its usual guitar shape
+test('chordShape: E major open, F barre, A minor on the A shape; on the guitar as the frets players use', () => {
+  assert.deepEqual(T.chordShape(4, 0), [40, 47, 52, 56, 59, 64])
+  const frets = (notes) => T.assign(notes.map((m) => [0, 1, m]), T.GUITAR).map((n) => n.f)
+  assert.deepEqual(frets(T.chordShape(4, 0)), [0, 2, 2, 1, 0, 0])
+  assert.deepEqual(frets(T.chordShape(5, 0)), [1, 3, 3, 2, 1, 1])
+  assert.deepEqual(frets(T.chordShape(9, 1)), [0, 2, 2, 1, 0])
+  assert.deepEqual(T.chordShape(7, 2), [43, 50, 55])
+})

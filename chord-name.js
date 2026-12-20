@@ -87,4 +87,4 @@ function spell(rs) {
   return rs.map((r) => { const i = root(r[2]); return [r[0], r[1], SHARP[i] + r[2].slice(NAMES[i].length)] })
 }
 
-module.exports = { nameOf, playsChords, runs, NAMES }
+module.exports = { nameOf, playsChords, runs, spell, NAMES }

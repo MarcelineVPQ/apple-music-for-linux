@@ -32,9 +32,6 @@ const LANE_NAMES = ['kick', 'snare', 'cymbals']
 // the lanes scroll faster than the staff, like a rhythm game: a 16th note at 140 bpm still has ~17 px between gems
 const LANE_PPS = 160
 // a lane's row from the top: cymbals, snare, kick (drum notation and rhythm games put the kick at the bottom)
-// 0.15.135, the band's second player: the bass lane under the kick, BASS_H px; each note a bar as long as it rings,
-// its height in the lane its pitch (the song's lowest bass note at the bottom, its highest at the top)
-const BASS_H = 26
 // 0.15.139: the guitar and keys lanes under the bass, CHORD_H px each: each chord a block as long as it is played, its
 // name on it (G, Em, F#m)
 const CHORD_H = 22
@@ -46,10 +43,8 @@ const TAB_HOLD_S = 0.4         // s: a tab note held longer draws how long it ri
 // 0.15.140: the lanes are the song's own band (Marcy 2026-12-20): only the rows a song uses are drawn, top to bottom in
 // this order, and the band's height follows them. 'other' = what is neither vocals, drums, bass, guitar nor piano
 // (flute, horns, strings, sax), its chords and its lines in one row
-const ROWS = [['cymbals', 'Cymbals', LANE_H], ['snare', 'Snare', LANE_H], ['kick', 'Kick', LANE_H], ['bass', 'Bass', 26],
-  ['guitar', 'Rhythm', CHORD_H], ['guitarL', 'Lead', CHORD_H], ['keys', 'Keys', CHORD_H], ['other', 'Other', CHORD_H]]
+const ROWS = [['cymbals', 'Cymbals', LANE_H], ['snare', 'Snare', LANE_H], ['kick', 'Kick', LANE_H]]   // then the band's instruments (0.15.156)
 const PARTS = ['guitar', 'keys', 'other']
-const PITCH = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
 const STAFF_H = 132            // the staff box's height (the 18 px label row is above it; the band is 150 px)
 // px per second: the staff; the first play's wider view of what was heard (its pitch line); the first play's notes
 // (0.15.70: at the staff's 110 px/s with the playhead at 30 % a part that arrived after it was sung was already
@@ -216,15 +211,14 @@ function createSheetBand(opts) {
   let instrKey = ''
   // the parts' chords and notes moved to the row of the instrument playing them (layoutRows; a row id 'fam:<family>')
   // cache: OK — key=a chord or note array of this song; invalidated=each layoutRows; bound=the song's part items
-  let rowOf = new Map()
   // 0.15.145: the song's whole band by instrument (main's 'lyrics-band', the band pass) and its rows (one per instrument)
   let bandOf = []
   let bandKey = ''
   let bandRowsNow = []
   // cache: OK — key=bandOf (the song's band notes, replaced whole by setBand); invalidated=a new bandOf; bound=one song's rows
   let bandRowsOf = null, bandRowsAll = []
-  // cache: OK — key=the live bass / lead list (replaced whole on each hop's notes); invalidated=a new list; bound=two rows
-  const liveTabOf = { bass: null, guitarL: null }, liveTabAll = { bass: [], guitarL: [] }, liveTab = { bass: null, guitarL: null }
+  // cache: OK — key=the live lists by identity (each replaced whole on new notes); invalidated=any of them new; bound=one song's rows
+  let liveRowsOf = null, liveRowsAll = []
   let drumWake = 0          // the timeout to the next hit
   let drumAt = -1           // the last hit that burst
   let lanim = null          // the lanes strip's Web Animation
@@ -390,64 +384,30 @@ function createSheetBand(opts) {
     // cache: OK — key=row id; invalidated=each layoutRows (a local); bound=the song's rows
     const used = new Set()
     if (drumsKey === st.key) for (const h of drums) used.add(LANE_NAMES[h[1]])   // loop: NOT-WORTH — once per strip build
-    if (bassKey === st.key && bass.length) used.add('bass')
-    // 0.15.142: the instruments the song's parts hold (engine 0.2.38, voted per song: band-instruments.js). 0.15.144: every
-    // part's chords and notes go to the row of the instrument playing at their time, when that instrument is not the
-    // part's own kind (an orchestra's cellos land in the separator's guitar part, a horn in its piano part): one row per
-    // such instrument, shared by the parts. A part's own kind (guitar; piano, organ, synth pad) stays in its row; what no
-    // instrument was heard over stays where it is ('Other' for the other part)
-    // 0.15.145: the song written out by instrument (the band pass): one row per instrument it plays, named, in place of
-    // the parts' estimated rows and the bass row; the drum lanes stay
-    // the rows (with their tab and chords) worked out once per song's notes, not on every redraw (a stream redraws each hop)
-    if (bandRowsOf !== bandOf) { bandRowsOf = bandOf; bandRowsAll = bandOf.length ? BI.bandRows(bandOf) : [] }
-    bandRowsNow = bandKey === st.key ? bandRowsAll : []
+    // 0.15.145: the song written out by instrument (the band pass): one row per instrument it plays, named. 0.15.156
+    // (Marcy 2026-12-20: one band, drawn one way): before that, on a first play, the same rows from what the look-ahead
+    // hears (band-instruments.js liveRows): a guitar and the bass as tab, keys and others as named chords and lines.
+    // The drum lanes stay. The rows are worked out once per new notes, not on every redraw (a stream redraws each hop)
+    if (bandKey === st.key && bandOf.length) {
+      if (bandRowsOf !== bandOf) { bandRowsOf = bandOf; bandRowsAll = BI.bandRows(bandOf) }
+      bandRowsNow = bandRowsAll
+    } else {
+      const live = { bass: bassKey === st.key ? bass : [], chords: {}, lead: {}, instr: instrKey === st.key ? instrOf : [] }
+      // loop: NOT-WORTH — three parts
+      for (const p of PARTS) { live.chords[p] = chordsKey[p] === st.key ? chordsOf[p] : []; live.lead[p] = leadKey[p] === st.key ? leadOf[p] : [] }
+      // loop: NOT-WORTH — the seven lists compared by identity (each replaced whole when its notes change)
+      const ins = [live.bass, live.instr, ...PARTS.map((p) => live.chords[p]), ...PARTS.map((p) => live.lead[p])]
+      if (!liveRowsOf || ins.some((x, i) => x !== liveRowsOf[i])) { liveRowsOf = ins; liveRowsAll = BI.liveRows(live) }
+      bandRowsNow = liveRowsAll
+    }
     // loop: NOT-WORTH — the song's instruments (a handful), once per strip build
     for (const r of bandRowsNow) used.add('band:' + r.label)
-    const voted = !bandRowsNow.length && instrKey === st.key && instrOf.length ? BI.vote(instrOf) : [[], [], []]
-    rowOf = new Map()
-    // cache: OK — key=family; invalidated=each layoutRows (a local); bound=eight families
-    const famSecs = new Map(), famLabel = new Map()
-    // loop: NOT-WORTH — three parts' few voted instruments, once per strip build
-    voted.forEach((vs) => vs.forEach((v) => { if ((famSecs.get(v.family) || 0) < v.seconds) { famSecs.set(v.family, v.seconds); famLabel.set(v.family, v.label) } }))
-    const OWN = [[0], [1, 2, 3], []]
-    // loop: NOT-WORTH — the three parts' chords and notes, once per strip build
-    if (bandRowsNow.length) used.delete('bass')
-    if (!bandRowsNow.length) PARTS.forEach((p, k) => {
-      const ch = chordsKey[p] === st.key ? chordsOf[p] : [], ld = leadKey[p] === st.key ? leadOf[p] : []
-      for (const [items, home] of [[ch, p], [ld, p === 'guitar' ? 'guitarL' : p]]) {
-        for (const c of items) {
-          const f = voted[k].length ? BI.familyAt(instrOf, voted, k, (c[0] + c[1]) / 2) : -1
-          const id = f >= 0 && !OWN[k].includes(f) ? 'fam:' + f : home
-          if (id !== home) rowOf.set(c, id)
-          used.add(id)
-        }
-      }
-    })
-    // a part's name only from the families that part can hold (a chorused guitar can read as bells: the guitar rows
-    // take guitar names only; the keys row piano, organ or synth pad)
-    // loop: NOT-WORTH — a part's few voted instruments, twice per strip build
-    const nameOf = (part) => { const v = voted[part].find((x) => OWN[part].includes(x.family)); return v ? v.label : '' }
-    // 0.15.155 (Marcy 2026-12-20: tab on the first play too): the live bass and the guitar's lead lines (heard ahead by the
-    // look-ahead) drawn as tab as they come in, before the song's whole band is written out; worked out once per new list
-    liveTab.bass = null; liveTab.guitarL = null
-    if (!bandRowsNow.length && bassKey === st.key && bass.length) {
-      if (liveTabOf.bass !== bass) { liveTabOf.bass = bass; liveTabAll.bass = TAB.assign(bass, TAB.BASS) }
-      liveTab.bass = liveTabAll.bass
-    }
-    const lg = !bandRowsNow.length && leadKey.guitar === st.key ? leadOf.guitar : []
-    if (lg.length) {
-      // loop: NOT-WORTH — the guitar's lead notes, once per new list (cached below)
-      if (liveTabOf.guitarL !== lg) { liveTabOf.guitarL = lg; liveTabAll.guitarL = TAB.assign(lg.filter((n) => !rowOf.get(n)), TAB.GUITAR) }
-      liveTab.guitarL = liveTabAll.guitarL.length ? liveTabAll.guitarL : null
-    }
     const rows = []
-    // loop: NOT-WORTH — eight rows (and the song's few instruments), once per strip build
-    for (const r0 of ROWS) {
-      const r = liveTab[r0[0]] ? [r0[0], r0[1], (r0[0] === 'bass' ? 4 : 6) * TAB_GAP + 6, r0[0] + ' tab'] : r0
-      // loop: NOT-WORTH — the song's instruments (a handful), once per strip build
-      if (r[0] === 'bass') for (const b of bandRowsNow) rows.push(['band:' + b.label, b.name, b.tab ? b.strings * TAB_GAP + 6 : CHORD_H, 'band' + (b.tab ? ' tab' : ''), b.full])
-      if (r[0] === 'other') for (const f of [...famSecs.keys()].sort((a, b) => famSecs.get(b) - famSecs.get(a))) rows.push(['fam:' + f, famLabel.get(f), CHORD_H, 'other'])
+    // loop: NOT-WORTH — the three drum lanes and the song's instruments, once per strip build
+    for (const r of ROWS) {
       rows.push(r)
+      // loop: NOT-WORTH — the song's instruments (a handful), once per strip build
+      if (r[0] === 'kick') for (const b of bandRowsNow) rows.push(['band:' + b.label, b.name, b.tab ? b.strings * TAB_GAP + 6 : CHORD_H, 'band' + (b.tab ? ' tab' : ''), b.full])
     }
     rowY = {}
     labels.textContent = ''
@@ -457,9 +417,7 @@ function createSheetBand(opts) {
       if (!used.has(id)) continue
       rowY[id] = y
       const d = el(doc, 'div', 'sn-lane ' + (cls || id) + (h === CHORD_H ? ' chords' : ''), labels)
-      const named = id === 'keys' ? nameOf(1) : (id === 'guitar' || id === 'guitarL') ? nameOf(0) : ''
-      d.textContent = id === 'keys' && named ? named : label
-      if (named) d.title = named
+      d.textContent = label
       if (full) d.title = full
       d.style.height = d.style.lineHeight = h + 'px'
       y += h
@@ -469,16 +427,6 @@ function createSheetBand(opts) {
     lanesBg.style.height = y + 'px'
     box.style.height = y ? (LANES_Y + y + 4) + 'px' : ''
     return y
-  }
-  // the bass notes' pitch range on this song (its lowest at the lane's bottom)
-  let bassLo = 28, bassHi = 52
-  function bassBar(n) {
-    const y = rowY.bass + 3 + (1 - (n[2] - bassLo) / Math.max(1, bassHi - bassLo)) * (BASS_H - 10)
-    return sv(doc, 'rect', { x: r1(n[0] * LANE_PPS), y: r1(y), width: r1(Math.max(4, (n[1] - n[0]) * LANE_PPS - 2)), height: 4, rx: 2, class: 'gem bass' }, gems)
-  }
-  function leadBar(part, n, lo, hi) {
-    const y = rowY[rowOf.get(n) || (part === 'guitar' ? 'guitarL' : part)] + 2 + (1 - (n[2] - lo) / Math.max(1, hi - lo)) * (CHORD_H - 8)
-    return sv(doc, 'rect', { x: r1(n[0] * LANE_PPS), y: r1(y), width: r1(Math.max(4, (n[1] - n[0]) * LANE_PPS - 2)), height: 3, rx: 1.5, class: 'gem lead ' + part }, gems)
   }
   // a band-pass note in its instrument's row, high notes higher (the row spans the instrument's range on this song)
   function bandBar(b, n) {
@@ -510,11 +458,6 @@ function createSheetBand(opts) {
     // loop: NOT-WORTH — a chord's few repeats (≤ its length / 1.5 s), once per strip build
     for (let dx = 5; dx + 12 < w; dx += CHORD_NAME_EVERY) sv(doc, 'text', { x: r1(x + dx), y: y + CHORD_H - 9, class: 'chord-name' + (dx > 5 ? ' again' : '') }, gems).textContent = c[2]
   }
-  function chordBlock(part, c) {
-    const x = r1(c[0] * LANE_PPS), w = r1(Math.max(6, (c[1] - c[0]) * LANE_PPS - 2)), y = rowY[rowOf.get(c) || part] + 2
-    sv(doc, 'rect', { x, y, width: w, height: CHORD_H - 4, rx: 3, class: 'gem chord ' + part }, gems)
-    if (w >= 16) sv(doc, 'text', { x: r1(x + 4), y: y + CHORD_H - 9, class: 'chord-name' }, gems).textContent = PITCH[c[2]] + ['', 'm', '5'][c[3]]
-  }
   function gem(h) {
     const x = r1(h[0] * LANE_PPS)
     return sv(doc, 'rect', { x: r1(x - 5), y: rowY[LANE_NAMES[h[1]]] + 2, width: 10, height: LANE_H - 4, rx: 3, class: 'gem ' + LANE_NAMES[h[1]] }, gems)
@@ -535,30 +478,13 @@ function createSheetBand(opts) {
     gems = sv(doc, 'svg', { class: 'sn-gems', width: W, height: rowsH }, lstrip)
     // loop: NOT-WORTH — the song's instruments and their notes (≤ a few thousand), once per strip build
     // loop: NOT-WORTH — the song's instruments (a handful) and their chords or notes, once per strip build
-    for (const b of bandRowsNow) { if (b.tab) tabRow(b, W); else if (b.chords) for (const c of b.chords) bandChord(b, c); else for (const n of b.notes) bandBar(b, n) }
-    // loop: NOT-WORTH — the song's chords per part (≤ a few hundred), once per strip build
-    if (!bandRowsNow.length) for (const part of PARTS) {
-      if (chordsKey[part] === st.key) for (const c of chordsOf[part]) chordBlock(part, c)
-      if (leadKey[part] === st.key && leadOf[part].length) {
-        // loop: NOT-WORTH — the part's lead notes, once per strip build
-        const ms = leadOf[part].map((n) => n[2]).sort((a, b) => a - b)
-        const lo = ms[Math.floor(ms.length * 0.02)], hi = Math.max(lo + 5, ms[Math.ceil(ms.length * 0.98) - 1])
-        // (the guitar's own lead lines as tab, 0.15.155; a line moved to another instrument's row stays a bar)
-        for (const n of leadOf[part]) if (!(part === 'guitar' && liveTab.guitarL && !rowOf.get(n))) leadBar(part, n, lo, hi)
-        if (part === 'guitar' && liveTab.guitarL) tabAt(rowY.guitarL, 6, liveTab.guitarL, W)
-      }
+    for (const b of bandRowsNow) {
+      if (b.tab) { tabRow(b, W); continue }
+      if (b.chords) for (const c of b.chords) bandChord(b, c)   // loop: NOT-WORTH — the row's chords, once per strip build
+      for (const n of b.bars) bandBar(b, n)                    // loop: NOT-WORTH — the row's single-note lines, once per strip build
     }
     // loop: NOT-WORTH — the song's hits (≤ a few thousand), once per strip build
     gemEls = dr.map(gem)
-    if (liveTab.bass) tabAt(rowY.bass, 4, liveTab.bass, W)
-    else if (bs.length && !bandRowsNow.length) {
-      // loop: NOT-WORTH — the song's bass notes (≤ a few thousand), once per strip build
-      const ms = bs.map((n) => n[2]).sort((a, b) => a - b)
-      bassLo = ms[Math.floor(ms.length * 0.02)]
-      bassHi = Math.max(bassLo + 5, ms[Math.ceil(ms.length * 0.98) - 1])
-      // loop: NOT-WORTH — the song's bass notes, once per strip build
-      bs.forEach(bassBar)
-    }
   }
   // a hop's new hits on a first play: into the sorted list, their gems added (a rebuild only when one lands before the last)
   function addDrums(fresh) {

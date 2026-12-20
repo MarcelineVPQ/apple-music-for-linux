@@ -102,11 +102,60 @@ function bandRows(notes) {
     const ms = ns.map((n) => n[2]).sort((a, b) => a - b)
     const lo = ms[Math.floor(ms.length * 0.02)], hi = Math.max(lo + 5, ms[Math.ceil(ms.length * 0.98) - 1])
     // a guitar or the bass: its notes as tab (tab.js), on the strings and frets a player would use
-    out.push({ label, name: nice(label), full: String(label).replace(/_/g, ' '), notes: ns, lo, hi, mid: ms[ms.length >> 1], tab: tuning ? TAB.assign(ns, tuning) : null, strings: tuning ? tuning.length : 0, chords: !tuning && CHORDS.playsChords(ns) ? CHORDS.runs(ns) : null })
+    out.push({ label, name: nice(label), full: String(label).replace(/_/g, ' '), notes: ns, lo, hi, mid: ms[ms.length >> 1], tab: tuning ? TAB.assign(ns, tuning) : null, strings: tuning ? tuning.length : 0, ...((c) => ({ chords: c, bars: tuning || c ? [] : ns }))(!tuning && CHORDS.playsChords(ns) ? CHORDS.runs(ns) : null) })
   }
   // loop: NOT-WORTH — the song's instruments (a handful), once per strip build
   return out.sort((a, b) => b.mid - a.mid)
 }
 
 
-module.exports = { vote, familyAt, FAMILY, NAME, bandRows, nice, BAND_SKIP, BAND_MIN_NOTES }
+// 0.15.156 (Marcy 2026-12-20: one band, drawn one way): a first play's band, from what the look-ahead hears (the
+// separator's parts: their chords and lines, the bass, the instruments voted over them), as the same rows bandRows gives
+// for the written-out band: a guitar and the bass as tab (a heard chord as its usual shape), keys and other instruments
+// as named chords and their lines; a part's chords and lines go to the row of the instrument heard playing them.
+// live: { bass: [[t, end, midi]], chords: { guitar, keys, other: [[t, end, root, quality]] }, lead: { …: [[t, end, midi]] },
+// instr: the instrument windows (vote) }
+const PARTS = ['guitar', 'keys', 'other']
+const OWN = [[0], [1, 2, 3], []]          // the families a part's own row holds (guitar; piano, organ, synth pad)
+const SUFFIX = ['', 'm', '5']
+function liveRows(live) {
+  const voted = live.instr && live.instr.length ? vote(live.instr) : [[], [], []]
+  // cache: OK — key=row id; invalidated=each call (a local); bound=the song's few instruments
+  const rows = new Map()
+  const row = (id, name) => { if (!rows.has(id)) rows.set(id, { label: 'live-' + id, name, full: '', notes: [], chordsIn: [], kind: id }); return rows.get(id) }
+  // loop: NOT-WORTH — a part's few voted instruments, per part
+  const nameOf = (k) => { const v = voted[k].find((x) => OWN[k].includes(x.family)); return v ? v.label : '' }
+  // loop: NOT-WORTH — the parts' chords and lines (≤ a few thousand), once per new live data
+  PARTS.forEach((p, k) => {
+    const home = p === 'guitar' ? ['guitar', nameOf(0) || 'Guitar'] : p === 'keys' ? ['keys', nameOf(1) || 'Keys'] : ['other', 'Other']
+    for (const [items, isChord] of [[(live.chords && live.chords[p]) || [], true], [(live.lead && live.lead[p]) || [], false]]) {
+      for (const c of items) {
+        const f = voted[k].length ? familyAt(live.instr, voted, k, (c[0] + c[1]) / 2) : -1
+        // loop: NOT-WORTH — the parts' few voted instruments (≤ 8), per chord or line placed
+        const [id, name] = f >= 0 && !OWN[k].includes(f) ? ['fam' + f, (voted.flat().find((v) => v.family === f) || {}).label || FAMILY[f]] : home
+        const r = row(id, name)
+        if (isChord) r.chordsIn.push(c); else r.notes.push(c)
+      }
+    }
+  })
+  if (live.bass && live.bass.length) row('bass', 'Bass').notes.push(...live.bass)
+  const out = []
+  // loop: NOT-WORTH — the song's few rows, once per new live data
+  for (const r of rows.values()) {
+    const tuning = r.kind === 'guitar' ? TAB.GUITAR : r.kind === 'bass' ? TAB.BASS : null
+    // loop: NOT-WORTH — a row's chords, once per new live data
+    const shaped = tuning === TAB.GUITAR ? r.chordsIn.flatMap((c) => TAB.chordShape(c[2], c[3]).map((m) => [c[0], c[1], m])) : []
+    const ns = r.notes.concat(shaped).sort((a, b) => a[0] - b[0])
+    // loop: NOT-WORTH — a row's notes, sorted once per new live data
+    const ms = (ns.length ? ns.map((n) => n[2]) : r.chordsIn.map((c) => 60 + c[2])).sort((a, b) => a - b)
+    if (!ms.length) continue
+    const lo = ms[Math.floor(ms.length * 0.02)], hi = Math.max(lo + 5, ms[Math.ceil(ms.length * 0.98) - 1])
+    // loop: NOT-WORTH — a row's chords, once per new live data
+    const chords = !tuning && r.chordsIn.length ? CHORDS.spell(r.chordsIn.map((c) => [c[0], c[1], CHORDS.NAMES[c[2]] + SUFFIX[c[3]]])) : null
+    out.push({ label: r.label, name: r.name, full: r.full, notes: ns, bars: tuning ? [] : r.notes, lo, hi, mid: ms[ms.length >> 1], tab: tuning ? TAB.assign(ns, tuning) : null, strings: tuning ? tuning.length : 0, chords })
+  }
+  // loop: NOT-WORTH — the song's few rows
+  return out.sort((a, b) => b.mid - a.mid)
+}
+
+module.exports = { vote, familyAt, FAMILY, NAME, bandRows, liveRows, nice, BAND_SKIP, BAND_MIN_NOTES }

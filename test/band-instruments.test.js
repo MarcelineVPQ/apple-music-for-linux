@@ -24,3 +24,15 @@ test('band instruments: a note in the other part takes the family playing at its
   assert.equal(B.familyAt(w, v, 2, 25), 5)
   assert.equal(B.familyAt(w, v, 2, 60), -1)
 })
+
+// 0.15.156: a first play's band in the written-out band's rows: guitar and bass as tab, keys as named chords
+test('liveRows: the guitar\'s chords and lead on its tab, the bass on its tab, the keys as named chords', () => {
+  const rows = B.liveRows({ bass: [[0, 1, 40], [1, 2, 43]], chords: { guitar: [[0, 2, 4, 0]], keys: [[0, 2, 9, 1], [2, 4, 5, 0]], other: [] }, lead: { guitar: [[2, 3, 64]], keys: [], other: [] }, instr: [] })
+  const by = Object.fromEntries(rows.map((r) => [r.label, r]))
+  assert.equal(by['live-guitar'].strings, 6)
+  assert.deepEqual(by['live-guitar'].tab.filter((n) => n.t === 0).map((n) => n.f), [0, 2, 2, 1, 0, 0])
+  assert.equal(by['live-guitar'].tab.filter((n) => n.t === 2).length, 1)
+  assert.equal(by['live-bass'].strings, 4)
+  assert.deepEqual(by['live-keys'].chords.map((c) => c[2]), ['Am', 'F'])
+  assert.equal(by['live-keys'].tab, null)
+})

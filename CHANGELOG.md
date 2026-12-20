@@ -7,6 +7,16 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.156-dev.1] — One band, drawn one way
+
+### Changed
+- **The band looks the same on a first play as once it is written out.** A first play had its own rows (Bass, Rhythm,
+  Lead, Keys, Other as bars and blocks) and a written-out song had others (named instruments, tab, named chords). Now
+  there is one band: on a first play, what the look-ahead hears fills the same named instrument rows. A guitar and the
+  bass are always tab (a chord the guitar plays shows as its usual shape on the strings, an E as 0 2 2 1 0 0, an F as
+  the barre 1 3 3 2 1 1); keys, synth, strings and horns always show their named chords and lines. Once the whole band
+  is written out, its notes take over in those rows.
+
 ## [0.15.155-dev.1] — Tab on a song's first play
 
 ### Added

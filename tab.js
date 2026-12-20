@@ -58,4 +58,15 @@ function assign(notes, tuning) {
   return out
 }
 
-module.exports = { GUITAR, BASS, tuningFor, assign }
+// 0.15.156: a chord heard on a first play (root pitch class, quality 0 major / 1 minor / 2 power) as the notes of its
+// usual guitar shape: the E-shape or A-shape barre, whichever sits lower on the neck (E major open: 0 2 2 1 0 0)
+const SHAPE = { E: [[0, 7, 12, 16, 19, 24], [0, 7, 12, 15, 19, 24], [0, 7, 12]], A: [[0, 7, 12, 16, 19], [0, 7, 12, 15, 19], [0, 7, 12]] }
+function chordShape(root, quality) {
+  const q = quality === 1 || quality === 2 ? quality : 0
+  const e = 40 + ((root - 4 + 12) % 12), a = 45 + ((root - 9 + 12) % 12)
+  const [base, iv] = e - 40 <= a - 45 ? [e, SHAPE.E[q]] : [a, SHAPE.A[q]]
+  // loop: NOT-WORTH — a chord's ≤ 6 notes
+  return iv.map((i) => base + i)
+}
+
+module.exports = { GUITAR, BASS, tuningFor, assign, chordShape }
