@@ -552,6 +552,7 @@ function createLookahead(deps) {
   // --- helper events ---
   function onHelperEvent(e) {
     if (e.name === 'drained' && holding) {
+      log('hold: the old song\'s ending played out (drained): the new song restarts from 0:00')
       holding = false
       if (drainTimer) { clearTimeout(drainTimer); drainTimer = null }
       gated = true; armConfirm()
@@ -627,6 +628,9 @@ function createLookahead(deps) {
       changed()
     }
     const r = commandsFor(ev, { ms: oldMs, holding, gated, nextMs })
+    // 0.15.127 (Marcy 2026-12-19: after "ACES" into "Silencio" the player kept naming "Silencio" while its queue
+    // played "Make It Easy"): every song change and its hold, so a lost one names the step
+    if (ev.ev === 'item') log('song change to "' + (ev.title || '') + '": ' + (ev.natural ? 'ended by itself' : 'skip or start') + ', delay ' + oldMs + ' → ' + nextMs + ' ms, player ' + (ev.held ? 'held' : 'not held') + ', hold ' + (r.hold || 'none') + ', sent ' + (r.cmds.join(' · ') || 'nothing'))
     if (r.anchor !== undefined) song.anchor = r.anchor
     if (r.cmds.some((c) => c.startsWith('flush '))) { gated = true; armConfirm() }   // loop: NOT-WORTH — N <= 1, per page event
     // a seek's flush discards what was buffered of this song (an item change's flush is the old song's tail)
@@ -638,7 +642,7 @@ function createLookahead(deps) {
     // loop: SERIAL-REQUIRED — the helper applies its commands in the order sent
     for (const c of r.cmds) send(c)
     if (ev.ev !== 'item' || !ev.held) return
-    if (r.hold !== 'drain') { deps.player('resume'); return }
+    if (r.hold !== 'drain') { log('hold: player resumed at once'); deps.player('resume'); return }
     // the old song's tail plays out (at most its delay), then the new song from its start; a lost
     // "drained" never holds the player longer than that
     holding = true
@@ -647,6 +651,7 @@ function createLookahead(deps) {
     drainTimer = setTimeout(() => {
       drainTimer = null
       if (!holding) return
+      log('hold: no "drained" from the helper within ' + (oldMs + DRAIN_SLACK_MS) + ' ms: the new song restarts from 0:00 anyway')
       holding = false
       gated = true; armConfirm()
       deps.player('seek0play')

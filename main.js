@@ -1568,9 +1568,12 @@ function lookaheadDecide(item) {
 function lookaheadPlayer(action) {
   if (!mainAlive()) return
   const code = action === 'seek0play'
-    ? '(() => { const mk = MusicKit.getInstance(); return Promise.resolve(mk.seekToTime(0)).then(() => mk.play()); })();'
+    ? '(() => { const mk = MusicKit.getInstance(); return Promise.resolve(mk.seekToTime(0)).then(() => mk.play()).then(() => { const q = mk.queue, it = mk.nowPlayingItem; return { now: it && it.attributes ? it.attributes.name : "", pos: q ? q.position : -1, queued: q && q.items && q.items[q.position] && q.items[q.position].attributes ? q.items[q.position].attributes.name : "" }; }); })();'
     : '(() => { MusicKit.getInstance().play(); })();'
-  appleWC().executeJavaScript(code).catch((e) => console.error('look-ahead: player ' + action + ' failed:', e.message))   // error: LOGGED-OK — page mid-load: the player stays as it is; the user's play button works
+  appleWC().executeJavaScript(code)
+    // 0.15.127: what the player names after the restart, beside its queue's song (a mismatch = the lost change)
+    .then((r) => { if (r && action === 'seek0play') console.log('look-ahead: restarted from 0:00: player names "' + r.now + '", its queue at ' + r.pos + ' "' + r.queued + '"' + (r.now !== r.queued ? ' — MISMATCH' : '')) })
+    .catch((e) => console.error('look-ahead: player ' + action + ' failed:', e.message))   // error: LOGGED-OK — page mid-load: the player stays as it is; the user's play button works
 }
 function lookaheadHold(on) {
   if (!mainAlive()) return

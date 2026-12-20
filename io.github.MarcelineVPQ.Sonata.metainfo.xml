@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.127-dev.1" date="2026-12-19" type="development">
+      <description>
+        <p>Song changes logged</p>
+      </description>
+    </release>
     <release version="0.15.126-dev.1" date="2026-12-19" type="development">
       <description>
         <p>One rapper, one colour</p>

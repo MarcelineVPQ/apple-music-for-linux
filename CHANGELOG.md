@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.127-dev.1] — Song changes logged
+
+### Changed
+- **Every song change and look-ahead's hold at it are logged**: how the song ended, the delay before and after, each hold step (resumed at once, drained, or timed out), and after a restart from 0:00 which song the player names beside the song its queue is on, flagged when they differ. After "ACES" into "Silencio" the player kept naming "Silencio" while playing "Make It Easy"; the next time, the log names the step.
+
 ## [0.15.126-dev.1] — One rapper, one colour
 
 ### Fixed
