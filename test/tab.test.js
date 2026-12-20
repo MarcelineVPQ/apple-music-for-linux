@@ -45,3 +45,11 @@ test('chordShape: E major open, F barre, A minor on the A shape; on the guitar a
   assert.deepEqual(frets(T.chordShape(9, 1)), [0, 2, 2, 1, 0])
   assert.deepEqual(T.chordShape(7, 2), [43, 50, 55])
 })
+
+// 0.15.159: a chord is always playable: no fret 20 beside open strings; what one hand can't reach is left out
+test('assign: a chord stays within one hand\'s stretch', () => {
+  const ns = [48, 55, 60, 64, 67, 61].map((m) => [0, 1, m])   // a C shape plus a stray C#4 at the same moment
+  const got = T.assign(ns, T.GUITAR)
+  const fr = got.filter((n) => n.f > 0).map((n) => n.f)
+  assert.ok(Math.max(...fr) - Math.min(...fr) <= 4, JSON.stringify(got))
+})

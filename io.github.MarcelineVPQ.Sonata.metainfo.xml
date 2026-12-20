@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.159-dev.1" date="2026-12-20" type="development">
+      <description>
+        <p>Playable guitar chords in the tab</p>
+      </description>
+    </release>
     <release version="0.15.158-dev.1" date="2026-12-20" type="development">
       <description>
         <p>Song endings no longer cut</p>

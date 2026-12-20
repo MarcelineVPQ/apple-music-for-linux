@@ -7,7 +7,8 @@
 const GUITAR = [40, 45, 50, 55, 59, 64]   // E2 A2 D3 G3 B3 E4, lowest string first
 const BASS = [28, 33, 38, 43]             // E1 A1 D2 G2
 const MAX_FRET = { 6: 22, 4: 20 }
-const CHORD_S = 0.03                      // s: notes starting this close together are one chord
+const CHORD_S = 0.03
+const STRETCH = 4   // frets one hand reaches in a chord                      // s: notes starting this close together are one chord
 
 /** The tuning for a band-pass instrument label, or null (only guitars and the bass guitar get tab). */
 function tuningFor(label) {
@@ -40,7 +41,12 @@ function assign(notes, tuning) {
     const opts = (p) => tuning.map((open, s) => ({ s, f: p - open })).filter((o) => o.f >= 0 && o.f <= max)
     // loop: NOT-WORTH — one chord's notes (≤ 6)
     for (const n of group.map((n) => ({ n, o: opts(n[2]) })).sort((a, b) => a.o.length - b.o.length)) {
-      const free = n.o.filter((o) => !used.has(o.s))
+      // a chord stays in one hand's reach: within STRETCH frets of its other fretted notes (open strings anywhere); a note
+      // that cannot be reached is left out, never put at fret 20 beside open strings (0.15.159)
+      // loop: NOT-WORTH — a chord's ≤ 6 placed notes
+      const fr = placed.filter((p) => p.f > 0).map((p) => p.f)
+      // loop: NOT-WORTH — one note's ≤ 6 strings
+      const free = n.o.filter((o) => !used.has(o.s) && (o.f === 0 || fr.every((f) => Math.abs(o.f - f) <= STRETCH)))
       if (!free.length) continue
       const cost = (o) => (hand == null ? o.f : o.f === 0 ? Math.min(Math.abs(hand), 2) : Math.abs(o.f - hand)) + o.f * 0.01
       // loop: NOT-WORTH — one instrument's notes (≤ a few thousand), once per strip build (not per frame)

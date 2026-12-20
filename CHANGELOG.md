@@ -7,6 +7,13 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.159-dev.1] — Playable guitar chords in the tab
+
+### Fixed
+- **No more impossible chords in the guitar tab.** A chord heard at the same moment as a lead note could be placed with
+  one note at fret 20 beside open strings. Every chord now stays within one hand's stretch (4 frets, open strings
+  anywhere); a note no hand could add is left out.
+
 ## [0.15.158-dev.1] — Song endings no longer cut
 
 ### Fixed
