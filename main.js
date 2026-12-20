@@ -53,6 +53,11 @@ function getSingerNames() {
 function getDrumStore() { if (!drumStore) drumStore = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), 'drum-hits')); return drumStore }
 // cache: OK — key=none (one store); invalidated=never; bound=one store for the app's life
 let bassStore = null
+const chordStores = {}
+// cache: OK — key=part ('guitar' | 'keys'); invalidated=never; bound=two stores
+const leadStores = {}
+function getLeadStore(part) { if (!leadStores[part]) leadStores[part] = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), part + '-lead'), { lead: true }); return leadStores[part] }
+function getChordStore(part) { if (!chordStores[part]) chordStores[part] = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), part + '-chords'), { chords: true }); return chordStores[part] }
 function getBassStore() { if (!bassStore) bassStore = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), 'bass-notes'), { bass: true }); return bassStore }
 const { createCssReplacer } = require('./css-replacer');
 const updateFeed = require('./update-feed');
@@ -813,6 +818,17 @@ function getAlignSession() {
           msg = { key: msg.key, hits: fresh, add: true }
         }
         // the bass notes (engine 0.2.33): kept per song the same way, only the new ones go to the view
+        // the guitar's and keys' chords (engine 0.2.35): kept per song the same way
+        if ((channel === 'lyrics-guitar' || channel === 'lyrics-keys') && msg) {
+          const fresh = getChordStore(channel.slice(7)).add(msg.key, msg.chords)
+          if (!fresh.length) return
+          msg = { key: msg.key, chords: fresh, add: true }
+        }
+        if ((channel === 'lyrics-guitar-lead' || channel === 'lyrics-keys-lead') && msg) {
+          const fresh = getLeadStore(channel.split('-')[1]).add(msg.key, msg.notes)
+          if (!fresh.length) return
+          msg = { key: msg.key, notes: fresh, add: true }
+        }
         if (channel === 'lyrics-bass' && msg) {
           const fresh = getBassStore().add(msg.key, msg.notes)
           if (!fresh.length) return
@@ -1866,6 +1882,11 @@ async function lyricsTick() {
     // the song's drum hits (rhythm-game lanes), heard on an earlier play
     sendLyrics('lyrics-drums', { key, hits: getDrumStore().get(key), add: false })
     sendLyrics('lyrics-bass', { key, notes: getBassStore().get(key), add: false })
+    // loop: NOT-WORTH — two parts, once per new song (lyricsTick only when the song changed)
+    for (const part of ['guitar', 'keys']) {
+      sendLyrics('lyrics-' + part, { key, chords: getChordStore(part).get(key), add: false })
+      sendLyrics('lyrics-' + part + '-lead', { key, notes: getLeadStore(part).get(key), add: false })
+    }
     // the singer's name above the first sung line (any player: from the artist's name, not Apple's credits); a song
     // with featured singers gets its names from the heard voices instead (align-session.js)
     if (state.artist && !/[([]\s*(feat\.?|ft\.?|featuring|with)\s/i.test(state.title || '')) {

@@ -12,10 +12,14 @@ const SAME_S = 0.03            // two hits of one lane closer than this are the 
 
 // 0.15.135: the same store keeps the bass notes ([[t, end, midi], ...], <userData>/bass-notes): opts.bass
 const DRUM = { ok: (h) => [0, 1, 2].includes(h[1]), lane: (h) => h[1], keep: (h) => [Math.round(h[0] * 1000) / 1000, h[1]] }
+// 0.15.139: guitar and keys chords ([[t, end, root 0-11, minor 0/1], ...], <userData>/guitar-chords, keys-chords): opts.chords
+const CHORD = { ok: (h) => Number.isFinite(h[1]) && h[1] > h[0] && Number.isInteger(h[2]) && h[2] >= 0 && h[2] <= 11 && (h[3] === 0 || h[3] === 1), lane: (h) => h[2] * 2 + h[3], keep: (h) => [Math.round(h[0] * 1000) / 1000, Math.round(h[1] * 1000) / 1000, h[2], h[3]] }
+// lead guitar / keys melody notes ([[t, end, midi], ...]): opts.lead
+const LEAD = { ok: (h) => Number.isFinite(h[1]) && h[1] > h[0] && Number.isInteger(h[2]) && h[2] >= 36 && h[2] <= 100, lane: (h) => h[2], keep: (h) => [Math.round(h[0] * 1000) / 1000, Math.round(h[1] * 1000) / 1000, h[2]] }
 const BASS = { ok: (h) => Number.isFinite(h[1]) && h[1] > h[0] && Number.isInteger(h[2]) && h[2] >= 12 && h[2] <= 72, lane: (h) => h[2], keep: (h) => [Math.round(h[0] * 1000) / 1000, Math.round(h[1] * 1000) / 1000, h[2]] }
 
 function createDrumStore(dir, opts = {}) {
-  const kind = opts.bass ? BASS : DRUM
+  const kind = opts.lead ? LEAD : opts.bass ? BASS : opts.chords ? CHORD : DRUM
   // cache: OK — key=song key; invalidated=never (hits only grow); bound=the songs played this session, one array each
   const mem = new Map()
   const file = (key) => path.join(dir, crypto.createHash('sha1').update(String(key)).digest('hex').slice(0, 20) + '.json')

@@ -7,6 +7,14 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.139-dev.1] — Guitar and keys join the band
+
+### Added
+- **Rhythm, Lead and Keys lanes under the bass** (engine 0.2.35). Rhythm shows the guitar's chords as named blocks
+  (G, Em, A♭5 for a power chord) as long as each is played; Lead shows its single-note lines and solos as bars by
+  pitch; Keys shows the piano's chords and melody. All cross the same hit line as the drums, bass and vocals, and come
+  to every song the same way the drums do.
+
 ## [0.15.138-dev.1] — The whole band on every song
 
 ### Changed

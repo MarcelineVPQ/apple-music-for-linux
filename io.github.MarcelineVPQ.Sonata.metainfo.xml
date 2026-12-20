@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.139-dev.1" date="2026-12-19" type="development">
+      <description>
+        <p>Guitar and keys join the band</p>
+      </description>
+    </release>
     <release version="0.15.138-dev.1" date="2026-12-19" type="development">
       <description>
         <p>The whole band on every song</p>
