@@ -7,6 +7,26 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.147-dev.1] — Sturdier helper: five review fixes
+
+### Fixed
+- **A learned song's drum-line stream now ends with its song.** Left open, it kept the helper's one job slot taken until
+  Sonata decided the helper had hung and stopped it in the middle of the next song.
+- **The gaming pause clears when the game ends**, and a job asked for while the helper was quitting gets a fresh helper
+  instead of failing with the old one.
+- **The band pass stops the moment a game starts** (engine 0.2.42) and never starts during one; a later play writes
+  that song out.
+- **No helper starts while the engine is being installed or updated**, and an automatic engine update waits until the
+  helper has no work, so it never cuts a song's work short.
+- **A restarted helper's first song gets its notes and singers.** A helper started again (an idle quit, an update)
+  sent its first stream without asking for them.
+- **The last song's final message can no longer blank the new song's band lanes.**
+- **A file of your own named `Sonata.AppImage` is never deleted.** Sonata makes its menu link only where the name is
+  free or already its link; otherwise the menu runs the versioned file.
+- **A failed engine update says why.** The message gives the engine's own error and Settings → Precise timing →
+  Repair, instead of a temporary path that was gone by the time it was read.
+- The Studio's Sheet notes tile logs each click and what it changed.
+
 ## [0.15.146-dev.1] — Notes again after an engine update
 
 ### Fixed

@@ -762,7 +762,7 @@ function createSheetBand(opts) {
       if (!d || !Array.isArray(d.windows)) return
       // loop: NOT-WORTH — the windows sent (a song's, once; a hop's few), checked once
       const ok = d.windows.filter((w) => Array.isArray(w) && Number.isFinite(w[0]) && Number.isFinite(w[1]) && Number.isInteger(w[2]) && Number.isInteger(w[3]))
-      if (!d.add || d.key !== instrKey) { instrKey = d.key; instrOf = ok } else instrOf = instrOf.concat(ok)
+      if (!d.add) { instrKey = d.key; instrOf = ok } else if (d.key === instrKey) instrOf = instrOf.concat(ok); else return   // a late add of an older song: dropped
       drawGems()
       setTime()
     },
@@ -780,7 +780,8 @@ function createSheetBand(opts) {
       if (!d || !Array.isArray(d.notes) || !(part in leadOf)) return
       // loop: NOT-WORTH — the notes sent (a song's, once; a hop's few), checked once
       const ok = d.notes.filter((n) => Array.isArray(n) && Number.isFinite(n[0]) && Number.isFinite(n[1]) && Number.isInteger(n[2]))
-      if (!d.add || d.key !== leadKey[part]) { leadKey[part] = d.key; leadOf[part] = ok.slice().sort((a, b) => a[0] - b[0]) } else { leadOf[part] = leadOf[part].concat(ok).sort((a, b) => a[0] - b[0]) }
+      if (d.add && d.key !== leadKey[part]) return   // a late add of an older song: dropped (main sends each song's lanes whole first)
+      if (!d.add) { leadKey[part] = d.key; leadOf[part] = ok.slice().sort((a, b) => a[0] - b[0]) } else { leadOf[part] = leadOf[part].concat(ok).sort((a, b) => a[0] - b[0]) }
       drawGems()
       setTime()
     },
@@ -789,7 +790,8 @@ function createSheetBand(opts) {
       if (!d || !Array.isArray(d.chords) || !(part in chordsOf)) return
       // loop: NOT-WORTH — the chords sent (a song's, once; a hop's few), checked once
       const ok = d.chords.filter((c) => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]) && Number.isInteger(c[2]))
-      if (!d.add || d.key !== chordsKey[part]) { chordsKey[part] = d.key; chordsOf[part] = ok.slice().sort((a, b) => a[0] - b[0]) } else { chordsOf[part] = chordsOf[part].concat(ok).sort((a, b) => a[0] - b[0]) }
+      if (d.add && d.key !== chordsKey[part]) return   // a late add of an older song: dropped
+      if (!d.add) { chordsKey[part] = d.key; chordsOf[part] = ok.slice().sort((a, b) => a[0] - b[0]) } else { chordsOf[part] = chordsOf[part].concat(ok).sort((a, b) => a[0] - b[0]) }
       drawGems()
       setTime()
     },
@@ -798,7 +800,8 @@ function createSheetBand(opts) {
       if (!d || !Array.isArray(d.notes)) return
       // loop: NOT-WORTH — the notes sent (a song's, once; a hop's few), checked once
       const ok = d.notes.filter((n) => Array.isArray(n) && Number.isFinite(n[0]) && Number.isFinite(n[1]) && Number.isInteger(n[2]))
-      if (!d.add || d.key !== bassKey) { bassKey = d.key; bass = ok.slice().sort((a, b) => a[0] - b[0]) } else { bass = bass.concat(ok).sort((a, b) => a[0] - b[0]) }
+      if (d.add && d.key !== bassKey) return   // a late add of an older song: dropped
+      if (!d.add) { bassKey = d.key; bass = ok.slice().sort((a, b) => a[0] - b[0]) } else { bass = bass.concat(ok).sort((a, b) => a[0] - b[0]) }
       drawGems()
       setTime()
     },
@@ -807,7 +810,8 @@ function createSheetBand(opts) {
       if (!d || !Array.isArray(d.hits)) return
       // loop: NOT-WORTH — the hits sent (a song's, once; a hop's few), checked once
       const ok = d.hits.filter((h) => Array.isArray(h) && Number.isFinite(h[0]) && h[1] >= 0 && h[1] <= 2)
-      if (!d.add || d.key !== drumsKey) { drumsKey = d.key; drums = d.add ? ok.slice() : ok.slice().sort((a, b) => a[0] - b[0]); drawGems() } else addDrums(ok)
+      if (d.add && d.key !== drumsKey) return   // a late add of an older song: dropped
+      if (!d.add) { drumsKey = d.key; drums = d.add ? ok.slice() : ok.slice().sort((a, b) => a[0] - b[0]); drawGems() } else addDrums(ok)
       setTime()
     },
     // the layout changed (window resize, the band shown): the playhead and the strip from the clock again

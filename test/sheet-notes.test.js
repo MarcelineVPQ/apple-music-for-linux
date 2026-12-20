@@ -483,7 +483,7 @@ test('wiring: the setting, the tile, main\'s state to the lyrics window, the bui
   const main = read('main.js')
   assert.match(main, /'sungNotesLog', 'sheetNotes', 'sheetPlace', 'updateChannel'/)
   // the tile's click flips main's own setting and always resends the state (a stale tile can't get stuck, 0.15.105)
-  assert.match(main, /else if \(c\.command === 'sheet-notes'\) \{ setSetting\('sheetNotes', !settings\.sheetNotes\); sheetSent = ''; sendSheet\(\) \}/)
+  assert.match(main, /else if \(c\.command === 'sheet-notes'\) \{ console\.log\('Studio: Sheet notes tile clicked[^\n]*setSetting\('sheetNotes', !settings\.sheetNotes\); sheetSent = ''; sendSheet\(\) \}/)
   assert.match(main, /lyricsWindow\.webContents\.send\('lyrics-sheet'/)
   assert.match(main, /pitchWanted: \(\) => sheetNotesOn\(\) && getNotesSwitch\(\)\.wanted\(\) && stageShowing\(\)/)
   assert.match(main, /function sheetNotesOn\(\) \{ return !!settings\.sheetNotes && preciseTimingOn\(\) \}/)
@@ -1072,4 +1072,14 @@ test('main firstPlaySection: after a failed stream, arrived section notes are dr
   assert.equal(md.band, 'notes')
   assert.equal(M.listening(md, env.sheet.pitch, t, 300, entry.covered), null, '"Listening and learning" is off where notes came')
   assert.equal(M.listening(md, env.sheet.pitch, 10 + 10 * 25, 300, entry.covered), M.LISTENING, 'on past them')
+})
+
+// review 2026-12-20: a late "add" of the last song (its stream's final message) took the new song's key and replaced its
+// lanes. Main sends every lane whole when a song starts, so an add whose key is not the lane's song is dropped
+test('band lanes: a late add of an older song never replaces the current song\'s lanes', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'sheet-notes-ui.js'), 'utf8')
+  for (const k of ['instrKey', 'leadKey\\[part\\]', 'chordsKey\\[part\\]', 'bassKey', 'drumsKey']) {
+    assert.match(ui, new RegExp('(if \\(d\\.add && d\\.key !== ' + k + '\\) return|else if \\(d\\.key === ' + k + '\\)[^\\n]*else return)'), k)
+  }
+  assert.doesNotMatch(ui, /if \(!d\.add \|\| d\.key !== /)
 })

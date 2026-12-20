@@ -452,9 +452,11 @@ test('pongs (QC #3): a timed-out ping\'s late pong is dropped, never taken as th
   await new Promise((r) => setImmediate(r))
   timers.filter((t) => !t.cleared && t.ms === 60000).forEach((t) => { t.cleared = true; t.fn() })   // loop: NOT-WORTH — a test
   await assert.rejects(first, /timed out/)
+  const hung = c                                          // killed, not gone yet (review 2026-12-20: never reused)
   const second = h.ping()
   await new Promise((r) => setImmediate(r))
-  pong(['old'])                                           // the first ping's answer, late
+  assert.notEqual(c, hung, 'the next ping went to a fresh helper')
+  hung.stdout.emit('data', JSON.stringify({ type: 'pong', protocol: 2, version: '0.2.0', device: 'cpu', models: {}, features: ['old'] }) + '\n')   // the first ping's answer, late
   pong(['new'])
   assert.deepEqual((await second).features, ['new'])
 })
@@ -518,4 +520,102 @@ test('an engine updated under a running helper: the next stream restarts it on t
     assert.ok(logs.some((l) => /engine was updated; restarting/.test(l)), logs.join('\n'))
     assert.equal(spawned.length, 2)
   } finally { h.stop() }
+})
+
+// review 2026-12-20 MUST 3: a game paused the helper mid-job (release: quit after it), the game ended, and the flag
+// stayed: the next job's end quit the helper under the next song (Money, Money, Money: "helper exited")
+test('release() then resume(): the helper is not quit after its job', async () => {
+  const { h } = helper('')
+  const job = h.align('r1', A.alignMessages('r1', [{ t: 0, text: 'a b' }], Buffer.alloc(8)))
+  await waitFor(() => h.running)
+  h.release()                                  // a game started
+  h.resume()                                   // and ended before the job did
+  assert.equal((await job).type, 'result')
+  await new Promise((r) => setTimeout(r, 300))
+  assert.equal(h.running, true, 'still running for the next song')
+  h.stop()
+})
+
+// review 2026-12-20 MUST 3: a job asked for while the helper is quitting went to that helper and failed with it
+test('a job asked for while the helper quits gets a fresh helper', async () => {
+  const { h } = helper('')
+  await h.ping()
+  h.release()                                  // no job: quits now (asynchronously)
+  const res = await h.align('q1', A.alignMessages('q1', [{ t: 0, text: 'a b' }], Buffer.alloc(8)))
+  assert.equal(res.type, 'result')
+  h.stop()
+})
+
+// review 2026-12-20 MUST 4: a game started mid band pass: it is cancelled at once (the engine stops its process), so the
+// helper is not kept on the graphics card for up to 40 minutes
+test('cancelBand(): the band job is cancelled now and the helper is told', async () => {
+  const { EventEmitter } = require('events')
+  const written = []
+  const spawn = () => {
+    const c = new EventEmitter()
+    c.pid = 0
+    c.stdout = new EventEmitter(); c.stdout.setEncoding = () => {}
+    c.stderr = new EventEmitter(); c.stderr.setEncoding = () => {}
+    c.stdin = new EventEmitter(); c.stdin.write = (l) => { written.push(JSON.parse(l)); return true }; c.stdin.end = () => {}
+    c.kill = () => {}
+    return c
+  }
+  const h = H.createAlignHelper({ paths: FIXTURE, env: env(''), log: () => {} }, { spawn, isInstalled: () => true, setPriority: () => {} })
+  const job = h.band('b1', '/x.wav')
+  await new Promise((r) => setImmediate(r))
+  h.cancelBand('b1')
+  await assert.rejects(job, (e) => e.code === 'cancelled')
+  assert.deepEqual(written.map((m) => m.cmd), ['band', 'cancel'])
+  h.cancelBand('b1')                                 // not running any more: nothing
+  assert.equal(written.length, 2)
+})
+
+// review 2026-12-20 MUST 5: while the engine installs or updates, no helper starts on files being replaced or pruned;
+// `busy` says a job is open (an automatic update waits for it)
+test('installing: no helper starts while the engine is installed or updated; busy while a job is open', async () => {
+  let installing = true
+  const { h } = helper('', { installing: () => installing })
+  await assert.rejects(h.ping(), (e) => e.code === 'installing')
+  assert.equal(h.running, false)
+  installing = false
+  const job = h.align('i1', A.alignMessages('i1', [{ t: 0, text: 'a b' }], Buffer.alloc(8)))
+  assert.equal(h.busy, true)
+  await job
+  assert.equal(h.busy, false)
+  h.stop()
+})
+
+// review 2026-12-20: a helper started again (idle quit, an update, a crash) has not answered a ping yet, so the next
+// song's stream went out without its notes and singers. The last helper's features stand in until this one answers
+test('a restarted helper\'s first stream still asks for notes and singers', async () => {
+  const { EventEmitter } = require('events')
+  const written = []
+  let c = null
+  const spawn = () => {
+    c = new EventEmitter()
+    c.pid = 0
+    c.stdout = new EventEmitter(); c.stdout.setEncoding = () => {}
+    c.stderr = new EventEmitter(); c.stderr.setEncoding = () => {}
+    c.stdin = new EventEmitter(); c.stdin.write = (l) => { written.push(JSON.parse(l)); return true }; c.stdin.end = () => {}
+    c.kill = () => { setImmediate(() => c.emit('exit', 0, null)) }
+    return c
+  }
+  const h = H.createAlignHelper({ paths: FIXTURE, env: env(''), log: () => {} }, { spawn, isInstalled: () => true, setPriority: () => {} })
+  const p = h.ping()
+  await new Promise((r) => setImmediate(r))
+  c.stdout.emit('data', JSON.stringify({ type: 'pong', protocol: 2, version: '0.2.42', device: 'cuda', models: {}, features: ['stream-notes', 'stream-singers'] }) + '\n')
+  await p
+  const first = c
+  first.emit('exit', 0, null)                          // the helper left (idle quit, a crash)
+  await new Promise((r) => setImmediate(r))
+  const s = h.stream('s1', { song: 'x', lines: [], lead: 3, duration: 60, notes: true, singers: 2 }, () => {})
+  s.done.catch(() => {})
+  await new Promise((r) => setImmediate(r))
+  assert.notEqual(c, first, 'a fresh helper')
+  const head = written.filter((m) => m.cmd === 'stream').pop()
+  const ok = head.want && head.want.includes('notes') && head.singers === 2
+  s.cancel()
+  h.stop()
+  c.emit('exit', 0, null)
+  assert.ok(ok, JSON.stringify(head))
 })

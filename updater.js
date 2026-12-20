@@ -218,4 +218,19 @@ function createUpdater(deps) {
   }
 }
 
-module.exports = { CHECK_EVERY_HOURS, CHECK_EVERY_MS, offers, updatedSince, updateNotice, statusLine, upToDateText, updatedText, updateNotification, createUpdater, mb }
+/**
+ * The stable Sonata.AppImage link beside the running AppImage (the menu entry runs it): made or re-aimed only when the
+ * path is free or already a link. A real file of that name is the user's (review 2026-12-20: it was deleted and
+ * replaced): it stays, and the menu entry runs the versioned file. -> the path to launch.
+ */
+function stableLink(fsm, target, link) {
+  if (!link || link === target) return target
+  // error: NOT-WORTH — nothing there (lstat throws): the link is simply made
+  let st = null
+  try { st = fsm.lstatSync(link) } catch (e) {}
+  if (st && !st.isSymbolicLink()) return target
+  // error: NOT-WORTH — a link that can't be removed or made (folder not writable): the versioned file is launched instead
+  try { if (st) fsm.unlinkSync(link); fsm.symlinkSync(target, link); return link } catch (e) { return target }
+}
+
+module.exports = { stableLink, CHECK_EVERY_HOURS, CHECK_EVERY_MS, offers, updatedSince, updateNotice, statusLine, upToDateText, updatedText, updateNotification, createUpdater, mb }

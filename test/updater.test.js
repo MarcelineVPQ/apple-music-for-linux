@@ -288,3 +288,19 @@ test('a check the user asked for reads the feed fresh (GitHub\'s contents API), 
   assert.match(main, /if \(o && o\.fresh\) \{ req\.setHeader\('Accept', 'application\/vnd\.github\.raw'\); req\.setHeader\('Cache-Control', 'no-cache'\) \}/)
   assert.match(main, /fresh: !!\(o && o\.fresh\)/)
 })
+
+// review 2026-12-20: the user's own file named Sonata.AppImage was deleted and replaced by a link
+test('stableLink: makes or re-aims a link, never removes a real file', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'sl-'))
+  try {
+    const t1 = path.join(d, 'Sonata-1.AppImage'), t2 = path.join(d, 'Sonata-2.AppImage'), link = path.join(d, 'Sonata.AppImage')
+    fs.writeFileSync(t1, 'a'); fs.writeFileSync(t2, 'b')
+    assert.equal(U.stableLink(fs, t1, link), link)
+    assert.equal(fs.readlinkSync(link), t1)
+    assert.equal(U.stableLink(fs, t2, link), link)        // an update: re-aimed
+    assert.equal(fs.readlinkSync(link), t2)
+    fs.unlinkSync(link); fs.writeFileSync(link, 'mine')
+    assert.equal(U.stableLink(fs, t2, link), t2)          // a real file: kept, the versioned file is launched
+    assert.equal(fs.readFileSync(link, 'utf8'), 'mine')
+  } finally { fs.rmSync(d, { recursive: true, force: true }) }
+})

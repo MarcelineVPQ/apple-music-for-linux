@@ -781,6 +781,7 @@ function showAlignRepair() {
 const bandPassLib = require('./band-pass')
 let bandInstalling = false
 let bandRunning = ''
+let bandJob = ''   // its helper job id (the gaming guard cancels it)
 function bandModelReady() { alignInstalled(); return !!(alignPaths && alignPaths.home) && bandPassLib.installed(alignPaths.home) }
 function bandModelCheck() {
   alignInstalled()
@@ -794,28 +795,30 @@ function bandModelCheck() {
 }
 function startBandPass(meta, wav) {
   const key = meta && meta.key
-  if (!key || bandRunning || !bandModelReady() || getBandStore().isFull(key)) return
+  // never while a game runs (review 2026-12-20: it held the graphics card through the game); a later play retries it
+  if (!key || bandRunning || alignPaused() || !bandModelReady() || getBandStore().isFull(key)) return
   const h = getAlignHelper()
   if (!h.serves('band')) return
   bandRunning = key
   const t0 = Date.now()
+  bandJob = 'b' + t0
   console.log('band: writing out "' + (meta.title || key) + '" by instrument')
   // error: LOGGED-OK — a failed pass is logged below; the song is tried again on a later play
-  h.band('b' + t0, wav).then((msg) => {
+  h.band(bandJob, wav).then((msg) => {
     const notes = Array.isArray(msg && msg.notes) ? msg.notes : []
     getBandStore().add(key, notes)
     getBandStore().markFull(key)
     console.log('band: "' + (meta.title || key) + '" done in ' + Math.round((Date.now() - t0) / 1000) + ' s, ' + notes.length + ' notes')
     if (lastLyricsData && lastLyricsData.key === key) sendLyrics('lyrics-band', { key, notes: getBandStore().get(key) })
   }, (e) => console.log('band: "' + (meta.title || key) + '" failed: ' + ((e && (e.code || e.message)) || '?')))   // error: LOGGED-OK — tried again on a later play
-    .finally(() => { bandRunning = '' })
+    .finally(() => { bandRunning = ''; bandJob = '' })
 }
 function getAlignHelper() {
   alignInstalled()
   // warm: while a lyric view (lyrics window, Studio, visualizer) is open the idle helper stays 10 min, else 2 (align-helper.js)
   // want: a notes job also asks for the measured expression while Expressive words is on (when the helper serves it)
   // cpu: a processor-only helper runs below playback with cores left free, and quits sooner (align-helper.js HELPER_NICE)
-  if (!alignHelper) alignHelper = alignHelperLib.createAlignHelper({ paths: alignPaths, warm: () => lyricViews().length > 0, cpu: alignCpuOnly, want: () => (expressiveOn() ? ['expr'] : []), onResult: (msg) => helperSpeed.record(msg && msg.stats), onFail: (e, kind) => { if (!(e && /^(cancelled|dropped|paused)$/.test(e.code || ''))) songReport.helper(e && /timed out/.test(e.message || '') ? 'timeout' : kind === 'stream' ? 'stream' : 'failure') }, log: (m) => console.log('align:', m) })
+  if (!alignHelper) alignHelper = alignHelperLib.createAlignHelper({ paths: alignPaths, installing: () => !!(helperInstaller && helperInstaller.busy), warm: () => lyricViews().length > 0, cpu: alignCpuOnly, want: () => (expressiveOn() ? ['expr'] : []), onResult: (msg) => helperSpeed.record(msg && msg.stats), onFail: (e, kind) => { if (!(e && /^(cancelled|dropped|paused|installing)$/.test(e.code || ''))) songReport.helper(e && /timed out/.test(e.message || '') ? 'timeout' : kind === 'stream' ? 'stream' : 'failure') }, log: (m) => console.log('align:', m) })
   return alignHelper
 }
 // Processor only (0.15.59): the helper's last pong ran on the CPU, or (before one) the installed build is the CPU one.
@@ -1574,7 +1577,9 @@ function alignGuardTick() {
       }),
       log: (m) => console.log('align:', m),
       onChange: (st) => {
+        if (st.paused && alignHelper && bandJob) alignHelper.cancelBand(bandJob)   // the band pass stops now (a later play retries)
         if (st.paused && alignHelper) alignHelper.release()   // frees its graphics memory after the current job
+        else if (!st.paused && alignHelper) alignHelper.resume()   // the game ended: a release not done yet is called off
         sendAlignNote()
         sendSheet()
         pushRail()
@@ -2246,7 +2251,7 @@ ipcMain.on('stage-command', (event, command, value) => {
   // the Studio's Sheet notes tile: the same switch as Settings. Main flips its own setting (0.15.105, Marcy 2026-12-19: the
   // tile read on while the setting was off, so each click asked for off and nothing ever changed) and always resends
   // the band's state, so the tile shows the real switch again even when nothing changed
-  else if (c.command === 'sheet-notes') { setSetting('sheetNotes', !settings.sheetNotes); sheetSent = ''; sendSheet() }
+  else if (c.command === 'sheet-notes') { console.log('Studio: Sheet notes tile clicked (tile showed ' + (c.value ? 'off' : 'on') + '): ' + (settings.sheetNotes ? 'on → off' : 'off → on')); setSetting('sheetNotes', !settings.sheetNotes); sheetSent = ''; sendSheet() }
   else if (c.command === 'sheet-place') setSetting('sheetPlace', c.value)   // the band's placement buttons: the same setting as Settings
   else if (c.command === 'song-library') {
     if (!stageSong.ok || !stageSong.id) stageDone('library', false, 'nothing')
@@ -4278,6 +4283,9 @@ function helperResume() {
 function helperAutoUpdate() {
   if (!settings.alignAutoUpdate || engineOffer.state !== 'available' || !alignHealth || alignHealth.state !== 'ok') return
   if ((helperInstaller && (helperInstaller.busy || helperInstaller.state().phase === 'licence')) || (alignSession && alignSession.active)) return
+  // nor while the helper has work (a learned song's drum stream, the band pass, a whole-song pass): the update would stop
+  // it mid-song (review 2026-12-20). Tried again on the next check once it is idle
+  if ((alignHelper && alignHelper.busy) || bandRunning) return
   if (helperAutoTried === engineOffer.offer.version) return
   helperAutoTried = engineOffer.offer.version
   console.log('helper: updating to ' + engineOffer.offer.version + ' by itself (Update the helper automatically)')
@@ -5362,15 +5370,8 @@ function integrateAppImage() {
     // and aim the menu entry at the symlink. That way the .desktop file never
     // changes across updates, so the menu can't go stale and fire a deleted
     // versioned path (the "can't find <old version>" bug).
-    let launch = installedPath
-    if (stablePath && stablePath !== installedPath) {
-      try {
-        if (fs.existsSync(stablePath) || fs.lstatSync(stablePath, { throwIfNoEntry: false })) {
-          fs.rmSync(stablePath, { force: true })
-        }
-      } catch (e) {}   // error: NOT-WORTH — nothing to remove; the symlink below says if it can't be made
-      try { fs.symlinkSync(installedPath, stablePath); launch = stablePath } catch (e) {}   // error: NOT-WORTH — folder not writable: the menu entry points at the versioned file instead
-    }
+    // a real file named Sonata.AppImage is the user's: never removed (updater.js stableLink)
+    const launch = updaterLib.stableLink(fs, installedPath, stablePath)
     const share = path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'))
     const iconPath = path.join(share, 'icons', 'hicolor', '512x512', 'apps', appId + '.png')
     fs.mkdirSync(path.dirname(iconPath), { recursive: true })

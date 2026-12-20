@@ -1118,3 +1118,20 @@ test('session, band: nothing recorded when neither the drums nor the band are mi
   env.s.setLyrics('Done|Artist', 'Done', 'Artist', raw, true, { duration: 25, lookahead: 0 })
   assert.equal(env.s.recording, false)
 })
+
+// review 2026-12-20 MUST 1: a learned song's drum-line stream was never ended or cancelled, so the helper's one job slot
+// stayed taken until its quiet timeout killed the helper in the next song (Sledgehammer → Red Rain, Mamma Mia →
+// Dancing Queen). Every stream ends when its song is let go
+test('session, look-ahead: a drum-line stream ends when its song ends or another song starts', () => {
+  for (const to of [26, 10]) {
+    const st = fakeStream()
+    const env = setup(null, { stream: st.fn, drumsMissing: () => true })
+    const raw = RAW.map((l, i) => Object.assign({}, l, { words: ALIGNED_WORDS[i] }))
+    env.helperRef.separate = async () => ({ kept: true })
+    env.s.setLyrics('Known|Artist', 'Known', 'Artist', raw, true, { duration: 25, lookahead: 3000 })
+    play(env, 0, to)
+    assert.equal(st.heads.length, 1, 'streamed')
+    env.s.setLyrics('Next|Artist', 'Next', 'Artist', raw, false, { duration: 25 })
+    assert.equal(st.ended + st.cancelled, 1, 'played to ' + to + ' s: the stream was ended or cancelled')
+  }
+})

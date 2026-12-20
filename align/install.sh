@@ -395,7 +395,11 @@ else
   rm -rf "$STAGE"
 fi
 step check
-"$ENGINE/sonata-align" --check >/dev/null || fail check "the engine does not start in the venv: run $0 --rebuild"
+# its own last error line in the message (review 2026-12-20: the message named this script's temporary AppImage path, gone
+# by the time it was read, and never the cause)
+if ! CHECK_ERR=$("$ENGINE/sonata-align" --check 2>&1 >/dev/null); then
+  fail check "engine $VERSION does not start: $(printf '%s\n' "$CHECK_ERR" | grep -v '^[[:space:]]*$' | tail -n 1 | cut -c1-200). Sonata keeps the engine it had; Settings → Precise timing → Repair rebuilds it"
+fi
 # the switch: from here on Sonata runs this engine
 printf '%s\n' "$VERSION" > "$HOME_DIR/.active-engine.tmp"
 mv "$HOME_DIR/.active-engine.tmp" "$HOME_DIR/active-engine"

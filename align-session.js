@@ -1388,7 +1388,9 @@ function createAlignSession(deps) {
   function due(s, time, final) {
     let job = null
     // given times, left before the end (a skip, the view closed): no notes this time; jobs still queued are skipped
-    if (s.drumsOnly && s.lookahead) { if (final) { keepWhole(s); wrapUp(s) } return null }   // the stream brings the drums: no section jobs
+    // the stream brings the drums: no section jobs. At the end the stream is ended (review 2026-12-20: left open it held the
+    // helper's one job slot until its quiet timeout killed the helper in the next song)
+    if (s.drumsOnly && s.lookahead) { if (final) { closeStream(s, false); keepWhole(s); wrapUp(s) } return null }
     if (s.drumsOnly && final) { log('drum line of "' + s.title + '": every heard section sent'); keepWhole(s); wrapUp(s); return null }
     if (s.given && final && !heardWhole(s)) {
       s.cancelled = true
@@ -1468,7 +1470,11 @@ function createAlignSession(deps) {
     if (s) lastSong = s
     prune()
     if (!s || s.sent) { if (s) closeStream(s, true); return null }
-    if (submitIfHeard) return due(s, Infinity, true)
+    if (submitIfHeard) {
+      const job = due(s, Infinity, true)
+      closeStream(s, true)   // a stream no path closed: never left open after its song (it holds the helper's job slot)
+      return job
+    }
     closeStream(s, true)
     wrapUp(s)
     return null

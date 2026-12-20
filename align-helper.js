@@ -440,10 +440,23 @@ function createAlignHelper(opts, deps = {}) {
     }
   }
 
+  // a helper already told to quit is never handed a new job: it would fail with it (review 2026-12-20). It had no job when
+  // told to quit, so it is let go (it leaves on its own; its pongs are dropped as from a replaced helper) and the next
+  // request starts a fresh one. Its pings' slots go with it
+  function retireQuitting() {
+    if (!child || quitting !== child) return
+    child = null; quitting = null; pings = []; features = null
+  }
+
   let spawnedServer = ''   // the engine the running helper was started from (opts.paths.server then)
   function ensure() {
+    // a helper already told to quit is never handed a new job: it would fail with it (review 2026-12-20). It had no job
+    // when told to quit, so it is let go (it leaves on its own) and a fresh one starts
+    retireQuitting()
     if (child) return child
     if (crashes >= MAX_CRASHES) throw new Error('helper crashed ' + crashes + ' times, off until restart')
+    // its files are being replaced or pruned (Settings or the automatic engine update): nothing starts on them (review 2026-12-20)
+    if (opts.installing && opts.installing()) throw Object.assign(new Error('the helper is being installed or updated'), { code: 'installing' })
     if (!installedFn()) throw new Error('sonata-align is not installed (Settings → Precise timing → Install)')
     const p = opts.paths
     const cpu = !!cpuOnly()
@@ -577,6 +590,7 @@ function createAlignHelper(opts, deps = {}) {
     /** -> pong { version, device, gpu?, models } */
     ping() {
       const id = '__ping' + (++pingN)
+      retireQuitting()   // before its slot: the fresh helper's pings start empty
       pings.push(id)
       // error: PASSES-ON — rethrown to askAlignStatus (main.js), which shows it in Settings
       // a ping that failed while its helper still runs keeps its slot in `pings`: a late pong is dropped
@@ -642,6 +656,8 @@ function createAlignHelper(opts, deps = {}) {
       if (pending.size) releasing = true
       else { if (idle) { clearT(idle); idle = null } quit() }
     },
+    /** Gaming guard: the game ended. A quit asked for by release() and not done yet is called off. */
+    resume() { releasing = false },
     /** A lyric view opened or the last one closed: the idle limit follows (main.js lyrics feed). */
     viewsChanged() { if (child && !pending.size && quitting !== child) armIdle() },
     /**
@@ -658,9 +674,12 @@ function createAlignHelper(opts, deps = {}) {
       if (head.language) msg.language = head.language
       if (head.duration) msg.duration = head.duration
       // first play: each line's notes (and Expressive words) ride with its words (engine feature "stream-notes")
-      if (head.notes && features && features.includes('stream-notes')) msg.want = ['notes'].concat(wantFor(opts.want ? opts.want() : [], features) || [])
+      // a helper not yet answered (just started again: an idle quit, an update, a crash) asks by the last helper's features
+      // (review 2026-12-20: its first stream went out without notes and singers)
+      const feats = features || known
+      if (head.notes && feats && feats.includes('stream-notes')) msg.want = ['notes'].concat(wantFor(opts.want ? opts.want() : [], feats) || [])
       // who sings each line, by ear (engine feature "stream-singers"): the voices the credits name
-      if (head.singers >= 2 && features && features.includes('stream-singers')) msg.singers = head.singers
+      if (head.singers >= 2 && feats && feats.includes('stream-singers')) msg.singers = head.singers
       const done = request(id, [msg], quietMs, on, true)
       let open = true
       const send = (m) => {
@@ -681,6 +700,14 @@ function createAlignHelper(opts, deps = {}) {
     /** The band pass (engine 0.2.41): the song's whole recording (wav) written out by instrument, in the background,
      * yielding to the look-ahead. -> { notes: [[t, end, midi, label], ...] }; rejects with code 'no-model' / 'busy'. */
     band(id, wav) { return request(id, [{ cmd: 'band', id, wav }], BAND_TIMEOUT_MS) },
+    /** Gaming guard (review 2026-12-20): the band pass stops now (engine 0.2.42+), freeing the graphics card; its
+     * promise rejects with code 'cancelled'. A pass not running: nothing. */
+    cancelBand(id) {
+      if (!pending.has(id)) return
+      // error: NOT-WORTH — a closed pipe: the helper is gone and the pass with it; the job fails below either way
+      if (child) { try { child.stdin.write(JSON.stringify({ cmd: 'cancel', id }) + '\n') } catch (e) {} }
+      fail(id, Object.assign(new Error('cancelled'), { code: 'cancelled' }))
+    },
     /** Separate once per song: drop that song's kept sections in the helper (queued behind its jobs; no reply). */
     forget(song) {
       if (!child || quitting === child) return
@@ -699,6 +726,8 @@ function createAlignHelper(opts, deps = {}) {
       try { c.kill() } catch (e) {}
     },
     get running() { return !!child },
+    /** A job is open (an automatic engine update waits until none is: review 2026-12-20). */
+    get busy() { return pending.size > 0 },
     /** Whether the engine said it serves a feature (its last pong, e.g. 'expr'); false before any pong. */
     serves(feature) { return !!known && known.includes(feature) },
     /** Whether any helper process answered a ping yet (serves() is only meaningful then). */
