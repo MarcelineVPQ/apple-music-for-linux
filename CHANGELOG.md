@@ -7,6 +7,18 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.158-dev.1] — Song endings no longer cut
+
+### Fixed
+- **A song that ends by itself is no longer taken for a skip.** At a song change, the next song's first position update
+  can come before the player names the new song: the old song then read as being near its start, the change was
+  taken for a skip, and the old song's last fraction of a second was thrown away. A song seen in its last 1.5 s is
+  now remembered as ending until the song changes (or a seek moves it back), so its ending always plays out.
+
+### Removed
+- **The second of quiet between songs (0.15.157)** is gone again: with endings no longer cut, songs follow each other
+  as they did, and albums that run from one track into the next stay unbroken.
+
 ## [0.15.157-dev.1] — A breath between songs
 
 ### Changed

@@ -25,6 +25,11 @@ function mainWorld(endS) {
   document.__sonataLookahead = true
   let lastPos = 0
   let lastDur = 0
+  // 0.15.158 (Marcy 2026-12-20: song endings cut): a song seen in its last END_S s is remembered as ending until the song
+  // changes or a seek moves it back: the next song's first time update can come before MusicKit names the new song
+  // (its position near 0 while the old song is still named), which read as a skip and cut the old song's ending
+  let endingId = ''
+  const itemId = (it) => String((it && it.id) || '')
   const send = (o) => {
     /* error: NOT-WORTH — a page without a document element can't be told; the next event tries again */
     try {
@@ -39,17 +44,20 @@ function mainWorld(endS) {
       const it = mk.nowPlayingItem
       lastPos = mk.currentPlaybackTime || 0
       lastDur = it && it.attributes && it.attributes.durationInMillis ? it.attributes.durationInMillis / 1000 : 0
+      if (lastDur > 0 && lastPos >= lastDur - endS) endingId = itemId(it)
     } catch (e) {}
   }
   /* lifetime: OK — capture listeners on Apple's document, once per page load (the guard above), gone with it */
   document.addEventListener('timeupdate', remember, true)
   document.addEventListener('ended', () => { lastPos = lastDur }, true)
+  // a seek back from the ending: no longer ending (a seek to 0:00 then a skip is a skip)
+  document.addEventListener('seeking', (e) => { if (e.target && e.target.currentTime < lastDur - endS) endingId = '' }, true)
   const hook = (mk) => {
     /* lifetime: OK — one MusicKit listener per page load (its instance lives as long as the page) */
     mk.addEventListener('nowPlayingItemDidChange', () => {
       const it = mk.nowPlayingItem
       const a = (it && it.attributes) || {}
-      const natural = lastDur > 0 && lastPos >= lastDur - endS
+      const natural = (lastDur > 0 && lastPos >= lastDur - endS) || (endingId !== '' && endingId !== itemId(it))
       const kind = String((it && it.type) || (a.playParams && a.playParams.kind) || '')
       const held = !!(window.__sonataLaHold && natural)
       send({ ev: 'item', natural, held, pos: lastPos, prevDur: lastDur, kind, title: a.name || '', artist: a.artistName || '', isrc: String(a.isrc || ''), duration: a.durationInMillis ? a.durationInMillis / 1000 : 0, id: String((it && it.id) || '') })
@@ -57,6 +65,7 @@ function mainWorld(endS) {
       if (held) { try { mk.pause() } catch (e) {} }
       lastPos = 0
       lastDur = 0
+      endingId = ''
     })
   }
   /* loop: SERIAL-REQUIRED — retry until MusicKit is configured · every 500 ms · at most 120 tries (60 s) · stops when hooked */

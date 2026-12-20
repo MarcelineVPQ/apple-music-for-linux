@@ -25,9 +25,7 @@ const MAX_RESTARTS = 3         // a helper that dies is started again at most th
 const RESTART_MS = 5000
 const DRAIN_SLACK_MS = 1500    // a drain waits D + this for "drained", then the player goes on anyway
 const ROUTE_DEBOUNCE_MS = 50
-// 0.15.157 (Marcy 2026-12-20: songs should settle before the next one starts): after a song ends by itself and its
-// ending has played out, the next song waits this long (silence) before it starts
-const SETTLE_MS = 1000
+
 const LOAD_SEEK_MS = 2000      // a seek to the start this soon after an item change is the new song loading
 const LOAD_SEEK_S = 0.5
 const CONFIRM_MS = 100         // a gate the player hasn't confirmed this soon is opened anyway (never a silent verse)
@@ -563,10 +561,11 @@ function createLookahead(deps) {
   // --- helper events ---
   function onHelperEvent(e) {
     if (e.name === 'drained' && holding) {
-      log('hold: the old song\'s ending played out (drained): the new song restarts from 0:00 after ' + SETTLE_MS + ' ms')
+      log('hold: the old song\'s ending played out (drained): the new song restarts from 0:00')
       holding = false
       if (drainTimer) { clearTimeout(drainTimer); drainTimer = null }
-      settle(() => { gated = true; armConfirm(); deps.player('seek0play') })
+      gated = true; armConfirm()
+      deps.player('seek0play')
     } else if (e.name === 'auto-resume') log('the player played on after a pause Sonata missed: resumed')
     else if (e.name === 'gate-timeout') { gated = false; log('the player never confirmed a seek: the gate opened after its timeout') }
   }
@@ -614,8 +613,6 @@ function createLookahead(deps) {
     // and dropped the second of the song already in it. The named one, within LOAD_SEEK_MS at the same delay, only
     // names it.
     const naming = ev.ev === 'item' && itemUntitled && now() - itemAt < LOAD_SEEK_MS && !ev.natural
-    // a newer song change replaces a pending start (a skip during the settle: the skipped-to song is not held)
-    if (ev.ev === 'item' && settleTimer) { clearTimeout(settleTimer); settleTimer = null }
     if (ev.ev === 'item') { itemAt = now(); itemUntitled = !ev.title && !ev.id; prevMs = song.ms }
     if (ev.ev === 'play' || ev.ev === 'item') route()   // a new stream may have come with it
     const oldMs = song.ms
@@ -654,7 +651,7 @@ function createLookahead(deps) {
     // loop: SERIAL-REQUIRED — the helper applies its commands in the order sent
     for (const c of r.cmds) send(c)
     if (ev.ev !== 'item' || !ev.held) return
-    if (r.hold !== 'drain') { log('hold: the new song starts after ' + SETTLE_MS + ' ms (its ending plays out in the delay meanwhile)'); settle(() => deps.player('resume')); return }
+    if (r.hold !== 'drain') { log('hold: player resumed at once'); deps.player('resume'); return }
     // the old song's tail plays out (at most its delay), then the new song from its start; a lost
     // "drained" never holds the player longer than that
     holding = true
@@ -665,16 +662,9 @@ function createLookahead(deps) {
       if (!holding) return
       log('hold: no "drained" from the helper within ' + (oldMs + DRAIN_SLACK_MS) + ' ms: the new song restarts from 0:00 anyway')
       holding = false
-      settle(() => { gated = true; armConfirm(); deps.player('seek0play') })
+      gated = true; armConfirm()
+      deps.player('seek0play')
     }, oldMs + DRAIN_SLACK_MS)
-  }
-
-  // the next song's start, SETTLE_MS after the old one's ending (one pending at a time; a newer song change replaces it)
-  // lifetime: OK — one one-shot timer, replaced by the next song change, cleared by stop()
-  let settleTimer = null
-  function settle(go) {
-    if (settleTimer) clearTimeout(settleTimer)
-    settleTimer = setTimeout(() => { settleTimer = null; go() }, SETTLE_MS)
   }
 
   /** Sonata's own controls (rail, mini player, shortcuts) act on the heard stream first. */
@@ -705,7 +695,6 @@ function createLookahead(deps) {
     if (restartTimer) { clearTimeout(restartTimer); restartTimer = null }
     if (routeTimer) { clearTimeout(routeTimer); routeTimer = null }
     if (drainTimer) { clearTimeout(drainTimer); drainTimer = null }
-    if (settleTimer) { clearTimeout(settleTimer); settleTimer = null }
     if (confirmTimer) { clearTimeout(confirmTimer); confirmTimer = null }
     if (boundaryTimer) { clearTimeout(boundaryTimer); boundaryTimer = null }
     if (holding) { holding = false; deps.player('resume') }
@@ -794,7 +783,7 @@ function sonataStream(list, sinks, pids, pick) {
 }
 
 module.exports = { wanted,
-  DELAYS, SINK, OUT_NODE, MAX_RESTARTS, SETTLE_MS,
+  DELAYS, SINK, OUT_NODE, MAX_RESTARTS,
   delayOf, availability, learnState, decide, engineState, statusText, exitText, heardClock, commandsFor, parseLine, cleanEvent,
   sonataStream, createDelayLine, createLookahead
 }

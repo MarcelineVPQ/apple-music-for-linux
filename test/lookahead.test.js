@@ -277,6 +277,25 @@ test('page main world: a natural item change is reported before the player is he
   listeners.nowPlayingItemDidChange()
   assert.equal(JSON.parse(calls[2].slice(5)).natural, false)
   assert.equal(calls.length, 3)
+  // 0.15.158: the old song reached its ending, then the next song's first update (position near 0) came while the old
+  // song was still named: still an ending, not a skip
+  mk.nowPlayingItem = { id: 'c3', type: 'songs', attributes: { name: 'Third', artistName: 'C', durationInMillis: 175000 } }
+  mk.currentPlaybackTime = 174.6
+  doc.emit('timeupdate')
+  mk.currentPlaybackTime = 0.2
+  doc.emit('timeupdate')
+  mk.nowPlayingItem = { id: 'd4', type: 'songs', attributes: { name: 'Fourth', artistName: 'D', durationInMillis: 200000 } }
+  listeners.nowPlayingItemDidChange()
+  assert.equal(JSON.parse(calls[3].slice(5)).natural, true)
+  // a seek back from the ending, then a change: a skip
+  mk.currentPlaybackTime = 199
+  doc.emit('timeupdate')
+  doc.emit('seeking', { target: { currentTime: 10 } })
+  mk.currentPlaybackTime = 10
+  doc.emit('timeupdate')
+  mk.nowPlayingItem = { id: 'e5', type: 'songs', attributes: { name: 'Fifth', artistName: 'E', durationInMillis: 200000 } }
+  listeners.nowPlayingItemDidChange()
+  assert.equal(JSON.parse(calls[calls.length - 1].slice(5)).natural, false)
 })
 
 // --- the controller, with a fake helper ---
@@ -461,36 +480,20 @@ test('controller: delayed into learned at a natural end: the tail drains, then t
   assert.deepEqual(w.sent.slice(-1), ['track 0'])
   assert.deepEqual(w.player, [])
   w.emitHelper({ kind: 'ev', name: 'drained' })
-  assert.deepEqual(w.player, [])                   // 0.15.157: the song settles first
-  await new Promise((r) => setTimeout(r, LA.SETTLE_MS + 50))
   assert.deepEqual(w.player, ['seek0play'])
   w.la.pageEvent({ ev: 'playing' })
   assert.deepEqual(w.sent.slice(-1), ['open'])
   w.la.stop()
 })
 
-test('controller: delayed into delayed at a natural end: the held player plays on after the settle pause', async () => {
+test('controller: delayed into delayed at a natural end: the held player plays on at once', async () => {
   const w = fakeWorld()
   w.la.start()
   await settle()
   w.la.pageEvent({ ev: 'item', natural: false, title: 'A' })
   w.la.pageEvent({ ev: 'item', natural: true, held: true, title: 'B' })
   assert.deepEqual(w.sent.slice(-1), ['track ' + MS])
-  assert.deepEqual(w.player, [])                   // 0.15.157: SETTLE_MS of quiet between the songs first
-  await new Promise((r) => setTimeout(r, LA.SETTLE_MS + 50))
   assert.deepEqual(w.player, ['resume'])
-  w.la.stop()
-})
-
-test('controller: a skip during the settle pause: the pending start is dropped', async () => {
-  const w = fakeWorld()
-  w.la.start()
-  await settle()
-  w.la.pageEvent({ ev: 'item', natural: false, title: 'A' })
-  w.la.pageEvent({ ev: 'item', natural: true, held: true, title: 'B' })
-  w.la.pageEvent({ ev: 'item', natural: false, title: 'C' })
-  await new Promise((r) => setTimeout(r, LA.SETTLE_MS + 50))
-  assert.deepEqual(w.player, [])
   w.la.stop()
 })
 
