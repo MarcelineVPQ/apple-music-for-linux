@@ -228,9 +228,9 @@ function setup(helperImpl, extra = {}) {
       return l
     },
     helper, store, send: (c, p) => sent.push([c, p]), now: () => nowMs, log: (m) => logs.push(m), latency: 0, paused: extra.paused, slow: extra.slow,
-    streamFirst: extra.streamFirst, setTimeout: extra.setTimeout, clearTimeout: extra.clearTimeout, notes: extra.notes, singerNames: extra.singerNames
+    streamFirst: extra.streamFirst, setTimeout: extra.setTimeout, clearTimeout: extra.clearTimeout, notes: extra.notes, singerNames: extra.singerNames, drumsMissing: extra.drumsMissing
   })
-  return { s, listeners, sent, logs, store, calls, setNow: (v) => { nowMs = v } }
+  return { s, listeners, sent, logs, store, calls, helperRef: helper, setNow: (v) => { nowMs = v } }
 }
 
 // plays the song from `from` to `to` s at 500 ms ticks, 0.1 s chunks (rate 22050)
@@ -1036,4 +1036,24 @@ test('session, voice prints: a single-artist stream asks for one voice with the 
   const m = env.sent.filter((x) => x[0] === 'lyrics-singers').pop()
   assert.deepEqual(m[1].names, ['Billie Joe Armstrong'])
   assert.deepEqual(m[1].lines, { 0: 1 })
+})
+
+// 0.15.134: every song gets its drum line; a song with nothing else to measure is recorded for its drums only
+test('session, drum line: a song with nothing to measure and no drums kept is separated section by section for its drums', async () => {
+  const seps = []
+  const sent = []
+  const env = setup(null, { drumsMissing: () => true })
+  // Apple's own word timing: nothing to align, nothing to measure; only the drum line is missing
+  const raw = RAW.map((l, i) => Object.assign({}, l, { words: ALIGNED_WORDS[i] }))
+  // the setup's helper gets a separate that answers with drum hits
+  const h = env.helperRef
+  h.separate = async (id, msgs) => { seps.push(id); return { kept: true, drums: [[1.0, 0], [1.5, 1]] } }
+  env.s.setLyrics('Known|Artist', 'Known', 'Artist', raw, true, { duration: 25, lookahead: 0 })
+  assert.ok(env.logs.some((l) => /recording "Known" for its drum line/.test(l)), env.logs.join('\n'))
+  play(env, 0, 26)
+  env.s.setLyrics('Other|Artist', 'Other', 'Artist', raw, false, { duration: 25 })
+  for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r))
+  assert.ok(seps.length >= 1)
+  assert.ok(env.sent.some((x) => x[0] === 'lyrics-drums' && x[1].key === 'Known|Artist' && x[1].hits.length === 2))
+  void sent
 })

@@ -7,6 +7,14 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.134-dev.1] — Every song gets its drum line
+
+### Fixed
+- **Every song gets its drum line.** A song with nothing left to measure (Apple's own word timing, or learned
+  already) never brought drum hits. Now any song with no drum hits kept is recorded for its drums only: each part is
+  separated as it plays and its hits go straight to the lanes, then kept for every later play. Word timing, the song
+  clock and look-ahead are untouched. Needs Precise timing engine 0.2.32 or newer.
+
 ## [0.15.133-dev.1] — Drum lanes on songs you've played before
 
 ### Fixed

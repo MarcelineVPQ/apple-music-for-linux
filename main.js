@@ -51,6 +51,9 @@ function getSingerNames() {
   return singerNames
 }
 function getDrumStore() { if (!drumStore) drumStore = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), 'drum-hits')); return drumStore }
+// cache: OK — key=none (one store); invalidated=never; bound=one store for the app's life
+let bassStore = null
+function getBassStore() { if (!bassStore) bassStore = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), 'bass-notes'), { bass: true }); return bassStore }
 const { createCssReplacer } = require('./css-replacer');
 const updateFeed = require('./update-feed');
 const versionDisplay = require('./version-display');   // every version, channel and product name people read
@@ -809,6 +812,12 @@ function getAlignSession() {
           if (!fresh.length) return
           msg = { key: msg.key, hits: fresh, add: true }
         }
+        // the bass notes (engine 0.2.33): kept per song the same way, only the new ones go to the view
+        if (channel === 'lyrics-bass' && msg) {
+          const fresh = getBassStore().add(msg.key, msg.notes)
+          if (!fresh.length) return
+          msg = { key: msg.key, notes: fresh, add: true }
+        }
         sendLyrics(channel, msg)
       },
       now: () => performance.now(),
@@ -816,7 +825,8 @@ function getAlignSession() {
       engine: alignEngineVersion(),
       // a plain song placed from the audio while on screen: the next tick sends its lyrics again
       resend: (key) => { if (lyricsKey === key) lyricsKey = null },
-      singerNames: (artist) => getSingerNames().known(artist),   // the artist's singer already looked up (voice prints)
+      singerNames: (artist) => getSingerNames().known(artist),
+      drumsMissing: (key) => !getDrumStore().get(key).length,   // every song gets its drum line (align-session drumsOnly)   // the artist's singer already looked up (voice prints)
       paused: () => alignPaused(),
       slow: alignSlow,
       // 0.15.102: singer recognition research (Marcy 2026-12-18: who sings each line, by ear): Development builds keep the
@@ -1851,6 +1861,7 @@ async function lyricsTick() {
     exprNoteSent = ''
     // the song's drum hits (rhythm-game lanes), heard on an earlier play
     sendLyrics('lyrics-drums', { key, hits: getDrumStore().get(key), add: false })
+    sendLyrics('lyrics-bass', { key, notes: getBassStore().get(key), add: false })
     // the singer's name above the first sung line (any player: from the artist's name, not Apple's credits); a song
     // with featured singers gets its names from the heard voices instead (align-session.js)
     if (state.artist && !/[([]\s*(feat\.?|ft\.?|featuring|with)\s/i.test(state.title || '')) {

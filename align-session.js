@@ -968,6 +968,11 @@ function createAlignSession(deps) {
       if (Array.isArray(msg.hits) && msg.hits.length) deps.send('lyrics-drums', { key: s.key, hits: msg.hits, add: true })
       return
     }
+    // the bass notes heard this hop (engine 0.2.33): the band's bass lane
+    if (msg.type === 'bass') {
+      if (Array.isArray(msg.notes) && msg.notes.length) deps.send('lyrics-bass', { key: s.key, notes: msg.notes, add: true })
+      return
+    }
     if (msg.type === 'singers') {
       if (song !== s) return
       // voices recognised from the engine's voice prints (0.2.31): { voice: name }, the name heard replaces the credited one
@@ -1282,8 +1287,9 @@ function createAlignSession(deps) {
           if (result && result.kept) s.kept.add(sec.from)
           // engine 0.2.32: the section's drum hits (rhythm-game lanes on a learned song, which never streams)
           if (result && Array.isArray(result.drums) && result.drums.length) deps.send('lyrics-drums', { key: s.key, hits: result.drums, add: true })
+          if (result && Array.isArray(result.bass) && result.bass.length) deps.send('lyrics-bass', { key: s.key, notes: result.bass, add: true })
           log('separated ' + what + ' of "' + s.title + '" for its notes in ' + ((deps.now() - started) / 1000).toFixed(1) + ' s')
-          if (result && result.kept && !s.cancelled && sectionAsked() && deps.helper.pitch) return sectionPitch(s, req.offset, what, sec)
+          if (result && result.kept && !s.cancelled && !s.drumsOnly && sectionAsked() && deps.helper.pitch) return sectionPitch(s, req.offset, what, sec)
           return null
         })
         .catch((e) => {   // error: LOGGED-OK — see above
@@ -1360,6 +1366,7 @@ function createAlignSession(deps) {
   function due(s, time, final) {
     let job = null
     // given times, left before the end (a skip, the view closed): no notes this time; jobs still queued are skipped
+    if (s.drumsOnly && final) { log('drum line of "' + s.title + '": every heard section sent'); wrapUp(s); return null }
     if (s.given && final && !heardWhole(s)) {
       s.cancelled = true
       closeStream(s, true)
@@ -1409,6 +1416,7 @@ function createAlignSession(deps) {
       wrapUp(s)
       return job
     }
+    if (s.drumsOnly) { wrapUp(s); return job }
     if (s.given) {
       if (heardWhole(s)) job = submitGivenNotes(s)
       else { s.cancelled = true; log('no sheet notes for "' + s.title + '" this time: it was not heard to the end'); unfinished(s) }
@@ -1452,6 +1460,19 @@ function createAlignSession(deps) {
      * ended). Recording starts for line-only lyrics that aren't fully aligned yet.
      */
     setLyrics(key, title, artist, raw, enabled, info) {
+      this.timeSong(key, title, artist, raw, enabled, info)
+      // 0.15.134 (Marcy 2026-12-19: every song needs its drum line): a song with nothing else to measure and no drum hits
+      // kept yet is recorded for its drums only: each section separated as it is heard, its hits to the lanes; no
+      // notes, no word timing, nothing about the song's clock or look-ahead changes
+      if (!enabled || song || !deps.drumsMissing || !deps.helper.separate || !deps.drumsMissing(key)) return
+      const secs = fitToSong(lyricSpan(raw), sections(raw), info && info.duration).secs
+      if (!secs.length) return
+      log('recording "' + title + '" for its drum line')
+      song = { id: 's' + (++songs), key, title, artist, raw, hash: lyricsHash(raw), span: lyricSpan(raw), secs, secCount: secs.length, skip: new Set(), next: 0, buf: createSongBuffer({ rate }), sent: false, failed: false, entry: null, kept: new Set(), finalQueued: false, fills: 0, wholeDone: true, need: null, notesQueued: false, info: info || {}, given: true, drumsOnly: true, cancelled: false,
+        lookahead: 0, stream: null, streamFailed: '', wordsKnown: true }
+    },
+    /** What setLyrics measures for the song (word timing, notes, look-ahead); the drum line comes after it. */
+    timeSong(key, title, artist, raw, enabled, info) {
       // error: NOT-WORTH — streamNews only resolves waiters (no throw)
       if (streamWaiters.length) Promise.resolve().then(() => streamNews(true))
       if (song && song.key === key) return
@@ -1506,6 +1527,7 @@ function createAlignSession(deps) {
       // heard); no section jobs, no whole-song pass, nothing stored: the guess is replaced while it plays.
       if (complete && !notesOnly && have.missed && have.missed.length && info && info.lookahead > 0) {
         log('streaming ' + have.missed.length + ' missed line(s) of "' + title + '" (look-ahead)')
+        // loop: NOT-WORTH — the song's sections (≤ ~10) · once per track change (setLyrics), not per tick
         song = { id: 's' + (++songs), key, title, artist, raw, hash, span: fitted.span, secs, secCount: secs.length, skip: new Set(secs.map((sec) => sec.from)), next: 0, buf: createSongBuffer({ rate }), sent: false, failed: false, entry: have, kept: new Set(), finalQueued: false, fills: have.fills || 0, wholeDone: true, need: null, notesQueued: false, info, storeKey: found.key, rec: found.song,
           lookahead: info.lookahead, stream: null, streamFailed: '', wordsKnown: false, wordsFor: new Set(have.missed), missedOnly: true }
         song.slow = false
@@ -1513,8 +1535,10 @@ function createAlignSession(deps) {
       }
       if (complete && !notesOnly) return
       // notes only: no section jobs (a one-section song's section is its whole-song job)
+      // loop: NOT-WORTH — the song's sections (≤ ~10) · once per track change (setLyrics), not per tick
       const skip = notesOnly ? new Set(secs.length > 1 ? secs.map((sec) => sec.from) : [])
         : new Set(have ? (have.done || []).filter((from) => !refill.some((sec) => sec.from === from)) : [])
+      // loop: NOT-WORTH — the song's sections (≤ ~10) · once per track change
       if (!notesOnly && !secs.some((sec) => !skip.has(sec.from))) return
       const fills = refill.length ? (have.fills || 0) + 1 : (have && have.fills) || 0
       const wholeDone = !notesMissing && !!(have && have.whole)
