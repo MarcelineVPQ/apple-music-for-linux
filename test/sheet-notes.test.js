@@ -1083,3 +1083,10 @@ test('band lanes: a late add of an older song never replaces the current song\'s
   }
   assert.doesNotMatch(ui, /if \(!d\.add \|\| d\.key !== /)
 })
+
+// 2026-12-20: setState's own `const drawn` hid the band's `let drawn`, so clearing it for a song with nothing to draw
+// threw ("Assignment to constant variable") and the last song's notes stayed on the staff (since 2026-10-18)
+test('band: setState never declares a name that hides the band\'s drawn state', () => {
+  const src = require('fs').readFileSync(require.resolve('../sheet-notes-ui.js'), 'utf8')
+  assert.equal((src.match(/\b(let|const|var)\s+drawn\b/g) || []).length, 1, 'one drawn, the band\'s own')
+})

@@ -1135,3 +1135,23 @@ test('session, look-ahead: a drum-line stream ends when its song ends or another
     assert.equal(st.ended + st.cancelled, 1, 'played to ' + to + ' s: the stream was ended or cancelled')
   }
 })
+
+// 2026-12-20 (Marcy: no lyrics never means no instruments): a song with no lyrics is still recorded for its band, cut by
+// time (the engine's look-ahead stream needs timed lyrics, so never streamed), its drums sent and its recording kept
+test('session, no lyrics: the band is recorded by time sections, never streamed, and the recording kept', async () => {
+  const seps = []
+  const kept = []
+  const env = setup(null, { drumsMissing: () => true, bandMissing: () => true, keepAudio: (meta, pcm) => kept.push(meta.key) })
+  env.helperRef.separate = async (id) => { seps.push(id); return { kept: true, drums: [[1.0, 0]] } }
+  let streamed = 0
+  env.helperRef.stream = () => { streamed++; return { promise: new Promise(() => {}) } }
+  env.s.setLyrics('Inst|Artist', 'Inst', 'Artist', [], true, { duration: 70, lookahead: 3000 })
+  assert.ok(env.logs.some((l) => /recording "Inst" for its drum line and band \(no lyrics: by time\)/.test(l)), env.logs.join('\n'))
+  play(env, 0, 71)
+  env.s.setLyrics('Other|Artist', 'Other', 'Artist', [], false, { duration: 25 })
+  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r))
+  assert.equal(streamed, 0)
+  assert.ok(seps.length >= 2, 'its 30 s sections separated: ' + seps.length)
+  assert.ok(env.sent.some((x) => x[0] === 'lyrics-drums' && x[1].key === 'Inst|Artist'))
+  assert.deepEqual(kept, ['Inst|Artist'])
+})

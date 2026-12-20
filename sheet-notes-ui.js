@@ -701,9 +701,9 @@ function createSheetBand(opts) {
     lay = doc2 ? M.layout(doc2, gated) : null
     m = M.mode(Object.assign({}, s, { doc: doc2, gate: gated, pitch: pieces }))
     root.dataset.mode = m.band
-    const drawn = m.band === 'notes' || m.band === 'line'
+    const showsStaff = m.band === 'notes' || m.band === 'line'
     const place = s.place === 'over' ? 'over' : 'band'
-    root.classList.toggle('over', drawn && place === 'over')
+    root.classList.toggle('over', showsStaff && place === 'over')
     // the placement buttons and the staff always show while Sheet notes is on (Marcy 2026-10-18: never hidden
     // arbitrarily): a song with nothing to draw gets an empty staff and its message
     placeSeg.hidden = false

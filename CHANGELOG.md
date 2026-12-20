@@ -7,6 +7,16 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.150-dev.1] — The band plays songs without lyrics; the last song's notes clear
+
+### Fixed
+- **A song with no lyrics still gets its band.** Its drums, bass and other instruments were skipped, because the band's
+  recording was cut along the lyrics and there were none. Such a song is now recorded in 30-second stretches, so its
+  instruments show and its whole band is written out like any other song's.
+- **The last song's notes no longer stay on the staff.** When the next song had nothing to draw (no lyrics, for
+  example), the staff hit an error before clearing and kept the previous song's notes and words. Broken since
+  0.15.50.
+
 ## [0.15.149-dev.1] — Montage photos for more artists; MusicBrainz asked politely
 
 ### Fixed

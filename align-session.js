@@ -168,6 +168,17 @@ function fitToSong(span, secs, duration) {
   return { span: span ? fit(span) : span, secs: secs.map(fit) }
 }
 
+// a song with no timed lyrics (none found, or an instrumental) is still recorded for its band (Marcy 2026-12-20: no
+// lyrics never means no instruments): its whole length in sections of WHOLE_SEC s, numbered (no lyric lines in them)
+const WHOLE_SEC = 30
+function wholeSongSections(duration) {
+  const d = Number(duration) > 0 ? Math.min(Number(duration), MAX_SECONDS) : 0
+  const out = []
+  // loop: NOT-WORTH — a song's length in 30 s steps (≤ 30) · once per song without lyrics
+  for (let i = 0, t = 0; t < d - 1; i++, t += WHOLE_SEC) out.push({ from: i, to: i, start: t, end: Math.min(d, t + WHOLE_SEC), at: Math.min(d, t + WHOLE_SEC) + TAIL_PAD })
+  return out
+}
+
 function lyricSpan(lines) {
   // loop: NOT-WORTH — the song's lines (tens) · once per track change (setLyrics)
   const synced = (lines || []).filter((l) => l.t != null)
@@ -1497,11 +1508,13 @@ function createAlignSession(deps) {
       // 0.15.145: also a song whose whole band (the band pass) is not written out yet: recorded, its recording kept at its end
       const band = !!(deps.bandMissing && deps.bandMissing(key))
       if (!enabled || song || !deps.drumsMissing || !deps.helper.separate || !(deps.drumsMissing(key) || band)) return
-      const secs = fitToSong(lyricSpan(raw), sections(raw), info && info.duration).secs
+      const noLyrics = !lyricSpan(raw)
+      const secs = noLyrics ? wholeSongSections(info && info.duration) : fitToSong(lyricSpan(raw), sections(raw), info && info.duration).secs
       if (!secs.length) return
-      const ahead = info && info.lookahead > 0 ? info.lookahead : 0
-      log((ahead ? 'streaming "' : 'recording "') + title + '" for its drum line' + (band ? ' and band' : ''))
-      song = { id: 's' + (++songs), key, title, artist, raw, hash: lyricsHash(raw), span: lyricSpan(raw), secs, secCount: secs.length, skip: new Set(), next: 0, buf: createSongBuffer({ rate }), sent: false, failed: false, entry: null, kept: new Set(), finalQueued: false, fills: 0, wholeDone: true, need: null, notesQueued: false, info: info || {}, given: true, drumsOnly: true, band, cancelled: false,
+      // (the engine's look-ahead stream needs timed lyrics: a song without them is separated section by section)
+      const ahead = !noLyrics && info && info.lookahead > 0 ? info.lookahead : 0
+      log((ahead ? 'streaming "' : 'recording "') + title + '" for its drum line' + (band ? ' and band' : '') + (noLyrics ? ' (no lyrics: by time)' : ''))
+      song = { id: 's' + (++songs), key, title, artist, raw, hash: lyricsHash(raw), span: noLyrics ? { start: 0, end: secs[secs.length - 1].end } : lyricSpan(raw), secs, secCount: secs.length, skip: new Set(), next: 0, buf: createSongBuffer({ rate }), sent: false, failed: false, entry: null, kept: new Set(), finalQueued: false, fills: 0, wholeDone: true, need: null, notesQueued: false, info: info || {}, given: true, drumsOnly: true, band, cancelled: false,
         // with look-ahead (0.15.138): the stream brings the whole song's drums and bass ahead of the hit line; no sections
         lookahead: ahead, stream: null, streamFailed: '', wordsKnown: true }
     },

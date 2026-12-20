@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.150-dev.1" date="2026-12-20" type="development">
+      <description>
+        <p>The band plays songs without lyrics; the last song's notes clear</p>
+      </description>
+    </release>
     <release version="0.15.149-dev.1" date="2026-12-20" type="development">
       <description>
         <p>Montage photos for more artists; MusicBrainz asked politely</p>
