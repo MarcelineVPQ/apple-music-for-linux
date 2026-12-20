@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.115-dev.1",
-  "file": "sonata-0.15.115-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.115-dev.1/sonata-0.15.115-dev.1-x86_64.AppImage",
-  "sha512": "43776d3a1552721878080a518c79d085b4ac6f572d6f2c9586720e7fd2dfa11edc2faa765e316630898d4c8e2c71cc8a8602d799aa756026e39e27d8e2d0d316",
-  "size": 127405259,
-  "date": "2026-12-19T23:53:37Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.115-dev.1",
-  "notes": "### Added\n- **A graphics card meter in the notes band.** Two thin bars beside the notes status: the card's use and its graphics memory, Sonata's own share in colour and other programs' in grey. Green while there is room, amber when the card is busy (70 %) or its memory nearly full (85 %), red when another program takes the card and precise timing waits for it. Hover for the numbers. NVIDIA cards; checked every 2 seconds, only while the band shows.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.115-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.116-dev.1",
+  "file": "sonata-0.15.116-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.116-dev.1/sonata-0.15.116-dev.1-x86_64.AppImage",
+  "sha512": "a5351d2656da64bb6cb1ffcaff3216445b94cdc8545b220a5e8c5d8b023774ccf7da0d0fce1099b42165a7deeb9f71319e7291e11fcd05289c442f0e4b7c7fd1",
+  "size": 127405213,
+  "date": "2026-12-20T00:05:55Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.116-dev.1",
+  "notes": "### Added\n- **Backing vocals light in their own colour.** The chorus and backing lines under a sung line now take a colour of their own, from the album's colours: readable in every theme and Glass, and kept apart from the singers' colours for every kind of colour vision. They stay smaller, in italics and marked with the arrow, so colour is never the only cue.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.116-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
