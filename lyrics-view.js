@@ -944,11 +944,26 @@ function createLyricsView(opts) {
   function applyHeard() {
     if (!heard || heard.key !== songKey || duetMarked) return
     let prev = 0
+    // 0.15.126 (Marcy 2026-12-19, "You Gon' Learn": the colour kept flipping on one rapper): the voice heard by ear
+    // changes only when the next heard line agrees; a lone line in another voice keeps the singer of the lines around it
+    const raw = lineEls.map((_, i) => Number(heard.lines[i]) || 0)
+    const kept = []
+    let cur = 0
+    // loop: NOT-WORTH — the song's lines (tens), once per singers message or re-layout
+    for (let i = 0; i < raw.length; i++) {
+      const v = raw[i]
+      if (v > 0 && v !== cur) {
+        let j = i + 1
+        while (j < raw.length && !raw[j]) j++
+        if (!cur || (j < raw.length && raw[j] === v)) cur = v
+      }
+      kept.push(v > 0 ? cur : 0)
+    }
     // loop: NOT-WORTH — the song's lines (tens), once per singers message (a few per song) or re-layout
     for (let i = 0; i < lineEls.length; i++) {
       const e = lineEls[i]
       if (!e || !e.el) continue
-      const v = Number(heard.lines[i]) || 0
+      const v = kept[i]
       const voice = v >= 2 && (v - 1) % 2 ? 'singer-2' : ''
       e.el.classList.toggle('singer-2', voice === 'singer-2')
       lineVoice[i] = voice

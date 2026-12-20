@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.126-dev.1] — One rapper, one colour
+
+### Fixed
+- **Singer colours heard by ear flipped between lines of the same rapper** ("You Gon' Learn"). A line now changes colour only when the next heard line agrees; a lone line heard in another voice keeps the singer of the lines around it.
+
 ## [0.15.125-dev.1] — Song endings play out, take two
 
 ### Fixed
