@@ -191,3 +191,12 @@ test('a newer notes model: its lines replace the older model\'s unless they cove
   assert.match(main, /notesRefineDue\(title, artist, hash\) \|\| notesUpgradeDue\(title, artist, hash\)/)
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'align-helper.js'), 'utf8'), /notesModel = typeof pong\.notes_model === 'string'/)
 })
+
+test('main: an upgrade play takes look-ahead\'s streamed expression even though its sections carry no model', () => {
+  // Marcy 2026-12-19, "Sure Shot" upgrade play: the saved expression (before the voice measures) stayed all play
+  const main = require('fs').readFileSync(require('path').join(__dirname, '..', 'main.js'), 'utf8')
+  assert.ok(main.includes("const partModel = part.model || (sec.stream && alignHelper ? alignHelper.notesModel : '')"))
+  assert.ok(main.includes('notesRefine.exprOlder(saved, partModel)'))
+  const R = require('../notes-refine')
+  assert.equal(R.exprOlder({ model: 'sonata-notes 2026-12-19' }, 'sonata-notes 2026-12-19d'), true)
+})

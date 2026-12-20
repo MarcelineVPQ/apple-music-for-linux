@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.122-dev.1] — New looks on the upgrade play
+
+### Fixed
+- **A song measured again with a newer engine kept its old expression all play,** so grit, breath, runs and autotune only appeared from the play after. Look-ahead's new measurements now replace the old ones line by line during that play.
+
 ## [0.15.121-dev.1] — Says why it paused
 
 ### Fixed

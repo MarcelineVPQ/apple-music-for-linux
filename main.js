@@ -1260,11 +1260,14 @@ function firstPlaySection(s, part, sec) {
   // expression is from an older notes model (0.15.107): then this play's measurements replace it line by line as they
   // come, the lines not heard yet keeping the old ones meanwhile
   let learned = !!(refining && refining.id === s.title + '|' + s.artist)
-  if (learned && part.model) {
+  // look-ahead's streamed sections carry no model: the engine's own (0.15.122; Marcy 2026-12-19, "Sure Shot" upgrade
+  // play: the stream's new expression never replaced the saved one from before the voice measures, so no grit showed)
+  const partModel = part.model || (sec.stream && alignHelper ? alignHelper.notesModel : '')
+  if (learned && partModel) {
     let saved = null
     // error: NOT-WORTH — a store read that throws: the learned expression stays (as before)
     try { saved = getSheetStore().get(s.title, s.artist) } catch (e) {}
-    if (saved && notesRefine.exprOlder(saved, part.model)) {
+    if (saved && notesRefine.exprOlder(saved, partModel)) {
       learned = false
       if (!firstPlay.expr && saved.expr) firstPlay.expr = saved.expr
     }
