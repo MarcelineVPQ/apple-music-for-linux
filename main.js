@@ -113,6 +113,7 @@ const dbusWire = require('./dbus-wire')
 const stageModel = require('./stage-model')
 const winBounds = require('./window-bounds')
 const songActions = require('./song-actions')
+const learnModel = require('./learn-model')
 const forgetSongLib = require('./forget-song')
 const { guardedSpawn } = require('./child-guard')   // long-lived children end with Sonata, even after a crash
 const nodeNet = require('net')   // Electron's `net` (above) is its HTTP client; this is Node's sockets
@@ -1689,6 +1690,70 @@ function lookaheadDecide(item) {
   console.log('look-ahead: "' + item.title + '": ' + (d.ms && d.why === 'notes' ? 'first play delayed ' + d.ms / 1000 + ' s (needs notes/expression)' : d.ms ? d.ms + ' ms (' + d.why + ')' : 'no delay (' + d.why + ')'))
   return d
 }
+// ---- Learn (0.15.163, Marcy 2026-12-20): a song, its album or Up Next played through once with the speakers silent
+// (the look-ahead's output at gain 0; the engine hears the music before it), every song learned as on a first play;
+// songs already learned are skipped (learn-model.js). One run at a time; Stop, the queue's end or look-ahead stopping
+// ends it, and the listener's volume comes back.
+const learner = learnModel.createLearner()
+// cache: OK — key=none (one item); invalidated=replaced on every look-ahead decision; bound=1
+let lastLookaheadItem = null   // the song look-ahead decided last (Up Next's run starts with it)
+// the look-ahead's decision for a new song, with Learn's: a learned song is skipped, one past the run ends it
+function learnDecide(item) {
+  lastLookaheadItem = item
+  const d = lookaheadDecide(item)
+  if (!learner.active) return d
+  const a = learner.song((item.title || '') + '|' + (item.artist || ''), d.why)
+  if (a === 'skip') {
+    console.log('learn: "' + item.title + '" already learned: skipped')
+    // lifetime: OK — one 400 ms one-shot per skipped song (the page settles on its new item first)
+    setTimeout(() => { if (learner.active && mainAlive()) appleWC().executeJavaScript('(() => { MusicKit.getInstance().skipToNextItem(); })();').catch((e) => console.error('learn: skip failed:', e.message)) }, 400)   // error: LOGGED-OK — the song is then heard (learned again) instead of skipped
+  } else if (a === 'done') {
+    // lifetime: OK — a 0 ms one-shot: the run ends after this decision returns
+    setTimeout(() => learnStop('done'), 0)
+  } else if (a === 'listen') {
+    console.log('learn: "' + item.title + '": ' + learnModel.statusText(learner.state))
+    stageSay({ kind: 'ok', text: learnModel.statusText(learner.state) })
+  }
+  return d
+}
+// the player script that starts a run: -> the number of songs in it
+function learnScript(what, id) {
+  const q = JSON.stringify(id || '')
+  if (what === 'song') return '(async () => { const mk = MusicKit.getInstance(); await mk.setQueue({ song: ' + q + ' }); await mk.play(); return 1; })();'
+  if (what === 'album') return '(async () => { const mk = MusicKit.getInstance(); await mk.setQueue({ album: ' + q + ' }); await mk.play(); return mk.queue && mk.queue.items ? mk.queue.items.length : 0; })();'
+  // Up Next from the song playing now, from its start (a song half heard is learned whole)
+  return '(async () => { const mk = MusicKit.getInstance(); const q = mk.queue; await mk.seekToTime(0); await mk.play(); return q && q.items ? q.items.length - Math.max(0, q.position) : 0; })();'
+}
+async function learnStart(what) {
+  if (learner.active) return
+  const info = stageInfo()
+  const id = what === 'song' ? info.id : what === 'album' ? (stageSong && stageSong.albumId) || '' : ''
+  if (what !== 'queue' && !songActions.safeId(id)) { stageSay({ kind: 'error', text: 'Learn: Apple Music doesn\'t name this ' + what + ' yet. Try again in a moment' }); return }
+  if (!lookaheadRuns() || !lookahead || !lookahead.setQuiet(true)) { stageSay({ kind: 'error', text: 'Learn needs look-ahead play running (Settings → Precise timing). Play a song first, then try again' }); return }
+  let n = 0
+  try { n = await appleWC().executeJavaScript(learnScript(what, id)) } catch (e) {   // error: SHOWN — the Studio's note says learning didn't start
+    lookahead.setQuiet(false)
+    stageSay({ kind: 'error', text: 'Learn couldn\'t start the player: ' + e.message })
+    return
+  }
+  learner.start(what, n)
+  console.log('learn: started (' + what + ', ' + learner.state.total + ' songs; speakers silent)')
+  // the song already decided before the run began (Up Next's song playing now) counts as the first
+  if (what === 'queue' && lastLookaheadItem) learnDecide(lastLookaheadItem)
+}
+function learnStop(why) {
+  if (!learner.active) return
+  const r = learner.stop()
+  const text = learnModel.doneText(r, why)
+  console.log('learn: ' + text)
+  // the player paused before the speakers come back: nothing of the next song is heard
+  const back = () => { if (lookahead) lookahead.setQuiet(false) }
+  if (mainAlive()) appleWC().executeJavaScript('(() => { MusicKit.getInstance().pause(); })();').then(back, (e) => { console.error('learn: pause failed:', e.message); back() })   // error: LOGGED-OK — the speakers come back regardless
+  else back()
+  stageSay({ kind: why === 'done' || why === 'stopped' ? 'ok' : 'error', text })
+  // lifetime: OK — shown and collected, no listeners kept (as notifyTrack's)
+  if (why !== 'stopped' && Notification.isSupported()) new Notification({ title: 'Sonata', body: text, silent: true }).show()
+}
 function lookaheadPlayer(action) {
   if (!mainAlive()) return
   const code = action === 'seek0play'
@@ -1707,7 +1772,7 @@ function getLookahead() {
   if (!lookahead) {
     lookahead = lookaheadLib.createLookahead({
       binary: lookaheadBinary(), socketPath: lookaheadSocket(), spawn: guardedSpawn, execFile, net: require('net'),
-      findStream: lookaheadStream, decide: lookaheadDecide, player: lookaheadPlayer, setHold: lookaheadHold,
+      findStream: lookaheadStream, decide: learnDecide, player: lookaheadPlayer, setHold: lookaheadHold,
       // the listener's volume: the one held when Sonata last ended (the player still at full), else the player's
       readVolume: () => (settings.heldVolume != null ? Promise.resolve(settings.heldVolume) : mainAlive() ? appleWC().executeJavaScript('(() => MusicKit.getInstance().volume)()') : Promise.resolve(NaN)),
       playerVolume: (v) => { playerVolumeSet(v); settingsHeldVolume(v === 1 ? lookahead && lookahead.volume : null) },
@@ -2286,7 +2351,7 @@ ipcMain.on('stage-command', (event, command, value) => {
     else songAct('link', stageSong, stageDone)
   }
   else if (c.command === 'song-album' || c.command === 'song-artist') stageOpenPage(c.command === 'song-album' ? 'album' : 'artist')
-  else if (c.command === 'song-more') stageMenu(songMenuItems(stageInfo(), lyricsWindow, ['cover', 'liner', '-', 'share'].concat(forgetOffered() ? ['-', 'forget'] : []), stageDone), c.value)
+  else if (c.command === 'song-more') stageMenu(songMenuItems(stageInfo(), lyricsWindow, ['learn', '-', 'cover', 'liner', '-', 'share'].concat(forgetOffered() ? ['-', 'forget'] : []), stageDone), c.value)
   else if (c.command === 'song-playlists') stagePlaylists(c.value)
   else if (c.command === 'row-menu') stageRowMenu(c.value)
   else if (c.command === 'credits-liner' && linerNotesReady()) stageLiner('credits')
@@ -3199,6 +3264,16 @@ function songMenuItems(info, win, pick, done) {
     // confirmed in its own submenu (the question, then the two answers): no dialog, the menus' one mechanism
     forget: { label: forgetSongLib.LABEL, enabled: !!info.title && forgetOffered(), submenu: forgetSongMenu(info) },
     liner: { label: 'Liner Notes…', enabled: !!info.title, click: () => openLinerNotes(null, win) },
+    // Learn (0.15.163): the song, its album or Up Next played through with the speakers silent; Stop while it runs
+    learn: learner.active
+      ? { label: 'Stop Learning (' + learnModel.statusText(learner.state).replace(/^Learning [^:]*: /, '') + ')', click: () => learnStop('stopped') }
+      : {
+          label: 'Learn', enabled: lookaheadRuns() && !!info.title, submenu: [
+            { label: 'This Song', click: () => learnStart('song') },
+            { label: 'This Album', enabled: !!(stageSong && stageSong.albumId), click: () => learnStart('album') },
+            { label: 'Up Next', click: () => learnStart('queue') }
+          ]
+        },
     share: {
       label: 'Share', enabled: !!info.url, submenu: [
         { label: 'Copy Song and Link', click: () => songAct('share', info, report) },
@@ -3578,7 +3653,7 @@ function startNowPlayingLoop() {
     const wantNotify = settings.notifications
     // scrobbles that failed before (or waited at the last quit) go out when their backoff is over
     if (wantLastfm && scrobbleQueue) scrobbleQueue.tick()
-    if ((!wantLastfm && !wantDiscord && !wantNotify && !tray) || !mainAlive()) return
+    if ((!wantLastfm && !wantDiscord && !wantNotify && !tray && !learner.active) || !mainAlive()) return
     let state
     try {
       state = await appleWC().executeJavaScript(nowPlayingScript)
@@ -3587,6 +3662,11 @@ function startNowPlayingLoop() {
     }
     if (!state || !state.ok) return
     setPlaying(!!state.isPlaying)
+    // Learn: the run ends when look-ahead stops (the speakers would play) or the player has stopped (the queue is over)
+    if (learner.active) {
+      if (!lookaheadRuns() || !lookahead || !lookahead.quiet) learnStop('look-ahead stopped')
+      else if (learner.tick(!!state.isPlaying, NOW_PLAYING_MS / 1000)) learnStop('done')
+    }
     if (tray) updateTrayTooltip(state)
     if (linerWindow) linerPlaying(state)   // the booklet's playing track (sent on change only)
     railSong = !!state.title
@@ -3596,10 +3676,11 @@ function startNowPlayingLoop() {
     if ((railMounted || panelMounted) && mainWindow.isVisible()) refreshPalette(state)
     pushRail()
     pushPanel()
-    if (wantLastfm && state.title) feedScrobbler(state)
+    // a song played by Learn is not listened to: no scrobble, no presence, no track notification
+    if (wantLastfm && state.title && !learner.active) feedScrobbler(state)
     // error: NOT-WORTH — feedDiscord catches its connect; setActivity/clearActivity are sync writes
-    if (wantDiscord) feedDiscord(state)
-    if (wantNotify && state.title) {
+    if (wantDiscord && !learner.active) feedDiscord(state)
+    if (wantNotify && state.title && !learner.active) {
       const key = state.title + '|' + state.artist
       // baseline on the first observed track so launch doesn't fire a notification
       if (notifyKey === null) notifyKey = key

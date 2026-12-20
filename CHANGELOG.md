@@ -7,6 +7,16 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.163-dev.1] — Learn a song, an album or Up Next before you listen
+
+### Added
+- **Learn.** The Studio's ⋯ menu has a new Learn item: This Song, This Album or Up Next. Sonata plays it through
+  once with your speakers silent and learns every song in it, as on a first play: words timed, notes, expression
+  and the whole band. Songs it already knows are skipped. The Studio says where it is ("Learning this album: song
+  3 of 12"), the menu item turns into Stop Learning while it runs, and a notification says when it's finished.
+  Your volume comes back as it was. Songs played by Learn aren't scrobbled to Last.fm or shown on Discord. Learn
+  needs look-ahead play running, and plays at normal speed so everything is heard at full quality.
+
 ## [0.15.162-dev.1] — Real chords and bar lines on a first play
 
 ### Added

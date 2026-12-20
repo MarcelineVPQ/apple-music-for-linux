@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.163-dev.1" date="2026-12-20" type="development">
+      <description>
+        <p>Learn a song, an album or Up Next before you listen</p>
+      </description>
+    </release>
     <release version="0.15.162-dev.1" date="2026-12-20" type="development">
       <description>
         <p>Real chords and bar lines on a first play</p>

@@ -368,6 +368,11 @@ function createLookahead(deps) {
   function changed() { if (deps.onChange) deps.onChange() }
 
   function gainCmd(v) { return 'gain ' + Math.round(Math.min(1, Math.max(0, v)) * 1000) }
+  // 0.15.163 Learn: the delay line's output silenced (the listener hears nothing) while the engine tap, before it,
+  // still hears the music; the listener's volume (held) is kept and comes back when Learn ends
+  let quiet = false
+  let quietHeld = null   // the listener's volume when look-ahead ended while learning
+  function outGain() { return quiet ? 'gain 0' : gainCmd(held) }
   // the stream is routed: take the volume over (once per run); the helper's gain first, then the player to full
   function holdVolume() {
     if (held != null || holdAsked || !deps.readVolume || !deps.playerVolume) return
@@ -376,7 +381,7 @@ function createLookahead(deps) {
       holdAsked = false
       if (phase !== 'on' || !routed || held != null || !Number.isFinite(v)) return
       held = Math.min(1, Math.max(0, v))
-      return send(gainCmd(held)).then((f) => {
+      return send(outGain()).then((f) => {
         if (!f || f.kind !== 'ok') { held = null; return }   // an old helper without gain: the player keeps its volume
         deps.playerVolume(1)
         log('volume ' + Math.round(held * 100) + ' % applied at the delay line\'s output (heard at once)')
@@ -389,7 +394,9 @@ function createLookahead(deps) {
     if (held == null) return
     const v = held
     held = null
-    if (deps.playerVolume) deps.playerVolume(v)
+    // learning: the player stays silent (its stream now goes straight to the speakers); Learn's end restores it
+    if (deps.playerVolume) deps.playerVolume(quiet ? 0 : v)
+    if (quiet) quietHeld = v
     log('volume ' + Math.round(v * 100) + ' % back on the player')
   }
 
@@ -729,10 +736,29 @@ function createLookahead(deps) {
     setVolume(v) {
       if (held == null || phase !== 'on') return false
       held = Math.min(1, Math.max(0, Number(v) || 0))
-      send(gainCmd(held))
+      send(outGain())
       changed()
       return true
     },
+    /**
+     * 0.15.163 Learn: the listener hears nothing (on) or the music again (off); the engine still hears it.
+     * -> true when applied (look-ahead on and holding the volume); false: Learn can't be quiet now.
+     */
+    setQuiet(on) {
+      if (on) {
+        if (held == null || phase !== 'on') return false
+        quiet = true
+        send(outGain())
+        return true
+      }
+      if (!quiet) return true
+      quiet = false
+      if (held != null && phase === 'on') send(outGain())
+      else if (quietHeld != null && deps.playerVolume) deps.playerVolume(quietHeld)
+      quietHeld = null
+      return true
+    },
+    get quiet() { return quiet },
     /**
      * The player's own volume as read on a tick: anything but full while held is a change made on Apple's page
      * itself: it becomes the listener's volume, and the player goes back to full.
@@ -740,7 +766,7 @@ function createLookahead(deps) {
     playerVolumeSeen(v) {
       if (held == null || phase !== 'on' || !Number.isFinite(v) || Math.abs(v - 1) < 0.005) return
       held = Math.min(1, Math.max(0, v))
-      send(gainCmd(held))
+      send(outGain())
       if (deps.playerVolume) deps.playerVolume(1)
       changed()
     },

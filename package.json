@@ -1,7 +1,7 @@
 {
   "name": "apple-music-for-linux",
   "author": "Marcus Tomlinson",
-  "version": "0.15.162-dev.1",
+  "version": "0.15.163-dev.1",
   "description": "Apple Music for Linux",
   "main": "main.js",
   "scripts": {
@@ -65,6 +65,7 @@
       "genre-look.js",
       "band-instruments.js",
       "tab.js",
+      "learn-model.js",
       "chord-name.js",
       "band-pass.js",
       "drum-store.js",
