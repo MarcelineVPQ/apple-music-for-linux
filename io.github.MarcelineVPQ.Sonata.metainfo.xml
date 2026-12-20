@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.119-dev.1" date="2026-12-19" type="development">
+      <description>
+        <p>A learned song's guessed lines are heard live on every play</p>
+      </description>
+    </release>
     <release version="0.15.118-dev.1" date="2026-12-19" type="development">
       <description>
         <p>The next song's clock starts right; look-ahead words fixed with engine 0.2.27</p>

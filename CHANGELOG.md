@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.119-dev.1] — Guessed lines heard live
+
+### Fixed
+- **A learned song's lines that alignment never placed were spread evenly on every play.** With look-ahead on, those lines now stream on every play and light as they are sung; the rest of the song keeps its learned timing.
+
 ## [0.15.118-dev.1] — The next song's clock starts right
 
 ### Fixed

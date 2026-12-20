@@ -1482,6 +1482,17 @@ function createAlignSession(deps) {
       // so such songs never got their notes or expression on those plays)
       const notesMissing = !!(have && !have.partial && deps.notes && deps.notes.missing && deps.notes.missing(title, artist, hash))
       const notesOnly = complete && notesMissing
+      // 0.15.119 (Marcy 2026-12-19, "Sure Shot": two lines spread evenly on every play): a learned song whose missed
+      // lines are still missed after its refill plays kept showing them on a guess. With look-ahead on, every play
+      // streams for those lines only (the learned words stay, the stream's words fill the missed lines as they are
+      // heard); no section jobs, no whole-song pass, nothing stored: the guess is replaced while it plays.
+      if (complete && !notesOnly && have.missed && have.missed.length && info && info.lookahead > 0) {
+        log('streaming ' + have.missed.length + ' missed line(s) of "' + title + '" (look-ahead)')
+        song = { id: 's' + (++songs), key, title, artist, raw, hash, span: fitted.span, secs, secCount: secs.length, skip: new Set(secs.map((sec) => sec.from)), next: 0, buf: createSongBuffer({ rate }), sent: false, failed: false, entry: have, kept: new Set(), finalQueued: false, fills: have.fills || 0, wholeDone: true, need: null, notesQueued: false, info, storeKey: found.key, rec: found.song,
+          lookahead: info.lookahead, stream: null, streamFailed: '', wordsKnown: false, wordsFor: new Set(have.missed), missedOnly: true }
+        song.slow = false
+        return
+      }
       if (complete && !notesOnly) return
       // notes only: no section jobs (a one-section song's section is its whole-song job)
       const skip = notesOnly ? new Set(secs.length > 1 ? secs.map((sec) => sec.from) : [])

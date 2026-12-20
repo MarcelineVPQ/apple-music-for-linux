@@ -994,3 +994,30 @@ test('session, look-ahead: the helper\'s ready answer after the stream closed (F
   st.on({ type: 'words', lines: [{ line: 0, words: [{ t: 10.2, end: 10.6, text: 'Hello' }] }] })
   assert.ok(!env.sent.some((x) => x[0] === 'lyrics-stream'), 'nothing from a closed stream')
 })
+
+// 0.15.119 (Marcy 2026-12-19, "Sure Shot": two lines spread evenly on every play): missed lines still missed after the
+// refill plays stream on every play with look-ahead; only they take the stream's words, nothing else runs or is stored
+test('session, look-ahead: a learned song\'s lines still missed after its refills stream on every play', async () => {
+  const st = fakeStream()
+  const env = setup(echoHelper, { stream: st.fn })
+  const end = A.lyricSpan(VERSES).end + 4
+  env.s.setLyrics('Song|Artist', 'Song', 'Artist', VERSES, true)
+  await playWithGap(env, 11, end)
+  await env.s.stop(true)
+  const entry = env.store.get('aligned|Song|Artist')
+  assert.deepEqual(entry.missed, [0])
+  entry.fills = 99   // its refill plays used up
+  env.store.set('aligned|Song|Artist', entry)
+  const jobs = env.jobs ? env.jobs.length : 0
+  env.s.setLyrics('x|y', 'x', 'y', [], true)
+  env.s.setLyrics('Song|Artist', 'Song', 'Artist', VERSES, true, { duration: end + 5, lookahead: 3000 })
+  play(env, 0, 3)
+  assert.equal(st.heads.length, 1, 'streamed')
+  st.on({ type: 'stream', state: 'ready', device: 'cuda' })
+  const w = (line) => ({ line, words: [{ t: 1 + line, end: 1.4 + line, text: VERSES[line].text.split(' ')[0], index: 0 }] })
+  st.on({ type: 'words', lines: [w(0), w(1)] })
+  const msgs = env.sent.filter((x) => x[0] === 'lyrics-stream')
+  assert.equal(msgs.length, 1)
+  assert.deepEqual(Object.keys(msgs[0][1].lines), ['0'], 'only the missed line')
+  if (env.jobs) assert.equal(env.jobs.length, jobs, 'no section or whole-song job')
+})
