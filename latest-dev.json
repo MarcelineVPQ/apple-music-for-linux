@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.122-dev.1",
-  "file": "sonata-0.15.122-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.122-dev.1/sonata-0.15.122-dev.1-x86_64.AppImage",
-  "sha512": "7fb63fef1eddfb61fd2fb0040f50d60ed29994e92b2bd22fc5ec837f4b8dbd5c6edd167fad4fb4aaba78685be53070306fcc7d2ee0a0ee672597426bfd75f09c",
-  "size": 127409363,
-  "date": "2026-12-20T02:06:22Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.122-dev.1",
-  "notes": "### Fixed\n- **A song measured again with a newer engine kept its old expression all play,** so grit, breath, runs and autotune only appeared from the play after. Look-ahead's new measurements now replace the old ones line by line during that play.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.122-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.123-dev.1",
+  "file": "sonata-0.15.123-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.123-dev.1/sonata-0.15.123-dev.1-x86_64.AppImage",
+  "sha512": "f843007df85d3275d3772730b4de26afd699030903a8d4fcf71d5f0992e4a2e897e5b7c2084b7aa5dead444471510cd13e3481a9dd6680f51f0aa5468c72bf38",
+  "size": 127409364,
+  "date": "2026-12-20T02:21:39Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.123-dev.1",
+  "notes": "### Fixed\n- **The song clock is back to how it worked in 0.15.116.** 0.15.118 guessed each next song's start and held it, so a guess a few tenths off stayed off all song.\n- **Grit, breathy and autotune stay on a word from when it's sung to the end of the line,** instead of only while it's lit (about 0.2 s on rap, too short to see).\n- **A learned song measured again keeps its notes and expression on screen** and plays without the first-play delay; the new measurements merge in at the end.\n- **Rap and spoken songs show their measured notes** at the nearest pitch, not the pitch line only.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.123-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
