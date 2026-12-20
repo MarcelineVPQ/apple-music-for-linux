@@ -7,6 +7,18 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.140-dev.1] — The song's own band
+
+### Added
+- **Other lane** (engine 0.2.37): flute, horns, strings, sax: what is neither guitar nor piano, its lines and chords.
+
+### Changed
+- **The band shows only the instruments a song uses.** Each row (each drum, bass, Rhythm, Lead, Keys, Other) appears
+  only when the song has it, and the band's height follows; a solo guitar song is one row, a full band all of them.
+
+### Fixed
+- Power chords (A♭5) are kept with the song's chords (they were dropped when saved).
+
 ## [0.15.139-dev.1] — Guitar and keys join the band
 
 ### Added

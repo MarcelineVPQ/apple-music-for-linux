@@ -399,11 +399,10 @@
      only for a song whose drums were heard. The gems ride the strip's one animation (no frames of their own); at the
      playhead each lane's pad bursts on a hit (a 180 ms transform+opacity one-shot) and the gem dims. Idle cost: none
      while paused or hidden (no timer, no animation); playing, one timeout per hit. */
-  .sn.drums .sn-staff { height: 274px; }
-  .sn-lanes { display: none; position: absolute; left: 0; right: 0; top: 136px; height: 134px; }
+  .sn-lanes { display: none; position: absolute; left: 0; right: 0; top: 136px; }
   .sn.drums .sn-lanes { display: block; }
   .sn-lane { height: 14px; padding-left: 6px; font-size: 9px; font-weight: 600; line-height: 14px; color: var(--s-soft); }
-  .sn-lview { position: absolute; top: 0; right: 0; height: 134px; overflow: hidden; }
+  .sn-lview { position: absolute; top: 0; right: 0; bottom: 0; overflow: hidden; }
   .sn-lstrip { position: absolute; left: 0; top: 0; height: 100%; will-change: transform; }
   .sn-lane:nth-child(odd) { background: color-mix(in srgb, var(--s-text) 6%, transparent); }
   .sn-gems { position: absolute; left: 0; top: 0; overflow: visible; }
@@ -418,8 +417,10 @@
   .sn .chord-name { fill: var(--s-text); font-size: 11px; font-weight: 700; }
   .sn .gem.lead { fill: var(--active); }
   .sn .gem.lead.keys { fill: var(--s-accent-2-text); }
+  .sn .gem.lead.other { fill: var(--s-warn); }
+  .sn .gem.chord.other { fill: color-mix(in srgb, var(--s-warn) 30%, transparent); stroke: var(--s-warn); }
   .sn .gem.past { opacity: 0.18; }
-  .sn-lhead { position: absolute; left: 0; top: 0; width: 2px; height: 134px; margin-left: -1px; background: color-mix(in srgb, var(--s-text) 35%, transparent); }
+  .sn-lhead { position: absolute; left: 0; top: 0; width: 2px; bottom: 0; margin-left: -1px; background: color-mix(in srgb, var(--s-text) 35%, transparent); }
   .sn-pad { position: absolute; left: -6px; width: 14px; height: 10px; border-radius: 3px; opacity: 0.35; }
   .sn-pad.cymbals { background: var(--s-warn); }
   .sn-pad.snare { background: var(--s-text); }
@@ -1265,7 +1266,9 @@
   ipcRenderer.on('lyrics-guitar', (event, d) => { sheetBand.setChords('guitar', d); sheetBand.relayout() })   // engine 0.2.35
   ipcRenderer.on('lyrics-keys', (event, d) => { sheetBand.setChords('keys', d); sheetBand.relayout() })
   ipcRenderer.on('lyrics-guitar-lead', (event, d) => { sheetBand.setLead('guitar', d); sheetBand.relayout() })
-  ipcRenderer.on('lyrics-keys-lead', (event, d) => { sheetBand.setLead('keys', d); sheetBand.relayout() })   // the band's bass lane (engine 0.2.33)
+  ipcRenderer.on('lyrics-keys-lead', (event, d) => { sheetBand.setLead('keys', d); sheetBand.relayout() })
+  ipcRenderer.on('lyrics-other', (event, d) => { sheetBand.setChords('other', d); sheetBand.relayout() })   // engine 0.2.37: flute, horns, strings
+  ipcRenderer.on('lyrics-other-lead', (event, d) => { sheetBand.setLead('other', d); sheetBand.relayout() })   // the band's bass lane (engine 0.2.33)
   // lifetime: OK — one listener, added once at load, released with the window
   ipcRenderer.on('lyrics-sheet', (event, st) => {
     sheetBand.setState(st)

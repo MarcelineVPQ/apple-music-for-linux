@@ -970,7 +970,7 @@ function createAlignSession(deps) {
     }
     // the bass notes heard this hop (engine 0.2.33): the band's bass lane
     // engine 0.2.35: the guitar's and keys' chords, to the band's lanes like the bass
-    if (msg.type === 'guitar' || msg.type === 'keys') {
+    if (msg.type === 'guitar' || msg.type === 'keys' || msg.type === 'other') {
       if (Array.isArray(msg.chords) && msg.chords.length) deps.send('lyrics-' + msg.type, { key: s.key, chords: msg.chords, add: true })
       // lead vs rhythm: the single-note lines, like the bass
       if (Array.isArray(msg.lead) && msg.lead.length) deps.send('lyrics-' + msg.type + '-lead', { key: s.key, notes: msg.lead, add: true })
@@ -1296,8 +1296,8 @@ function createAlignSession(deps) {
           // engine 0.2.32: the section's drum hits (rhythm-game lanes on a learned song, which never streams)
           if (result && Array.isArray(result.drums) && result.drums.length) deps.send('lyrics-drums', { key: s.key, hits: result.drums, add: true })
           if (result && Array.isArray(result.bass) && result.bass.length) deps.send('lyrics-bass', { key: s.key, notes: result.bass, add: true })
-          // loop: NOT-WORTH — two parts, once per separated section
-          for (const part of ['guitar', 'keys']) {
+          // loop: NOT-WORTH — three parts, once per separated section
+          for (const part of ['guitar', 'keys', 'other']) {
             if (result && Array.isArray(result[part]) && result[part].length) deps.send('lyrics-' + part, { key: s.key, chords: result[part], add: true })
             if (result && Array.isArray(result[part + '_lead']) && result[part + '_lead'].length) deps.send('lyrics-' + part + '-lead', { key: s.key, notes: result[part + '_lead'], add: true })
           }

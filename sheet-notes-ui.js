@@ -27,22 +27,23 @@ const SYL_GAP = 6              // px at least between two syllables
 const LANE_H = 14
 const LANES_Y = 136
 const LANE_NAMES = ['kick', 'snare', 'cymbals']
-const LANE_LABELS = ['Kick', 'Snare', 'Cymbals']
 // the lanes scroll faster than the staff, like a rhythm game: a 16th note at 140 bpm still has ~17 px between gems
 const LANE_PPS = 160
 // a lane's row from the top: cymbals, snare, kick (drum notation and rhythm games put the kick at the bottom)
-const laneRow = (lane) => 2 - lane
 // 0.15.135, the band's second player: the bass lane under the kick, BASS_H px; each note a bar as long as it rings,
 // its height in the lane its pitch (the song's lowest bass note at the bottom, its highest at the top)
 const BASS_H = 26
-const BASS_Y = 3 * LANE_H      // the bass lane's top in the lanes' box
 // 0.15.139: the guitar and keys lanes under the bass, CHORD_H px each: each chord a block as long as it is played, its
 // name on it (G, Em, F#m)
 const CHORD_H = 22
-const CHORD_Y = { guitar: BASS_Y + 26, keys: BASS_Y + 26 + 44 }
 // lead vs rhythm (Marcy 2026-12-19): the guitar's single-note lines in their own row under its chords (Rhythm / Lead);
 // a keys melody sits in the keys row with its chords. Each note a bar placed by pitch, like the bass
-const LEAD_Y = { guitar: BASS_Y + 26 + 22, keys: BASS_Y + 26 + 44 }
+// 0.15.140: the lanes are the song's own band (Marcy 2026-12-20): only the rows a song uses are drawn, top to bottom in
+// this order, and the band's height follows them. 'other' = what is neither vocals, drums, bass, guitar nor piano
+// (flute, horns, strings, sax), its chords and its lines in one row
+const ROWS = [['cymbals', 'Cymbals', LANE_H], ['snare', 'Snare', LANE_H], ['kick', 'Kick', LANE_H], ['bass', 'Bass', 26],
+  ['guitar', 'Rhythm', CHORD_H], ['guitarL', 'Lead', CHORD_H], ['keys', 'Keys', CHORD_H], ['other', 'Other', CHORD_H]]
+const PARTS = ['guitar', 'keys', 'other']
 const PITCH = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
 const STAFF_H = 132            // the staff box's height (the 18 px label row is above it; the band is 150 px)
 // px per second: the staff; the first play's wider view of what was heard (its pitch line); the first play's notes
@@ -157,18 +158,16 @@ function createSheetBand(opts) {
   headDot.hidden = true
   // the lanes' rows (fixed) and, at the playhead, one pad per lane that bursts on each hit
   const lanesBg = el(doc, 'div', 'sn-lanes', box)
-  // loop: NOT-WORTH — three lanes, built once with the band (top to bottom: cymbals, snare, kick)
-  for (const i of [2, 1, 0]) el(doc, 'div', 'sn-lane ' + LANE_NAMES[i], lanesBg).textContent = LANE_LABELS[i]
-  el(doc, 'div', 'sn-lane bass', lanesBg).textContent = 'Bass'
-  el(doc, 'div', 'sn-lane chords', lanesBg).textContent = 'Rhythm'
-  el(doc, 'div', 'sn-lane chords', lanesBg).textContent = 'Lead'
-  el(doc, 'div', 'sn-lane chords', lanesBg).textContent = 'Keys'
+  // the row labels: rebuilt per song from the rows it uses (layoutRows)
+  const labels = el(doc, 'div', 'sn-labels', lanesBg)
   // the lanes' own strip (LANE_PPS), in its own window right of the clef's gutter, moved by its own Web Animation
   const laneView = el(doc, 'div', 'sn-lview', lanesBg)
   const lstrip = el(doc, 'div', 'sn-lstrip', laneView)
   // the hit line and, on it, one pad per lane that bursts on each hit
   const laneHead = el(doc, 'div', 'sn-lhead', lanesBg)
-  const pads = LANE_NAMES.map((n, i) => { const p = el(doc, 'span', 'sn-pad ' + n, laneHead); p.style.top = (laneRow(i) * LANE_H + 2) + 'px'; return p })
+  const pads = LANE_NAMES.map((n) => el(doc, 'span', 'sn-pad ' + n, laneHead))
+  // cache: OK — key=row id; invalidated=every strip build (layoutRows); bound=eight rows
+  let rowY = {}             // the rows this song uses: id -> top px in the lanes' box
 
   let st = { on: false }
   let entry = null          // the cached notes (main's entry), as sent
@@ -204,10 +203,10 @@ function createSheetBand(opts) {
   let gemEls = []           // one per drum hit, in drums' order
   let bass = []             // the song's bass notes [[t, end, midi], ...], sorted (main's 'lyrics-bass')
   let bassKey = ''
-  const chordsOf = { guitar: [], keys: [] }   // the song's chords per part [[t, end, root, minor], ...] (main's 'lyrics-guitar'/'-keys')
-  const chordsKey = { guitar: '', keys: '' }
-  const leadOf = { guitar: [], keys: [] }     // the single-note lines per part [[t, end, midi], ...]
-  const leadKey = { guitar: '', keys: '' }
+  const chordsOf = { guitar: [], keys: [], other: [] }   // the song's chords per part [[t, end, root, minor], ...] (main's 'lyrics-guitar'/'-keys')
+  const chordsKey = { guitar: '', keys: '', other: '' }
+  const leadOf = { guitar: [], keys: [], other: [] }     // the single-note lines per part [[t, end, midi], ...]
+  const leadKey = { guitar: '', keys: '', other: '' }
   let drumWake = 0          // the timeout to the next hit
   let drumAt = -1           // the last hit that burst
   let lanim = null          // the lanes strip's Web Animation
@@ -367,25 +366,52 @@ function createSheetBand(opts) {
 
   // --- the rhythm-game lanes: the song's drum hits as gems on the strip (same animation as the notes) ---
   const partOn = (p) => (chordsOf[p].length > 0 && chordsKey[p] === st.key) || (leadOf[p].length > 0 && leadKey[p] === st.key)
-  const lanesOn = () => ((drums.length > 0 && drumsKey === st.key) || (bass.length > 0 && bassKey === st.key) || partOn('guitar') || partOn('keys')) && (m.band === 'notes' || m.band === 'line') && !root.classList.contains('over')
+  const lanesOn = () => ((drums.length > 0 && drumsKey === st.key) || (bass.length > 0 && bassKey === st.key) || PARTS.some(partOn)) && (m.band === 'notes' || m.band === 'line') && !root.classList.contains('over')
+  // the rows this song uses, top to bottom; their labels, the pads, the lanes' and the band's height follow them
+  function layoutRows() {
+    const used = new Set()
+    if (drumsKey === st.key) for (const h of drums) used.add(LANE_NAMES[h[1]])   // loop: NOT-WORTH — once per strip build
+    if (bassKey === st.key && bass.length) used.add('bass')
+    for (const p of PARTS) {
+      const ch = chordsKey[p] === st.key && chordsOf[p].length > 0, ld = leadKey[p] === st.key && leadOf[p].length > 0
+      if (p === 'guitar') { if (ch) used.add('guitar'); if (ld) used.add('guitarL') } else if (ch || ld) used.add(p)
+    }
+    rowY = {}
+    labels.textContent = ''
+    let y = 0
+    // loop: NOT-WORTH — eight rows, once per strip build
+    for (const [id, label, h] of ROWS) {
+      if (!used.has(id)) continue
+      rowY[id] = y
+      const d = el(doc, 'div', 'sn-lane ' + id + (h === CHORD_H ? ' chords' : ''), labels)
+      d.textContent = label
+      d.style.height = d.style.lineHeight = h + 'px'
+      y += h
+    }
+    // loop: NOT-WORTH — three pads, once per strip build
+    LANE_NAMES.forEach((n, i) => { pads[i].hidden = !(n in rowY); if (n in rowY) pads[i].style.top = (rowY[n] + 2) + 'px' })
+    lanesBg.style.height = y + 'px'
+    box.style.height = y ? (LANES_Y + y + 4) + 'px' : ''
+    return y
+  }
   // the bass notes' pitch range on this song (its lowest at the lane's bottom)
   let bassLo = 28, bassHi = 52
   function bassBar(n) {
-    const y = BASS_Y + 3 + (1 - (n[2] - bassLo) / Math.max(1, bassHi - bassLo)) * (BASS_H - 10)
+    const y = rowY.bass + 3 + (1 - (n[2] - bassLo) / Math.max(1, bassHi - bassLo)) * (BASS_H - 10)
     return sv(doc, 'rect', { x: r1(n[0] * LANE_PPS), y: r1(y), width: r1(Math.max(4, (n[1] - n[0]) * LANE_PPS - 2)), height: 4, rx: 2, class: 'gem bass' }, gems)
   }
   function leadBar(part, n, lo, hi) {
-    const y = LEAD_Y[part] + 2 + (1 - (n[2] - lo) / Math.max(1, hi - lo)) * (CHORD_H - 8)
+    const y = rowY[part === 'guitar' ? 'guitarL' : part] + 2 + (1 - (n[2] - lo) / Math.max(1, hi - lo)) * (CHORD_H - 8)
     return sv(doc, 'rect', { x: r1(n[0] * LANE_PPS), y: r1(y), width: r1(Math.max(4, (n[1] - n[0]) * LANE_PPS - 2)), height: 3, rx: 1.5, class: 'gem lead ' + part }, gems)
   }
   function chordBlock(part, c) {
-    const x = r1(c[0] * LANE_PPS), w = r1(Math.max(6, (c[1] - c[0]) * LANE_PPS - 2)), y = CHORD_Y[part] + 2
+    const x = r1(c[0] * LANE_PPS), w = r1(Math.max(6, (c[1] - c[0]) * LANE_PPS - 2)), y = rowY[part] + 2
     sv(doc, 'rect', { x, y, width: w, height: CHORD_H - 4, rx: 3, class: 'gem chord ' + part }, gems)
     if (w >= 16) sv(doc, 'text', { x: r1(x + 4), y: y + CHORD_H - 9, class: 'chord-name' }, gems).textContent = PITCH[c[2]] + ['', 'm', '5'][c[3]]
   }
   function gem(h) {
     const x = r1(h[0] * LANE_PPS)
-    return sv(doc, 'rect', { x: r1(x - 5), y: laneRow(h[1]) * LANE_H + 2, width: 10, height: LANE_H - 4, rx: 3, class: 'gem ' + LANE_NAMES[h[1]] }, gems)
+    return sv(doc, 'rect', { x: r1(x - 5), y: rowY[LANE_NAMES[h[1]]] + 2, width: 10, height: LANE_H - 4, rx: 3, class: 'gem ' + LANE_NAMES[h[1]] }, gems)
   }
   function drawGems() {
     if (gems) { gems.remove(); gems = null }
@@ -393,15 +419,16 @@ function createSheetBand(opts) {
     gemEls = []
     drumAt = -1
     root.classList.toggle('drums', lanesOn())
-    if (!lanesOn()) return
+    if (!lanesOn()) { box.style.height = ''; return }
+    const rowsH = layoutRows()
     const dr = drumsKey === st.key ? drums : []
     const bs = bassKey === st.key ? bass : []
     const lastT = Math.max(dr.length ? dr[dr.length - 1][0] : 0, bs.length ? bs[bs.length - 1][1] : 0)
     const W = Math.ceil(Math.max(duration, lastT + 4) * LANE_PPS) + 40
     lstrip.style.width = W + 'px'
-    gems = sv(doc, 'svg', { class: 'sn-gems', width: W, height: CHORD_Y.keys + CHORD_H }, lstrip)
+    gems = sv(doc, 'svg', { class: 'sn-gems', width: W, height: rowsH }, lstrip)
     // loop: NOT-WORTH — the song's chords per part (≤ a few hundred), once per strip build
-    for (const part of ['guitar', 'keys']) {
+    for (const part of PARTS) {
       if (chordsKey[part] === st.key) for (const c of chordsOf[part]) chordBlock(part, c)
       if (leadKey[part] === st.key && leadOf[part].length) {
         // loop: NOT-WORTH — the part's lead notes, once per strip build

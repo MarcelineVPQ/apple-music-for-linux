@@ -54,7 +54,7 @@ function getDrumStore() { if (!drumStore) drumStore = drumStoreLib.createDrumSto
 // cache: OK — key=none (one store); invalidated=never; bound=one store for the app's life
 let bassStore = null
 const chordStores = {}
-// cache: OK — key=part ('guitar' | 'keys'); invalidated=never; bound=two stores
+// cache: OK — key=part ('guitar' | 'keys' | 'other'); invalidated=never; bound=three stores
 const leadStores = {}
 function getLeadStore(part) { if (!leadStores[part]) leadStores[part] = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), part + '-lead'), { lead: true }); return leadStores[part] }
 function getChordStore(part) { if (!chordStores[part]) chordStores[part] = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), part + '-chords'), { chords: true }); return chordStores[part] }
@@ -819,12 +819,12 @@ function getAlignSession() {
         }
         // the bass notes (engine 0.2.33): kept per song the same way, only the new ones go to the view
         // the guitar's and keys' chords (engine 0.2.35): kept per song the same way
-        if ((channel === 'lyrics-guitar' || channel === 'lyrics-keys') && msg) {
+        if ((channel === 'lyrics-guitar' || channel === 'lyrics-keys' || channel === 'lyrics-other') && msg) {
           const fresh = getChordStore(channel.slice(7)).add(msg.key, msg.chords)
           if (!fresh.length) return
           msg = { key: msg.key, chords: fresh, add: true }
         }
-        if ((channel === 'lyrics-guitar-lead' || channel === 'lyrics-keys-lead') && msg) {
+        if ((channel === 'lyrics-guitar-lead' || channel === 'lyrics-keys-lead' || channel === 'lyrics-other-lead') && msg) {
           const fresh = getLeadStore(channel.split('-')[1]).add(msg.key, msg.notes)
           if (!fresh.length) return
           msg = { key: msg.key, notes: fresh, add: true }
@@ -1882,8 +1882,8 @@ async function lyricsTick() {
     // the song's drum hits (rhythm-game lanes), heard on an earlier play
     sendLyrics('lyrics-drums', { key, hits: getDrumStore().get(key), add: false })
     sendLyrics('lyrics-bass', { key, notes: getBassStore().get(key), add: false })
-    // loop: NOT-WORTH — two parts, once per new song (lyricsTick only when the song changed)
-    for (const part of ['guitar', 'keys']) {
+    // loop: NOT-WORTH — three parts, once per new song (lyricsTick only when the song changed)
+    for (const part of ['guitar', 'keys', 'other']) {
       sendLyrics('lyrics-' + part, { key, chords: getChordStore(part).get(key), add: false })
       sendLyrics('lyrics-' + part + '-lead', { key, notes: getLeadStore(part).get(key), add: false })
     }
