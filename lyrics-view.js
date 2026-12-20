@@ -632,7 +632,7 @@ function createLyricsView(opts) {
       if (look.grit) span.classList.add('xgrit')
       if (look.air) span.classList.add('xair')
       if (look.tuned) span.classList.add('xtune')
-      if (look.run && span.querySelector('.xrl')) span.classList.add('xrun')
+      if (look.run && span.querySelector && span.querySelector('.xrl')) span.classList.add('xrun')
       if (look.grit) roughFilter()
     }
   }
@@ -671,7 +671,7 @@ function createLyricsView(opts) {
   }
   // grit's distressed edges: one SVG turbulence filter in the document (lyrics-view.css .xgrit: filter url(#xrough))
   function roughFilter() {
-    if (doc.getElementById('xrough')) return
+    if (!doc.getElementById || !doc.body || doc.getElementById('xrough')) return   // the replay's stand-in DOM has neither
     const ns = 'http://www.w3.org/2000/svg'
     const svg = doc.createElementNS(ns, 'svg')
     svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true')

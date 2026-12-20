@@ -79,3 +79,35 @@ test('an album playing straight through: the element counts on from the song bef
     assert.ok(late.every((x) => x.r.via === 'offset' && Math.abs(x.r.t - x.t) <= 0.06), 'phase ' + phase + ': worst ' + Math.max(...late.map((x) => Math.abs(x.r.t - x.t))).toFixed(3))
   }
 })
+
+test('straight on from the song before: the next song\'s start is known from its first read; a locked offset holds still', () => {
+  // Marcy 2026-12-19, "Tough Guy" after "Sure Shot" (199.667 s): 18 clock corrections, 243 ms ahead for 8 s // quote-ok: song titles
+  // loop: NOT-WORTH — phases
+  for (const phase of [0, 0.3, 0.6]) {
+    const pt = P.createPlayerTime()
+    let t = phase
+    // song A: its element agrees with MusicKit (the first song of the queue)
+    // loop: NOT-WORTH — a test's reads
+    for (; t < 10; t += 0.47) pt.read({ key: 'A', mk: Math.round(t), els: [[t, 0]], dur: 199.667 })
+    // song B: the element counts on from A's end
+    const out = []
+    // loop: NOT-WORTH — a test's reads
+    for (let u = phase; u < 20; u += 0.47) out.push({ u, r: pt.read({ key: 'B', mk: Math.round(u), els: [[199.667 + u, 0]], dur: 57.667 }) })
+    assert.ok(out.every((x) => !x.r.coarse && Math.abs(x.r.t - x.u) <= 0.01), 'phase ' + phase + ': precise from the first read')
+  }
+  // learned from scratch (no song before): once locked, the offset moves only when a read proves it wrong
+  const pt = P.createPlayerTime()
+  const offs = new Set()
+  // loop: NOT-WORTH — a test's reads
+  for (let t = 0.13; t < 60; t += 0.47) {
+    const r = pt.read({ key: 'a', mk: Math.round(t), els: [[t + 512.37, 0]] })
+    if (!r.coarse) offs.add((t + 512.37 - r.t).toFixed(3))
+  }
+  assert.ok(offs.size <= 3, 'the offset settles: ' + [...offs].join(' '))
+  // a wrong prediction (a skip to a song on a fresh timeline): learned instead, never the predicted time
+  const p2 = P.createPlayerTime()
+  // loop: NOT-WORTH — a test's reads
+  for (let t = 0; t < 5; t += 0.47) p2.read({ key: 'A', mk: Math.round(t), els: [[t, 0]], dur: 200 })
+  const r = p2.read({ key: 'B', mk: 0, els: [[0.3, 0]], dur: 60 })
+  assert.equal(r.via, 'element')
+})

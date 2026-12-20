@@ -792,3 +792,11 @@ test('main: the time reader counts a video element only while a music video play
   assert.match(src, /if \(!songEl\(el\)\) continue;/)
   assert.match(src, /\[\.\.\.document\.querySelectorAll\('audio, video'\)\]\.filter\(songEl\)/)
 })
+
+test('look-ahead words sent one at a time (engine 0.2.23+) keep their place in the line', () => {
+  // Marcy 2026-12-19: each message held one word; counted from 0, every word after a line's first was dropped
+  const raw = [{ text: 'We bide our time, stay afloat' }]
+  // the engine's words message as it is sent (stream.py words_message): one word, with its index
+  const got = [1, 2, 3].map((k) => AS.streamedMessage(raw, [{ line: 0, words: [{ t: 10 + k, end: 10.2 + k, text: ['We', 'bide', 'our', 'time,'][k], conf: 0.9, index: k }] }]))
+  assert.deepEqual(got.map((m) => m && m.lines[0].words[0].text), ['bide', 'our', 'time,'])
+})

@@ -7,6 +7,12 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.118-dev.1] — The next song's clock starts right
+
+### Fixed
+- **A song played straight on from the one before started up to a quarter second off,** then crept back over several seconds. Its start is now known from the first moment (the last song's end), and a settled clock holds still.
+- **Look-ahead songs lit only the first word of each line** (engine 0.2.23 to 0.2.26). Fixed in engine 0.2.27; a new check feeds Sonata words the way the engine sends them.
+
 ## [0.15.117-dev.1] — The emotion engine: grit, breath, runs and autotune
 
 ### Added

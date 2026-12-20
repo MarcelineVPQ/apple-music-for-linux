@@ -1706,7 +1706,7 @@ async function lyricsTick() {
   if (lookahead) lookahead.playerVolumeSeen(Number(state.volume))   // Apple's own volume control, while look-ahead holds it
   const sampledAt = Date.now()   // when state.playbackTime was read (a lyrics lookup below may take a while)
   // the song's precise time when MusicKit gives whole seconds (player-time.js): every consumer below reads it
-  const pt = playerTime.read({ key: state.title + '|' + state.artist + '|' + state.duration, mk: state.mkTime != null ? state.mkTime : state.playbackTime, els: state.els })
+  const pt = playerTime.read({ key: state.title + '|' + state.artist + '|' + state.duration, mk: state.mkTime != null ? state.mkTime : state.playbackTime, els: state.els, dur: state.duration })
   if (state.mkTime != null) state = Object.assign({}, state, { playbackTime: pt.t, coarseTime: pt.coarse })
 
   // one recording (title|artist plus its ISRC, else its length): a live cut titled like the studio one is a new song
