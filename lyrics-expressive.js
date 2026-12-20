@@ -86,7 +86,12 @@ function compact(expr, lineOffset = 0) {
     // version 1 has no contour_conf: the engine sends a contour only where 60 % of it is voiced
     // loop: NOT-WORTH — one vocalise span's contour points, once per notes result
     if (out.t != null && pts(w.contour, 2) && (w.contour_conf == null || num(w.contour_conf) >= CONTOUR_CONF)) out.ct = w.contour.map((p) => [r3(p[0]), Math.round(p[1])])
-    if (out.t != null || out.ld != null) words.push(out)
+    // the emotion engine's voice measures (engine 0.2.26, expr.voice_traits): judged against the whole song in voiceLooks
+    if (num(w.u) !== null && num(w.db) !== null) { out.u = w.u; out.db = w.db }
+    if (num(w.ph) !== null && num(w.sp) !== null) { out.ph = w.ph; out.sp = w.sp }
+    // loop: NOT-WORTH — one run's onsets (≤ 16), once per notes result
+    if (Array.isArray(w.run) && w.run.length >= RUN_MIN && w.run.every((t) => num(t) !== null)) out.run = w.run.slice(0, 16).map(r3)
+    if (out.t != null || out.ld != null || out.u != null || out.ph != null || out.run) words.push(out)
   }
   // held singing on no lyric word (version 2, e.g. Nude's wordless intro): its vowel isn't named (not measured),
   // so it can only ghost as a neutral "ooo", behind its own sub-setting (Wordless vocalise ghosts)
@@ -148,6 +153,64 @@ function vocaliseExpressions(doc, lines) {
     ghost: { base: 'oo', tail: '', grow: Math.min(GHOST_LETTERS - 2, Math.round((v.e - v.t) / 0.25)) }
   }))
 }
+
+// --- the emotion engine's looks (Marcy 2026-12-19: everything the voice does shows in the text) ---
+// Measured per word by the engine; judged here against the song's own singing (the doc grows as look-ahead
+// streams, so a line is never judged alone). Calibrated 2026-12-19 on Sure Shot, Don't Give Up, Reckoner and
+// Bad Romance (whole song and line by line agree): grit = unpitched and within GRIT_DB of the song's loud words
+// (rasp, growl, shout: Sure Shot 141 words, Reckoner 3); air = unpitched and AIR_DB under them (breathy: Don't
+// Give Up 45); tuned = steady pitch tight on the song's own grid, only in a song where TUNE_SHARE of its judged
+// words are (Bad Romance 11-12 %; Reckoner, Don't Give Up, Sure Shot 0-2 %); run = RUN_MIN or more notes on one vowel.
+const RUN_MIN = 3
+const UNPITCHED = 0.5
+const GRIT_DB = -6
+const AIR_DB = -12
+const LEVEL_MIN = 10       // words with a level before grit or air is judged
+const TUNE_DEV = 5         // cents from the song's grid
+const TUNE_SPREAD = 6      // cents the word's frames spread
+const TUNE_SHARE = 0.08
+const TUNE_MIN = 20        // judged words before a song can count as tuned
+
+/** The song's looks per measured word: Map "line:word" -> { grit, air, tuned, run }. Kept on the doc until it changes. */
+function voiceLooks(doc) {
+  const words = doc && Array.isArray(doc.words) ? doc.words : []
+  // cache: OK — key=the doc's words array and its length; invalidated=a new array or more words (look-ahead adds
+  // lines); bound=one map per doc, its words (≤ ~600)
+  if (doc && doc._looks && doc._looks.of === words && doc._looks.n === words.length) return doc._looks.map
+  const map = new Map()
+  const dbs = []
+  // loop: NOT-WORTH — the song's measured words (≤ ~600), once per doc change
+  for (const x of words) if (x.db != null) dbs.push(x.db)
+  dbs.sort((a, b) => a - b)
+  const top = dbs.length >= LEVEL_MIN ? dbs[Math.min(dbs.length - 1, Math.floor(dbs.length * 0.9))] : null
+  // loop: NOT-WORTH — the song's measured words, once per doc change (voiceLooks' cache)
+  const judged = words.filter((x) => x.ph != null)
+  let tunedSong = false
+  let off = 0
+  if (judged.length >= TUNE_MIN) {
+    let re = 0
+    let im = 0
+    // loop: NOT-WORTH — the song's judged words, once per doc change
+    for (const x of judged) { re += Math.cos(2 * Math.PI * x.ph / 100); im += Math.sin(2 * Math.PI * x.ph / 100) }
+    off = Math.atan2(im, re) * 100 / (2 * Math.PI)
+    // loop: NOT-WORTH — the song's judged words, once per doc change (voiceLooks' cache)
+    tunedSong = judged.filter((x) => tightOnGrid(x, off)).length / judged.length >= TUNE_SHARE
+  }
+  // loop: NOT-WORTH — the song's measured words, once per doc change
+  for (const x of words) {
+    const look = {}
+    if (top !== null && x.u != null && x.u >= UNPITCHED) {
+      if (x.db - top > GRIT_DB) look.grit = true
+      else if (x.db - top < AIR_DB) look.air = true
+    }
+    if (tunedSong && x.ph != null && tightOnGrid(x, off)) look.tuned = true
+    if (x.run) look.run = x.run
+    if (look.grit || look.air || look.tuned || look.run) map.set(x.l + ':' + x.w, look)
+  }
+  if (doc) Object.defineProperty(doc, '_looks', { value: { of: words, n: words.length, map }, configurable: true, writable: true })
+  return map
+}
+function tightOnGrid(x, off) { return Math.abs((((x.ph - off + 50) % 100) + 100) % 100 - 50) <= TUNE_DEV && x.sp <= TUNE_SPREAD }
 
 // --- which word gets what ---
 
@@ -291,19 +354,41 @@ function lineExpressions(doc, lineIndex, words, glue, text) {
   const mine = doc.words.filter((x) => x.l === lineIndex)
   if (!mine.length) return out
   const here = linePlaced(mine, words, text)
+  const looks = voiceLooks(doc)
   // loop: NOT-WORTH — one line's words, once per line laid out
   words.forEach((w, i) => {
     const next = words[i + 1]
     let best = null
+    let look = null
     // loop: NOT-WORTH — the measured words on this view word (1-3)
     for (const x of here) {
       if (x.w !== i) continue
       const m = matchWord(x, w, !!(glue && glue[i + 1]), next ? next.t : null)
       if (m && (!best || m.hold > best.hold)) best = m
+      // a look needs the word on its own time (the measured word, by its line and word index, on this one)
+      look = look || (wordOnTime(x, w, next) ? looks.get(x.l + ':' + x.w) : null) || null
     }
+    if (look && !best) best = { hold: 0, extra: 0, rep: '', i0: -1, i1: -1, vt: null, ve: null, ink: 0, quiet: false, vb: null, env: null, ct: null, ghost: null, stretch: false, open: false }
+    if (best && look) best.look = runRelative(look, w)
     if (best) out.push({ i, m: best })
   })
   return out
+}
+
+/** A measured word sits on the view word's time (a line whose words were re-timed gets no look). */
+function wordOnTime(x, w, next) {
+  const wt = num(w.t)
+  if (wt === null) return false
+  const t = num(x.t)
+  if (t === null) return true   // a look with no vowel (grit, air): the line and word index carry it
+  const until = Math.max(num(w.end) !== null ? w.end : wt, next && num(next.t) !== null ? next.t : -Infinity)
+  return t >= wt - 0.3 && t <= until + 0.3
+}
+/** The run's note onsets as seconds after the word's own start (the view's CSS delays). */
+function runRelative(look, w) {
+  if (!look.run || num(w.t) === null) return look
+  // loop: NOT-WORTH — one run's onsets (≤ 16), once per line laid out
+  return Object.assign({}, look, { run: look.run.map((t) => Math.max(0, Math.round((t - w.t) * 1000) / 1000)) })
 }
 
 /**
@@ -337,7 +422,8 @@ function lineExprReport(doc, lineIndex, words, glue, text) {
   if (!doc || !Array.isArray(doc.words) || !Array.isArray(words)) return out
   const no = (why) => { out.skip[why] = (out.skip[why] || 0) + 1 }
   // loop: NOT-WORTH — the song's expr words (≤ ~600), once per line lit (every few seconds)
-  const mine = doc.words.filter((x) => x.l === lineIndex)
+  // the held-word counts: words with a vowel or a loudness (a word with only voice measures has its own looks)
+  const mine = doc.words.filter((x) => x.l === lineIndex && (x.i0 != null || x.ld != null || (x.u == null && x.ph == null && !x.run)))
   const here = linePlaced(mine, words, text)
   out.measured = mine.length
   // loop: NOT-WORTH — the line's measured words (0-15)
@@ -695,6 +781,6 @@ module.exports = {
   enginePlaces,
   noteFor,
   VERSIONS, FORMAT, CONF_MIN, HOLD_MIN, LETTER_S, MAX_EXTRA, GHOST_MIN, GHOST_ENTER, GHOST_FADE, GHOST_MAX, WAVE_EM, VOCALISE,
-  compact, mergeSection, forView, vocaliseExpressions, matchWord, lineExpressions, lateFrom, LATE_MIN, OPEN_MIN, sameHold, lineExprReport, shows, stretchTimeline, letterBirth, codaRide, visibleExtras, squeezePlan, nudgePx, splitPush, nudgeTiming, bornAt, contourPx, heldAt, defaultOn, waveKeyframes,
+  compact, mergeSection, forView, vocaliseExpressions, matchWord, lineExpressions, voiceLooks, lateFrom, LATE_MIN, OPEN_MIN, sameHold, lineExprReport, shows, stretchTimeline, letterBirth, codaRide, visibleExtras, squeezePlan, nudgePx, splitPush, nudgeTiming, bornAt, contourPx, heldAt, defaultOn, waveKeyframes,
   contourAt, loudAt, ghostPlan, ghostLetterBirth, hash01, summary, statusLine
 }

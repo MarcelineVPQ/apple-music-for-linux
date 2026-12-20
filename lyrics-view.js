@@ -607,6 +607,7 @@ function createLyricsView(opts) {
       } else {
         r.textContent = w.text
         if (xm && xm.i0 >= 0 && (xm.stretch || xm.vb)) expressLetters(b, w.text, xm, 0)
+        else if (xm && xm.look && xm.look.run) rippleLetters(b, w.text, xm.look.run)
         else b.textContent = w.text
       }
       span.append(r, b)
@@ -624,6 +625,61 @@ function createLyricsView(opts) {
     if (xm.ink > 0) { span.classList.add('xi'); span.style.setProperty('--xi', xm.ink.toFixed(2)) }
     if (xm.quiet) span.classList.add('xq')
     if (xm.stretch) span.classList.add('xs')
+    // the emotion engine's looks (Marcy 2026-12-19, mock-up picks): grit = distressed edges, air = mist,
+    // tuned = digital static; a run ripples its letters (rippleLetters). lyrics-view.css .xgrit/.xair/.xtune/.xrun
+    const look = xm.look
+    if (look) {
+      if (look.grit) span.classList.add('xgrit')
+      if (look.air) span.classList.add('xair')
+      if (look.tuned) span.classList.add('xtune')
+      if (look.run && span.querySelector('.xrl')) span.classList.add('xrun')
+      if (look.grit) roughFilter()
+    }
+  }
+  // the looks that move, started as the word pops (Web Animations on transform and opacity only, composited):
+  // a run's letters rise one per note; tuned flickers in hard steps. Still (reduced motion): neither.
+  function lookMotion(span) {
+    if (still()) return
+    const look = span.xm.look
+    if (look.run) {
+      // loop: NOT-WORTH — one word's letters (≤ ~15), once when it pops
+      for (const el of span.querySelectorAll('.xrl')) {
+        el.animate([{ transform: 'none' }, { transform: 'translateY(-0.22em)', offset: 0.45 }, { transform: 'none' }],
+          { duration: 240, delay: (parseFloat(el.dataset.at) || 0) * 1000, easing: 'ease-out' })
+      }
+    }
+    if (look.tuned) {
+      const b = span.querySelector('.b')
+      if (b) b.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-0.03em)', opacity: 0.82, offset: 0.3 },
+        { transform: 'translateX(0.02em)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }],
+        { duration: 500, iterations: Math.max(1, Math.ceil(((span.xm.ve || 0) - (span.xm.vt || 0)) * 2)), easing: 'steps(1)' })
+    }
+  }
+  // a run (several notes on one vowel): the bold copy's letters as their own boxes, letter k rising with the
+  // note it falls on (the notes' onsets after the word's start: the CSS delay, started when the word pops)
+  function rippleLetters(box, text, run) {
+    const letters = [...text]
+    // loop: NOT-WORTH — one word's letters (≤ ~15), once per line laid out
+    letters.forEach((ch, k) => {
+      const s = doc.createElement('span')
+      s.className = 'xrl'
+      s.textContent = ch
+      const note = run[Math.min(run.length - 1, Math.floor(k * run.length / letters.length))]
+      s.dataset.at = note.toFixed(3)
+      box.appendChild(s)
+    })
+  }
+  // grit's distressed edges: one SVG turbulence filter in the document (lyrics-view.css .xgrit: filter url(#xrough))
+  function roughFilter() {
+    if (doc.getElementById('xrough')) return
+    const ns = 'http://www.w3.org/2000/svg'
+    const svg = doc.createElementNS(ns, 'svg')
+    svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true')
+    svg.style.position = 'absolute'
+    svg.innerHTML = '<filter id="xrough"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3">' +
+      '<animate attributeName="seed" values="1;5;9;2;7" dur="0.4s" repeatCount="indefinite"/></feTurbulence>' +
+      '<feDisplacementMap in="SourceGraphic" scale="3.5"/></filter>'
+    doc.body.appendChild(svg)
   }
   // into `box` (the bold copy, or its held syllable's text): the text before the vowel, each vowel letter (.xv,
   // the wave), a zero-width anchor (.xa) holding the extra letters out of the flow (.xt > .xe > .xw: born one
@@ -1454,8 +1510,10 @@ function createLyricsView(opts) {
     // loop: HOT-PATH-OK — one line's words (~5-12) per word/syllable change (returns above when nothing moved)
     for (let i = 0; i < spans.length; i++) {
       spans[i].classList.toggle('sung', i < pos.k && i !== pos.now)
+      const was = spans[i].classList.contains('now')
       spans[i].classList.toggle('now', i === pos.now)
       spans[i].classList.toggle('hold', i === pos.now && pos.hold)
+      if (i === pos.now && !was && spans[i].xm && spans[i].xm.look) lookMotion(spans[i])
     }
     return pos
   }

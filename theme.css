@@ -18,6 +18,8 @@
   --s-accent-2-text: rgba(248,142,157,1);
   --s-accent-mix-text: rgba(248,142,157,1);
   --s-accent-bgv-text: rgba(45,209,250,1);
+  --s-fx-split-a: rgba(255,59,107,0.85);
+  --s-fx-split-b: rgba(46,230,255,0.85);
   --s-accent-field-text: rgba(247,177,188,1);
   --s-soft-field-text: rgba(218,213,215,1);
   --s-notice-soft-text: rgba(224,220,222,1);
@@ -105,6 +107,8 @@
     --s-accent-2-text: rgba(163,39,56,1);
     --s-accent-mix-text: rgba(163,39,56,1);
     --s-accent-bgv-text: rgba(35,95,112,1);
+    --s-fx-split-a: rgba(214,0,60,0.8);
+    --s-fx-split-b: rgba(0,150,190,0.8);
     --s-accent-field-text: rgba(142,37,52,1);
     --s-soft-field-text: rgba(73,69,71,1);
     --s-notice-soft-text: rgba(69,66,68,1);

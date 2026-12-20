@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.117-dev.1] — The emotion engine: grit, breath, runs and autotune
+
+### Added
+- **Expressive words show more of what the voice does.** With engine 0.2.26, a word lights with its own look while it's sung: **grit** (rasp, growl, shouting) roughens the letters' edges like worn print; **breathy** singing turns soft, pale and a little out of focus; a **run** of notes on one vowel ripples the letters, one per note; and a **pitch-corrected** vocal flickers with digital static. Each is judged against the song's own singing as it plays, so it works on a first play. Reduced motion keeps the looks still.
+
 ## [0.15.116-dev.1] — Backing vocals in their own colour
 
 ### Added
