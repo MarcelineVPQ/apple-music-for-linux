@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.129-dev.1",
-  "file": "sonata-0.15.129-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.129-dev.1/sonata-0.15.129-dev.1-x86_64.AppImage",
-  "sha512": "d61aa6af377a2c82af46b212b0cdd1a3cfcb4538aabfed16700158c1b1336221c7c3f2c991971bbef0b12b5ac3411d90526a8f663f54c0c3e62e88deb5dae007",
-  "size": 127409465,
-  "date": "2026-12-20T03:53:50Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.129-dev.1",
-  "notes": "### Fixed\n- **Genre looks were barely visible.** The lyrics are already bold, and Sonata's font has no heavier weight, so rock, pop and hip-hop looked like before; the Studio's spacing also won over the genre's. Now rock is in small capitals with a hard shadow, hip-hop wide with a block shadow, pop in a rounded face, and every genre's spacing holds in the Studio.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.129-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.130-dev.1",
+  "file": "sonata-0.15.130-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.130-dev.1/sonata-0.15.130-dev.1-x86_64.AppImage",
+  "sha512": "d7be66d7f84d4fd5cfa0c05ba6e4ebb9f62ddf851e197def054b134afaaf48cc7057c1d7311a9918670d95c1f4eaba02a1eba5f0015d8723abb7159bc5e50ff2",
+  "size": 129340341,
+  "date": "2026-12-20T03:56:44Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.130-dev.1",
+  "notes": "### Added\n- **Sonata ships its own typefaces for the genre looks**, each with its full range of weights, so a genre no longer depends on the fonts a PC has: punk in a distressed, gritty face (Rubik Dirt), hip-hop wide and heavy (Archivo), metal tall and condensed (Big Shoulders Display), rock a condensed poster face (Oswald), pop rounded (Nunito), soul an elegant italic serif (Playfair Display), electronic a futuristic face (Orbitron) and folk a warm serif (Fraunces). Listed in About → Credits.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.130-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
