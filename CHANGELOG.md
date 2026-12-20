@@ -7,6 +7,17 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.153-dev.1] — Synth, strings and keys as named chords
+
+### Added
+- **Chord instruments show their chords.** A synth pad, strings or keys holding several notes at once showed them stacked
+  into a solid bar. They now show one block per chord with its name (D#m7, B5, F#), and a new block where the harmony
+  moves, the way a keyboard player reads it. A song in a sharp key is spelled with sharps; a long chord repeats its name
+  so the chord under the playhead is always named. Solo lines (a flute, a trumpet) stay as single notes.
+
+### Changed
+- **The band works out its tab and chords once per song**, not on every redraw while a song streams.
+
 ## [0.15.152-dev.1] — The band shows on songs without lyrics
 
 ### Fixed

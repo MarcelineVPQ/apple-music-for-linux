@@ -61,6 +61,7 @@ const BAND_SKIP = new Set(['drums', 'voice'])
 const BAND_MIN_NOTES = 8      // an instrument with fewer notes in the whole song is a stray guess, not a row
 const DUP_SHARE = 0.8          // an instrument with this share of its notes (same start, same pitch) in another's is that one
 const TAB = require('./tab')
+const CHORDS = require('./chord-name')
 // names that fit the band's label column (the full name shows on hover)
 const SHORT = { clean_electric_guitar: 'Clean guitar', distorted_electric_guitar: 'Distorted guitar', acoustic_guitar: 'Acoustic guitar', electric_bass: 'Bass', acoustic_bass: 'Upright bass', string_ensemble: 'Strings', electric_piano: 'Electric piano', synth_pad: 'Synth pad', synth_lead: 'Synth lead', french_horn: 'French horn', brass_section: 'Brass', contrabass: 'Double bass' }
 const nice = (label) => {
@@ -101,7 +102,7 @@ function bandRows(notes) {
     const ms = ns.map((n) => n[2]).sort((a, b) => a - b)
     const lo = ms[Math.floor(ms.length * 0.02)], hi = Math.max(lo + 5, ms[Math.ceil(ms.length * 0.98) - 1])
     // a guitar or the bass: its notes as tab (tab.js), on the strings and frets a player would use
-    out.push({ label, name: nice(label), full: String(label).replace(/_/g, ' '), notes: ns, lo, hi, mid: ms[ms.length >> 1], tab: tuning ? TAB.assign(ns, tuning) : null, strings: tuning ? tuning.length : 0 })
+    out.push({ label, name: nice(label), full: String(label).replace(/_/g, ' '), notes: ns, lo, hi, mid: ms[ms.length >> 1], tab: tuning ? TAB.assign(ns, tuning) : null, strings: tuning ? tuning.length : 0, chords: !tuning && CHORDS.playsChords(ns) ? CHORDS.runs(ns) : null })
   }
   // loop: NOT-WORTH — the song's instruments (a handful), once per strip build
   return out.sort((a, b) => b.mid - a.mid)

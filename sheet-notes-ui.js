@@ -38,6 +38,7 @@ const BASS_H = 26
 // name on it (G, Em, F#m)
 const CHORD_H = 22
 const TAB_GAP = 11            // px between a tab row's strings (its fret numbers 10 px, readable)
+const CHORD_NAME_EVERY = 240  // px (1.5 s): a long chord's name again
 const TAB_HOLD_S = 0.4         // s: a tab note held longer draws how long it rings
 // lead vs rhythm (Marcy 2026-12-19): the guitar's single-note lines in their own row under its chords (Rhythm / Lead);
 // a keys melody sits in the keys row with its chords. Each note a bar placed by pitch, like the bass
@@ -219,6 +220,8 @@ function createSheetBand(opts) {
   let bandOf = []
   let bandKey = ''
   let bandRowsNow = []
+  // cache: OK — key=bandOf (the song's band notes, replaced whole by setBand); invalidated=a new bandOf; bound=one song's rows
+  let bandRowsOf = null, bandRowsAll = []
   let drumWake = 0          // the timeout to the next hit
   let drumAt = -1           // the last hit that burst
   let lanim = null          // the lanes strip's Web Animation
@@ -392,7 +395,9 @@ function createSheetBand(opts) {
     // instrument was heard over stays where it is ('Other' for the other part)
     // 0.15.145: the song written out by instrument (the band pass): one row per instrument it plays, named, in place of
     // the parts' estimated rows and the bass row; the drum lanes stay
-    bandRowsNow = bandKey === st.key && bandOf.length ? BI.bandRows(bandOf) : []
+    // the rows (with their tab and chords) worked out once per song's notes, not on every redraw (a stream redraws each hop)
+    if (bandRowsOf !== bandOf) { bandRowsOf = bandOf; bandRowsAll = bandOf.length ? BI.bandRows(bandOf) : [] }
+    bandRowsNow = bandKey === st.key ? bandRowsAll : []
     // loop: NOT-WORTH — the song's instruments (a handful), once per strip build
     for (const r of bandRowsNow) used.add('band:' + r.label)
     const voted = !bandRowsNow.length && instrKey === st.key && instrOf.length ? BI.vote(instrOf) : [[], [], []]
@@ -479,6 +484,14 @@ function createSheetBand(opts) {
       sv(doc, 'text', { x: r1(x + w / 2), y: r1(yOf(n.s) + 3.5), class: 'tabnum' }, gems).textContent = String(n.f)
     }
   }
+  // 0.15.153: a pad, strings or keys that play chords: one block per chord, named (chord-name.js), as a player reads them
+  function bandChord(b, c) {
+    const x = r1(c[0] * LANE_PPS), w = r1(Math.max(6, (c[1] - c[0]) * LANE_PPS - 2)), y = rowY['band:' + b.label] + 2
+    sv(doc, 'rect', { x, y, width: w, height: CHORD_H - 4, rx: 3, class: 'gem chord band' }, gems)
+    // the name at the start and again every CHORD_NAME_EVERY px of a long chord: the chord under the playhead always shows its name
+    // loop: NOT-WORTH — a chord's few repeats (≤ its length / 1.5 s), once per strip build
+    for (let dx = 5; dx + 12 < w; dx += CHORD_NAME_EVERY) sv(doc, 'text', { x: r1(x + dx), y: y + CHORD_H - 9, class: 'chord-name' + (dx > 5 ? ' again' : '') }, gems).textContent = c[2]
+  }
   function chordBlock(part, c) {
     const x = r1(c[0] * LANE_PPS), w = r1(Math.max(6, (c[1] - c[0]) * LANE_PPS - 2)), y = rowY[rowOf.get(c) || part] + 2
     sv(doc, 'rect', { x, y, width: w, height: CHORD_H - 4, rx: 3, class: 'gem chord ' + part }, gems)
@@ -503,7 +516,8 @@ function createSheetBand(opts) {
     lstrip.style.width = W + 'px'
     gems = sv(doc, 'svg', { class: 'sn-gems', width: W, height: rowsH }, lstrip)
     // loop: NOT-WORTH — the song's instruments and their notes (≤ a few thousand), once per strip build
-    for (const b of bandRowsNow) { if (b.tab) tabRow(b, W); else for (const n of b.notes) bandBar(b, n) }
+    // loop: NOT-WORTH — the song's instruments (a handful) and their chords or notes, once per strip build
+    for (const b of bandRowsNow) { if (b.tab) tabRow(b, W); else if (b.chords) for (const c of b.chords) bandChord(b, c); else for (const n of b.notes) bandBar(b, n) }
     // loop: NOT-WORTH — the song's chords per part (≤ a few hundred), once per strip build
     if (!bandRowsNow.length) for (const part of PARTS) {
       if (chordsKey[part] === st.key) for (const c of chordsOf[part]) chordBlock(part, c)
