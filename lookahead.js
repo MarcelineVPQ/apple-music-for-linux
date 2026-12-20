@@ -28,7 +28,10 @@ const ROUTE_DEBOUNCE_MS = 50
 const LOAD_SEEK_MS = 2000      // a seek to the start this soon after an item change is the new song loading
 const LOAD_SEEK_S = 0.5
 const CONFIRM_MS = 100         // a gate the player hasn't confirmed this soon is opened anyway (never a silent verse)
-const BOUNDARY_SEEK_MS = 300   // a jump to a song's start waits this long for an item change (a song boundary is no seek)
+// a jump to a song's start waits this long for an item change (a song boundary is no seek). 0.15.124: 300 → 1500 ms
+// (Marcy 2026-12-19: "B-Boys Makin' with the Freak Freak" lost its last 3 s; Apple's player went to 0:00 about half a
+// second before naming "Bobo On the Corner", so the jump was taken for a seek and the delayed ending was flushed)
+const BOUNDARY_SEEK_MS = 1500
 
 // --- what a song gets ---
 

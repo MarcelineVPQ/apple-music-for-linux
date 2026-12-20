@@ -7,6 +7,11 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.124-dev.1] — Song endings play out
+
+### Fixed
+- **A song's last seconds were thrown away when Apple's player jumped to 0:00 shortly before naming the next song** ("B-Boys Makin' with the Freak Freak" lost 3 s going into "Bobo On the Corner"). A jump to the start now waits 1.5 s for the song change instead of 0.3 s.
+
 ## [0.15.123-dev.1] — The song clock as it was, grit you can see
 
 ### Fixed
