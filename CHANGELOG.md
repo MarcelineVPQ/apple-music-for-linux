@@ -7,6 +7,13 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.161-dev.1] — A replayed song keeps its first play's notes
+
+### Fixed
+- **A song replayed right after its first play no longer says "First play" again.** When another song started before
+  the helper reached the first play's notes, that waiting work was dropped as an old song's, even when the song came
+  straight back on screen (Real World, Marcy 2026-12-20). The work of the song on screen is now always kept.
+
 ## [0.15.160-dev.1] — A first play's guitar shows its chords
 
 ### Changed

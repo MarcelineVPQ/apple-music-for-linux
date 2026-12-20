@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.161-dev.1" date="2026-12-20" type="development">
+      <description>
+        <p>A replayed song keeps its first play's notes</p>
+      </description>
+    </release>
     <release version="0.15.160-dev.1" date="2026-12-20" type="development">
       <description>
         <p>A first play's guitar shows its chords</p>

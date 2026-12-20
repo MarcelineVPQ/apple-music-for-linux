@@ -915,7 +915,8 @@ function createAlignSession(deps) {
   // 0.15.161 (Marcy 2026-12-20: Real World replayed right after its first play said "First play" again): a job of an
   // earlier play of the song on screen is its own work, never dropped (the replay counted as a new song, and the first
   // play's notes, still waiting for the helper, were thrown away)
-  const current = (x) => x === song || x === lastSong || !!(song && x && x.key === song.key)
+  const current = (x) => x === song || x === lastSong || !!(x && x.key === comingKey)
+  let comingKey = ''        // the song coming on screen while the one before is finished (finish → prune)
   // -> start(): true when the job may run now (false: dropped, its audio already freed)
   function track(x, free) {
     const j = { s: x, free }
@@ -1526,6 +1527,7 @@ function createAlignSession(deps) {
       // error: NOT-WORTH — streamNews only resolves waiters (no throw)
       if (streamWaiters.length) Promise.resolve().then(() => streamNews(true))
       if (song && song.key === key) return
+      comingKey = key
       finish(true)
       // Sheet notes for lyrics with their own word timing: recorded for the notes only (no alignment)
       if (enabled && canGiveNotes(raw) && deps.notes && deps.notes.missing && deps.helper.separate && deps.helper.givenNotes &&
