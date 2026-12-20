@@ -1,35 +1,29 @@
-// Every local module the shipped app loads is in the AppImage (package.json build.files). 0.15.85-dev.1's build had
-// player-time.js missing and could not start ("Cannot find module './player-time'"); the startup smoke caught it.
-// (package.json itself is always packed by electron-builder.)
 'use strict'
+// Every local file a packaged file loads is packaged too (0.15.142 shipped without band-instruments.js: the lyrics and
+// studio window failed while loading).
 const test = require('node:test')
-const assert = require('node:assert/strict')
+const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
 
-const root = path.join(__dirname, '..')
-const files = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).build.files
-const listed = (f) => f === 'package.json' || files.some((g) => g === f || (g.endsWith('/**/*') && f.startsWith(g.slice(0, -4) + '/')) || (g.endsWith('/**') && f.startsWith(g.slice(0, -2))))
+const ROOT = path.join(__dirname, '..')
+const files = require('../package.json').build.files
+const globRe = (g) => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\u0000/g, '.*') + '$')
+const inc = files.filter((f) => !f.startsWith('!')).map(globRe)
+const exc = files.filter((f) => f.startsWith('!')).map((f) => globRe(f.slice(1)))
+// package.json always ships (electron-builder adds it)
+const packaged = (f) => f === 'package.json' || inc.some((r) => r.test(f)) && !exc.some((r) => r.test(f))
 
-test('every local require of a shipped .js file is in build.files, and so on down', () => {
-  const seen = new Set()
-  const todo = ['main.js']
+test('packaged files: every local require and script of a packaged file is packaged', () => {
   const missing = []
-  // loop: NOT-WORTH — a test: the shipped modules, once
-  while (todo.length) {
-    const f = todo.pop()
-    if (seen.has(f)) continue
-    seen.add(f)
-    if (!listed(f)) missing.push(f)
-    const src = fs.readFileSync(path.join(root, f), 'utf8')
-    // loop: NOT-WORTH — a test
-    for (const m of src.matchAll(/require\(\s*['"](\.\/[^'"]+)['"]\s*\)/g)) {
-      let r = path.normalize(path.join(path.dirname(f), m[1]))
-      if (!r.endsWith('.js') && !r.endsWith('.json')) r += fs.existsSync(path.join(root, r + '.js')) ? '.js' : '.json'
-      if (r.endsWith('.js')) todo.push(r)
-      else if (!listed(r)) missing.push(r)
+  // loop: NOT-WORTH — the repo's top-level files, once per test run
+  for (const f of fs.readdirSync(ROOT).filter((x) => /\.(js|html)$/.test(x) && packaged(x))) {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8')
+    const refs = [...src.matchAll(/require\(\s*['"]\.\/([^'"]+)['"]\s*\)/g), ...src.matchAll(/<script[^>]*\ssrc=["']\.?\/?([^"':]+)["']/g)].map((m) => m[1])
+    for (const r of refs) {
+      const name = /\.\w+$/.test(r) ? r : r + '.js'
+      if (fs.existsSync(path.join(ROOT, name)) && !packaged(name)) missing.push(f + ' -> ' + name)
     }
   }
-  assert.deepEqual(missing, [], 'not in package.json build.files: ' + missing.join(', '))
-  assert.ok(seen.has('player-time.js'))
+  assert.deepEqual(missing, [])
 })

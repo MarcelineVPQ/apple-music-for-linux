@@ -39,6 +39,7 @@ function vote(windows) {
       const label = best >= 0 && bn >= NAME_SHARE * c.n && NAME[best] ? NAME[best] : FAMILY[f]
       parts[p].push({ family: f, label, seconds: c.n * HOP_S })
     }
+    // loop: NOT-WORTH — a part's few voted families (≤ 8), once per strip build
     parts[p].sort((a, b) => b.seconds - a.seconds)
   }
   return parts
@@ -46,6 +47,7 @@ function vote(windows) {
 
 /** The voted family of `part` playing at song time t (the window over t it leads most surely), or -1. */
 function familyAt(windows, voted, part, t) {
+  // loop: NOT-WORTH — the part's few voted families (≤ 8)
   const ok = new Set(voted[part].map((v) => v.family))
   let f = -1, p = 0
   // loop: NOT-WORTH — a song's windows, per note placed once per strip build (a few hundred x a few hundred)

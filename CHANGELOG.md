@@ -7,6 +7,13 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.143-dev.1] — The studio opens again
+
+### Fixed
+- **0.15.142's studio window would not open** (only the small lyrics window showed): its new band-instruments file
+  was missing from the packaged app, so the lyrics window failed while loading. A gate now checks that every file the
+  app's windows load is packaged.
+
 ## [0.15.142-dev.1] — The band names its instruments
 
 ### Added
