@@ -418,6 +418,7 @@
   .sn .gem.lead { fill: var(--active); }
   .sn .gem.lead.keys { fill: var(--s-accent-2-text); }
   .sn .gem.lead.other { fill: var(--s-warn); }
+  .sn .gem.lead.band { fill: var(--s-accent-2-text); }
   .sn .gem.chord.other { fill: color-mix(in srgb, var(--s-warn) 30%, transparent); stroke: var(--s-warn); }
   .sn .gem.past { opacity: 0.18; }
   .sn-lhead { position: absolute; left: 0; top: 0; width: 2px; bottom: 0; margin-left: -1px; background: color-mix(in srgb, var(--s-text) 35%, transparent); }
@@ -1272,6 +1273,7 @@
   // lifetime: OK — one listener, added once at load, released with the window
   // the instruments in each band part (engine 0.2.38): the lanes' names, and the other part split per instrument
   ipcRenderer.on('lyrics-instruments', (event, d) => { sheetBand.setInstruments(d); sheetBand.relayout() })
+  ipcRenderer.on('lyrics-band', (event, d) => { sheetBand.setBand(d); sheetBand.relayout() })
   // lifetime: OK — one listener, added once at load, released with the window
   ipcRenderer.on('lyrics-sheet', (event, st) => {
     sheetBand.setState(st)

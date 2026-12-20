@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.145-dev.1" date="2026-12-20" type="development">
+      <description>
+        <p>The whole band, by instrument</p>
+      </description>
+    </release>
     <release version="0.15.144-dev.1" date="2026-12-20" type="development">
       <description>
         <p>Each part in its instrument's row</p>

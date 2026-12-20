@@ -1373,6 +1373,10 @@ function createAlignSession(deps) {
     return job
   }
 
+  // 0.15.145: a song recorded for its drums and band, heard whole: its recording kept (main's band pass reads it)
+  function keepWhole(s) {
+    if (deps.keepAudio && heardWhole(s)) deps.keepAudio({ key: s.key || s.id, title: s.title, rate }, s.buf.pcm(s.buf.end, 0))
+  }
   // the whole lyric span heard (≥ MIN_COVERAGE) up to its end
   function heardWhole(s) {
     return s.buf.end >= s.span.end - 0.05 && s.buf.coverage(s.span.start, s.span.end) >= MIN_COVERAGE
@@ -1384,8 +1388,8 @@ function createAlignSession(deps) {
   function due(s, time, final) {
     let job = null
     // given times, left before the end (a skip, the view closed): no notes this time; jobs still queued are skipped
-    if (s.drumsOnly && s.lookahead) { if (final) wrapUp(s); return null }   // the stream brings the drums: no section jobs
-    if (s.drumsOnly && final) { log('drum line of "' + s.title + '": every heard section sent'); wrapUp(s); return null }
+    if (s.drumsOnly && s.lookahead) { if (final) { keepWhole(s); wrapUp(s) } return null }   // the stream brings the drums: no section jobs
+    if (s.drumsOnly && final) { log('drum line of "' + s.title + '": every heard section sent'); keepWhole(s); wrapUp(s); return null }
     if (s.given && final && !heardWhole(s)) {
       s.cancelled = true
       closeStream(s, true)
@@ -1435,7 +1439,8 @@ function createAlignSession(deps) {
       wrapUp(s)
       return job
     }
-    if (s.drumsOnly) { wrapUp(s); return job }
+    // a song recorded for its band too: recording goes on to the song's end (its outro is the band's too); kept then
+    if (s.drumsOnly) { if (s.band) return job; wrapUp(s); return job }
     if (s.given) {
       if (heardWhole(s)) job = submitGivenNotes(s)
       else { s.cancelled = true; log('no sheet notes for "' + s.title + '" this time: it was not heard to the end'); unfinished(s) }
@@ -1483,12 +1488,14 @@ function createAlignSession(deps) {
       // 0.15.134 (Marcy 2026-12-19: every song needs its drum line): a song with nothing else to measure and no drum hits
       // kept yet is recorded for its drums only: each section separated as it is heard, its hits to the lanes; no
       // notes, no word timing, nothing about the song's clock or look-ahead changes
-      if (!enabled || song || !deps.drumsMissing || !deps.helper.separate || !deps.drumsMissing(key)) return
+      // 0.15.145: also a song whose whole band (the band pass) is not written out yet: recorded, its recording kept at its end
+      const band = !!(deps.bandMissing && deps.bandMissing(key))
+      if (!enabled || song || !deps.drumsMissing || !deps.helper.separate || !(deps.drumsMissing(key) || band)) return
       const secs = fitToSong(lyricSpan(raw), sections(raw), info && info.duration).secs
       if (!secs.length) return
       const ahead = info && info.lookahead > 0 ? info.lookahead : 0
-      log((ahead ? 'streaming "' : 'recording "') + title + '" for its drum line')
-      song = { id: 's' + (++songs), key, title, artist, raw, hash: lyricsHash(raw), span: lyricSpan(raw), secs, secCount: secs.length, skip: new Set(), next: 0, buf: createSongBuffer({ rate }), sent: false, failed: false, entry: null, kept: new Set(), finalQueued: false, fills: 0, wholeDone: true, need: null, notesQueued: false, info: info || {}, given: true, drumsOnly: true, cancelled: false,
+      log((ahead ? 'streaming "' : 'recording "') + title + '" for its drum line' + (band ? ' and band' : ''))
+      song = { id: 's' + (++songs), key, title, artist, raw, hash: lyricsHash(raw), span: lyricSpan(raw), secs, secCount: secs.length, skip: new Set(), next: 0, buf: createSongBuffer({ rate }), sent: false, failed: false, entry: null, kept: new Set(), finalQueued: false, fills: 0, wholeDone: true, need: null, notesQueued: false, info: info || {}, given: true, drumsOnly: true, band, cancelled: false,
         // with look-ahead (0.15.138): the stream brings the whole song's drums and bass ahead of the hit line; no sections
         lookahead: ahead, stream: null, streamFailed: '', wordsKnown: true }
     },

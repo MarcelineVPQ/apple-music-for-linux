@@ -61,6 +61,10 @@ function getLeadStore(part) { if (!leadStores[part]) leadStores[part] = drumStor
 let instrStore = null
 function getInstrStore() { if (!instrStore) instrStore = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), 'band-instruments'), { instruments: true }); return instrStore }
 function getChordStore(part) { if (!chordStores[part]) chordStores[part] = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), part + '-chords'), { chords: true }); return chordStores[part] }
+// 0.15.145: each song's whole band by instrument (the band pass, engine 0.2.41: [[t, end, midi, label], ...])
+// cache: OK — key=none (one store); invalidated=never; bound=one
+let bandStore = null
+function getBandStore() { if (!bandStore) bandStore = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), 'band-notes'), { band: true }); return bandStore }
 function getBassStore() { if (!bassStore) bassStore = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), 'bass-notes'), { bass: true }); return bassStore }
 const { createCssReplacer } = require('./css-replacer');
 const updateFeed = require('./update-feed');
@@ -772,6 +776,40 @@ function showAlignRepair() {
   if (text && text !== alignRepairLogged) console.log('align: ' + text)
   alignRepairLogged = text
 }
+// 0.15.145: the band pass (band-pass.js, engine 0.2.41): the gated model the user downloaded, copied into the helper's models
+// once; then each song's kept recording written out by instrument in the background, one song at a time
+const bandPassLib = require('./band-pass')
+let bandInstalling = false
+let bandRunning = ''
+function bandModelReady() { alignInstalled(); return !!(alignPaths && alignPaths.home) && bandPassLib.installed(alignPaths.home) }
+function bandModelCheck() {
+  alignInstalled()
+  if (bandInstalling || !alignPaths || !alignPaths.home || bandPassLib.installed(alignPaths.home)) return
+  const from = bandPassLib.downloaded(path.join(app.getPath('home'), 'Downloads'))
+  if (!from) return
+  bandInstalling = true
+  console.log('band: installing the band model from Downloads (copied; your files stay)')
+  // error: LOGGED-OK — a failed copy is logged and tried again at the next start
+  bandPassLib.install(alignPaths.home, from, (e) => { bandInstalling = false; console.log(e ? 'band: model install failed: ' + e.message : 'band: model installed') })
+}
+function startBandPass(meta, wav) {
+  const key = meta && meta.key
+  if (!key || bandRunning || !bandModelReady() || getBandStore().isFull(key)) return
+  const h = getAlignHelper()
+  if (!h.serves('band')) return
+  bandRunning = key
+  const t0 = Date.now()
+  console.log('band: writing out "' + (meta.title || key) + '" by instrument')
+  // error: LOGGED-OK — a failed pass is logged below; the song is tried again on a later play
+  h.band('b' + t0, wav).then((msg) => {
+    const notes = Array.isArray(msg && msg.notes) ? msg.notes : []
+    getBandStore().add(key, notes)
+    getBandStore().markFull(key)
+    console.log('band: "' + (meta.title || key) + '" done in ' + Math.round((Date.now() - t0) / 1000) + ' s, ' + notes.length + ' notes')
+    if (lastLyricsData && lastLyricsData.key === key) sendLyrics('lyrics-band', { key, notes: getBandStore().get(key) })
+  }, (e) => console.log('band: "' + (meta.title || key) + '" failed: ' + ((e && (e.code || e.message)) || '?')))   // error: LOGGED-OK — tried again on a later play
+    .finally(() => { bandRunning = '' })
+}
 function getAlignHelper() {
   alignInstalled()
   // warm: while a lyric view (lyrics window, Studio, visualizer) is open the idle helper stays 10 min, else 2 (align-helper.js)
@@ -852,7 +890,9 @@ function getAlignSession() {
       resend: (key) => { if (lyricsKey === key) lyricsKey = null },
       singerNames: (artist) => getSingerNames().known(artist),
       drumsMissing: (key) => !getDrumStore().isFull(key),
-      drumsFull: (key) => getDrumStore().markFull(key),   // every song gets its drum line (align-session drumsOnly)   // the artist's singer already looked up (voice prints)
+      drumsFull: (key) => getDrumStore().markFull(key),
+      // 0.15.145: a song whose band is not written out yet is recorded to its end (Development builds, the model installed)
+      bandMissing: updateFeed.isDevVersion(app.getVersion()) ? (key) => bandModelReady() && !getBandStore().isFull(key) : null,   // every song gets its drum line (align-session drumsOnly)   // the artist's singer already looked up (voice prints)
       paused: () => alignPaused(),
       slow: alignSlow,
       // 0.15.102: singer recognition research (Marcy 2026-12-18: who sings each line, by ear): Development builds keep the
@@ -860,7 +900,8 @@ function getAlignSession() {
       // 0.15.114: also the voice training data: a song whose lyrics mark two or more singers, kept in voice-data
       keepAudio: updateFeed.isDevVersion(app.getVersion()) ? (meta, pcm) => {
         const A = require('./song-audio')
-        A.keep(path.join(app.getPath('userData'), 'song-audio'), meta, pcm, (m) => console.log('song audio:', m))
+        const wav = A.keep(path.join(app.getPath('userData'), 'song-audio'), meta, pcm, (m) => console.log('song audio:', m))
+        if (wav) startBandPass(meta, wav)
         if (lastLyricsData && lastLyricsData.key === meta.key) A.keepVoices(path.join(app.getPath('userData'), 'voice-data'), meta, pcm, lastLyricsData, (m) => console.log('song audio:', m))
       } : null,
       notes: {
@@ -1899,6 +1940,8 @@ async function lyricsTick() {
       sendLyrics('lyrics-' + part + '-lead', { key, notes: getLeadStore(part).get(key), add: false })
     }
     sendLyrics('lyrics-instruments', { key, windows: getInstrStore().get(key), add: false })
+    sendLyrics('lyrics-band', { key, notes: getBandStore().get(key) })
+    if (updateFeed.isDevVersion(app.getVersion())) bandModelCheck()   // a model downloaded meanwhile: installed now
     // the singer's name above the first sung line (any player: from the artist's name, not Apple's credits); a song
     // with featured singers gets its names from the heard voices instead (align-session.js)
     if (state.artist && !/[([]\s*(feat\.?|ft\.?|featuring|with)\s/i.test(state.title || '')) {

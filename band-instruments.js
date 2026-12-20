@@ -55,4 +55,40 @@ function familyAt(windows, voted, part, t) {
   return f
 }
 
-module.exports = { vote, familyAt, FAMILY, NAME }
+// 0.15.145: the band pass's notes (band-pass.js, engine 0.2.41: [[t, end, midi, label], ...], the whole song by instrument).
+// Not drawn as band rows: the drums have their own lanes; the singing is the lyrics
+const BAND_SKIP = new Set(['drums', 'voice'])
+const BAND_MIN_NOTES = 8      // an instrument with fewer notes in the whole song is a stray guess, not a row
+// names that fit the band's label column (the full name shows on hover)
+const SHORT = { clean_electric_guitar: 'Clean guitar', distorted_electric_guitar: 'Distorted guitar', acoustic_guitar: 'Acoustic guitar', electric_bass: 'Bass', acoustic_bass: 'Upright bass', string_ensemble: 'Strings', electric_piano: 'Electric piano', synth_pad: 'Synth pad', synth_lead: 'Synth lead', french_horn: 'French horn', brass_section: 'Brass', contrabass: 'Double bass' }
+const nice = (label) => {
+  if (SHORT[label]) return SHORT[label]
+  const s = String(label).replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1) }
+
+/** The band rows of a song's notes ([[t, end, midi, label], ...]): one per instrument (not drums or voice, at least
+ * BAND_MIN_NOTES), highest first (a score's order: violins above cellos), each with its notes' pitch range.
+ * -> [{ label, name, notes, lo, hi }] */
+function bandRows(notes) {
+  // cache: OK — key=label; invalidated=each call (a local); bound=the song's instruments
+  const by = new Map()
+  // loop: NOT-WORTH — the song's notes (≤ a few thousand), once per strip build
+  for (const n of notes || []) {
+    if (!Array.isArray(n) || BAND_SKIP.has(n[3])) continue
+    if (!by.has(n[3])) by.set(n[3], [])
+    by.get(n[3]).push(n)
+  }
+  const out = []
+  // loop: NOT-WORTH — the song's instruments (a handful), once per strip build
+  for (const [label, ns] of by) {
+    if (ns.length < BAND_MIN_NOTES) continue
+    // loop: NOT-WORTH — one instrument's notes, sorted once per strip build
+    const ms = ns.map((n) => n[2]).sort((a, b) => a - b)
+    const lo = ms[Math.floor(ms.length * 0.02)], hi = Math.max(lo + 5, ms[Math.ceil(ms.length * 0.98) - 1])
+    out.push({ label, name: nice(label), full: String(label).replace(/_/g, ' '), notes: ns, lo, hi, mid: ms[ms.length >> 1] })
+  }
+  // loop: NOT-WORTH — the song's instruments (a handful), once per strip build
+  return out.sort((a, b) => b.mid - a.mid)
+}
+
+
+module.exports = { vote, familyAt, FAMILY, NAME, bandRows, nice, BAND_SKIP, BAND_MIN_NOTES }

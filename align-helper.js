@@ -321,6 +321,9 @@ function * withWant(messages, want) {
  *   helper only when its pong lists the feature (a ping first when this helper process hasn't answered one)
  * deps (tests): { spawn, setTimeout, clearTimeout, now, isInstalled }
  */
+// the band pass: about real time on dense music, longer while it yields to the look-ahead
+const BAND_TIMEOUT_MS = 40 * 60 * 1000
+
 function createAlignHelper(opts, deps = {}) {
   const log = opts.log || ((m) => console.log('align:', m))
   const doSpawn = deps.spawn || spawn
@@ -416,6 +419,11 @@ function createAlignHelper(opts, deps = {}) {
       touch(msg.id)
       const p = pending.get(msg.id)
       if (p && p.progress) p.progress(msg)
+    }
+    // the band pass (engine 0.2.41): 'started', later 'done' with the song's notes by instrument
+    else if (msg.type === 'band') {
+      if (msg.state === 'done') done(msg.id, msg)
+      else touch(msg.id)
     }
     else if (msg.type === 'result') {
       // the job's stats for main's measured helper speed (helper-speed.js: pure, never throws)
@@ -659,6 +667,9 @@ function createAlignHelper(opts, deps = {}) {
         cancel() { send({ cmd: 'cancel', id }); open = false; fail(id, Object.assign(new Error('cancelled'), { code: 'cancelled' })) }
       }
     },
+    /** The band pass (engine 0.2.41): the song's whole recording (wav) written out by instrument, in the background,
+     * yielding to the look-ahead. -> { notes: [[t, end, midi, label], ...] }; rejects with code 'no-model' / 'busy'. */
+    band(id, wav) { return request(id, [{ cmd: 'band', id, wav }], BAND_TIMEOUT_MS) },
     /** Separate once per song: drop that song's kept sections in the helper (queued behind its jobs; no reply). */
     forget(song) {
       if (!child || quitting === child) return

@@ -228,7 +228,7 @@ function setup(helperImpl, extra = {}) {
       return l
     },
     helper, store, send: (c, p) => sent.push([c, p]), now: () => nowMs, log: (m) => logs.push(m), latency: 0, paused: extra.paused, slow: extra.slow,
-    streamFirst: extra.streamFirst, setTimeout: extra.setTimeout, clearTimeout: extra.clearTimeout, notes: extra.notes, singerNames: extra.singerNames, drumsMissing: extra.drumsMissing
+    streamFirst: extra.streamFirst, setTimeout: extra.setTimeout, clearTimeout: extra.clearTimeout, notes: extra.notes, singerNames: extra.singerNames, drumsMissing: extra.drumsMissing, bandMissing: extra.bandMissing, keepAudio: extra.keepAudio
   })
   return { s, listeners, sent, logs, store, calls, helperRef: helper, setNow: (v) => { nowMs = v } }
 }
@@ -1093,4 +1093,28 @@ test('session, drum line: a song with nothing to measure and no drums kept is se
   assert.ok(seps.length >= 1)
   assert.ok(env.sent.some((x) => x[0] === 'lyrics-drums' && x[1].key === 'Known|Artist' && x[1].hits.length === 2))
   void sent
+})
+
+// 0.15.145: every song gets its whole band written out (the band pass reads the song's kept recording): a song whose
+// drums are complete but whose band is not is still recorded, and heard whole its recording is kept
+test('session, band: a song missing only its band is recorded and its whole recording kept at its end', async () => {
+  const kept = []
+  const env = setup(null, { drumsMissing: () => false, bandMissing: () => true, keepAudio: (meta, pcm) => kept.push([meta, pcm.length]) })
+  const raw = RAW.map((l, i) => Object.assign({}, l, { words: ALIGNED_WORDS[i] }))
+  env.helperRef.separate = async () => ({ kept: true, drums: [] })
+  env.s.setLyrics('Band|Artist', 'Band', 'Artist', raw, true, { duration: 25, lookahead: 0 })
+  assert.ok(env.logs.some((l) => /recording "Band" for its drum line and band/.test(l)), env.logs.join('\n'))
+  play(env, 0, 26)
+  env.s.setLyrics('Other|Artist', 'Other', 'Artist', raw, false, { duration: 25 })
+  for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r))
+  assert.equal(kept.length, 1)
+  assert.equal(kept[0][0].key, 'Band|Artist')
+  assert.ok(kept[0][1] > 20 * 22050 * 2, 'the whole song, from its start')
+})
+
+test('session, band: nothing recorded when neither the drums nor the band are missing', () => {
+  const env = setup(null, { drumsMissing: () => false, bandMissing: () => false })
+  const raw = RAW.map((l, i) => Object.assign({}, l, { words: ALIGNED_WORDS[i] }))
+  env.s.setLyrics('Done|Artist', 'Done', 'Artist', raw, true, { duration: 25, lookahead: 0 })
+  assert.equal(env.s.recording, false)
 })

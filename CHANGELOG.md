@@ -7,6 +7,20 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.145-dev.1] — The whole band, by instrument
+
+### Added
+- **Every instrument of a song, in its own named row.** After a song plays to its end, Sonata writes the whole
+  recording out note by note, by instrument, in the background with engine 0.2.41: violin, viola, cello, French horn,
+  flute, timpani on a symphony; clean and distorted guitar, synth pad and bass on a rock song. The next time the song
+  plays, the band shows one row per instrument it really uses, named, crossing the same hit line as the drums. The
+  rows replace the estimated guitar, keys, other and bass rows; the drum lanes stay. Development builds.
+- It runs while you listen and pauses whenever the look-ahead falls behind, so word timing comes first.
+- Every song gets it, not only first plays: a song already learned is recorded to its end once more for its band.
+- The model is MuScriptor large, which you download yourself from Hugging Face (`model.safetensors` and
+  `config.json` into Downloads). Sonata copies it into the helper's models folder, checking its size and SHA-256.
+  Your downloaded files stay where they are.
+
 ## [0.15.144-dev.1] — Each part in its instrument's row
 
 ### Changed

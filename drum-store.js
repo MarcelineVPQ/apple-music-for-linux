@@ -22,8 +22,12 @@ const BASS = { ok: (h) => Number.isFinite(h[1]) && h[1] > h[0] && Number.isInteg
 // 2 s grid: one per part per start), <userData>/band-instruments: opts.instruments
 const INSTR = { ok: (h) => Number.isFinite(h[1]) && h[1] > h[0] && [0, 1, 2].includes(h[2]) && Number.isInteger(h[3]) && h[3] >= 0 && h[3] <= 7 && Number.isInteger(h[4]) && Number.isFinite(h[5]), lane: (h) => h[2], keep: (h) => [Math.round(h[0] * 1000) / 1000, Math.round(h[1] * 1000) / 1000, h[2], h[3], h[4], Math.round(h[5] * 100) / 100] }
 
+// 0.15.145: the band pass's notes ([[t, end, midi, label], ...], label MuScriptor's instrument name), <userData>/band-notes:
+// opts.band. One note per instrument and pitch at a time (a chord's notes are separate)
+const BAND = { ok: (h) => Number.isFinite(h[1]) && h[1] > h[0] && Number.isInteger(h[2]) && h[2] >= 0 && h[2] <= 127 && typeof h[3] === 'string' && /^[a-z_]{2,40}$/.test(h[3]), lane: (h) => h[3] + ':' + h[2], keep: (h) => [Math.round(h[0] * 1000) / 1000, Math.round(h[1] * 1000) / 1000, h[2], h[3]] }
+
 function createDrumStore(dir, opts = {}) {
-  const kind = opts.instruments ? INSTR : opts.lead ? LEAD : opts.bass ? BASS : opts.chords ? CHORD : DRUM
+  const kind = opts.band ? BAND : opts.instruments ? INSTR : opts.lead ? LEAD : opts.bass ? BASS : opts.chords ? CHORD : DRUM
   // cache: OK — key=song key; invalidated=never (hits only grow); bound=the songs played this session, one array each
   const mem = new Map()
   const file = (key) => path.join(dir, crypto.createHash('sha1').update(String(key)).digest('hex').slice(0, 20) + '.json')

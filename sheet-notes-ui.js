@@ -213,6 +213,10 @@ function createSheetBand(opts) {
   // the parts' chords and notes moved to the row of the instrument playing them (layoutRows; a row id 'fam:<family>')
   // cache: OK — key=a chord or note array of this song; invalidated=each layoutRows; bound=the song's part items
   let rowOf = new Map()
+  // 0.15.145: the song's whole band by instrument (main's 'lyrics-band', the band pass) and its rows (one per instrument)
+  let bandOf = []
+  let bandKey = ''
+  let bandRowsNow = []
   let drumWake = 0          // the timeout to the next hit
   let drumAt = -1           // the last hit that burst
   let lanim = null          // the lanes strip's Web Animation
@@ -372,7 +376,7 @@ function createSheetBand(opts) {
 
   // --- the rhythm-game lanes: the song's drum hits as gems on the strip (same animation as the notes) ---
   const partOn = (p) => (chordsOf[p].length > 0 && chordsKey[p] === st.key) || (leadOf[p].length > 0 && leadKey[p] === st.key)
-  const lanesOn = () => ((drums.length > 0 && drumsKey === st.key) || (bass.length > 0 && bassKey === st.key) || PARTS.some(partOn)) && (m.band === 'notes' || m.band === 'line') && !root.classList.contains('over')
+  const lanesOn = () => ((drums.length > 0 && drumsKey === st.key) || (bass.length > 0 && bassKey === st.key) || PARTS.some(partOn) || (bandOf.length > 0 && bandKey === st.key)) && (m.band === 'notes' || m.band === 'line') && !root.classList.contains('over')
   // the rows this song uses, top to bottom; their labels, the pads, the lanes' and the band's height follow them
   function layoutRows() {
     // cache: OK — key=row id; invalidated=each layoutRows (a local); bound=the song's rows
@@ -384,7 +388,12 @@ function createSheetBand(opts) {
     // part's own kind (an orchestra's cellos land in the separator's guitar part, a horn in its piano part): one row per
     // such instrument, shared by the parts. A part's own kind (guitar; piano, organ, synth pad) stays in its row; what no
     // instrument was heard over stays where it is ('Other' for the other part)
-    const voted = instrKey === st.key && instrOf.length ? BI.vote(instrOf) : [[], [], []]
+    // 0.15.145: the song written out by instrument (the band pass): one row per instrument it plays, named, in place of
+    // the parts' estimated rows and the bass row; the drum lanes stay
+    bandRowsNow = bandKey === st.key && bandOf.length ? BI.bandRows(bandOf) : []
+    // loop: NOT-WORTH — the song's instruments (a handful), once per strip build
+    for (const r of bandRowsNow) used.add('band:' + r.label)
+    const voted = !bandRowsNow.length && instrKey === st.key && instrOf.length ? BI.vote(instrOf) : [[], [], []]
     rowOf = new Map()
     // cache: OK — key=family; invalidated=each layoutRows (a local); bound=eight families
     const famSecs = new Map(), famLabel = new Map()
@@ -392,7 +401,8 @@ function createSheetBand(opts) {
     voted.forEach((vs) => vs.forEach((v) => { if ((famSecs.get(v.family) || 0) < v.seconds) { famSecs.set(v.family, v.seconds); famLabel.set(v.family, v.label) } }))
     const OWN = [[0], [1, 2, 3], []]
     // loop: NOT-WORTH — the three parts' chords and notes, once per strip build
-    PARTS.forEach((p, k) => {
+    if (bandRowsNow.length) used.delete('bass')
+    if (!bandRowsNow.length) PARTS.forEach((p, k) => {
       const ch = chordsKey[p] === st.key ? chordsOf[p] : [], ld = leadKey[p] === st.key ? leadOf[p] : []
       for (const [items, home] of [[ch, p], [ld, p === 'guitar' ? 'guitarL' : p]]) {
         for (const c of items) {
@@ -410,6 +420,8 @@ function createSheetBand(opts) {
     const rows = []
     // loop: NOT-WORTH — eight rows (and the song's few instruments), once per strip build
     for (const r of ROWS) {
+      // loop: NOT-WORTH — the song's instruments (a handful), once per strip build
+      if (r[0] === 'bass') for (const b of bandRowsNow) rows.push(['band:' + b.label, b.name, CHORD_H, 'band', b.full])
       if (r[0] === 'other') for (const f of [...famSecs.keys()].sort((a, b) => famSecs.get(b) - famSecs.get(a))) rows.push(['fam:' + f, famLabel.get(f), CHORD_H, 'other'])
       rows.push(r)
     }
@@ -417,13 +429,14 @@ function createSheetBand(opts) {
     labels.textContent = ''
     let y = 0
     // loop: NOT-WORTH — the song's rows, once per strip build
-    for (const [id, label, h, cls] of rows) {
+    for (const [id, label, h, cls, full] of rows) {
       if (!used.has(id)) continue
       rowY[id] = y
       const d = el(doc, 'div', 'sn-lane ' + (cls || id) + (h === CHORD_H ? ' chords' : ''), labels)
       const named = id === 'keys' ? nameOf(1) : (id === 'guitar' || id === 'guitarL') ? nameOf(0) : ''
       d.textContent = id === 'keys' && named ? named : label
       if (named) d.title = named
+      if (full) d.title = full
       d.style.height = d.style.lineHeight = h + 'px'
       y += h
     }
@@ -442,6 +455,11 @@ function createSheetBand(opts) {
   function leadBar(part, n, lo, hi) {
     const y = rowY[rowOf.get(n) || (part === 'guitar' ? 'guitarL' : part)] + 2 + (1 - (n[2] - lo) / Math.max(1, hi - lo)) * (CHORD_H - 8)
     return sv(doc, 'rect', { x: r1(n[0] * LANE_PPS), y: r1(y), width: r1(Math.max(4, (n[1] - n[0]) * LANE_PPS - 2)), height: 3, rx: 1.5, class: 'gem lead ' + part }, gems)
+  }
+  // a band-pass note in its instrument's row, high notes higher (the row spans the instrument's range on this song)
+  function bandBar(b, n) {
+    const y = rowY['band:' + b.label] + 2 + (1 - (n[2] - b.lo) / Math.max(1, b.hi - b.lo)) * (CHORD_H - 8)
+    return sv(doc, 'rect', { x: r1(n[0] * LANE_PPS), y: r1(Math.max(rowY['band:' + b.label] + 1, Math.min(rowY['band:' + b.label] + CHORD_H - 4, y))), width: r1(Math.max(3, (n[1] - n[0]) * LANE_PPS - 1)), height: 3, rx: 1.5, class: 'gem lead band' }, gems)
   }
   function chordBlock(part, c) {
     const x = r1(c[0] * LANE_PPS), w = r1(Math.max(6, (c[1] - c[0]) * LANE_PPS - 2)), y = rowY[rowOf.get(c) || part] + 2
@@ -466,8 +484,10 @@ function createSheetBand(opts) {
     const W = Math.ceil(Math.max(duration, lastT + 4) * LANE_PPS) + 40
     lstrip.style.width = W + 'px'
     gems = sv(doc, 'svg', { class: 'sn-gems', width: W, height: rowsH }, lstrip)
+    // loop: NOT-WORTH — the song's instruments and their notes (≤ a few thousand), once per strip build
+    for (const b of bandRowsNow) for (const n of b.notes) bandBar(b, n)
     // loop: NOT-WORTH — the song's chords per part (≤ a few hundred), once per strip build
-    for (const part of PARTS) {
+    if (!bandRowsNow.length) for (const part of PARTS) {
       if (chordsKey[part] === st.key) for (const c of chordsOf[part]) chordBlock(part, c)
       if (leadKey[part] === st.key && leadOf[part].length) {
         // loop: NOT-WORTH — the part's lead notes, once per strip build
@@ -478,7 +498,7 @@ function createSheetBand(opts) {
     }
     // loop: NOT-WORTH — the song's hits (≤ a few thousand), once per strip build
     gemEls = dr.map(gem)
-    if (bs.length) {
+    if (bs.length && !bandRowsNow.length) {
       // loop: NOT-WORTH — the song's bass notes (≤ a few thousand), once per strip build
       const ms = bs.map((n) => n[2]).sort((a, b) => a - b)
       bassLo = ms[Math.floor(ms.length * 0.02)]
@@ -743,6 +763,15 @@ function createSheetBand(opts) {
       // loop: NOT-WORTH — the windows sent (a song's, once; a hop's few), checked once
       const ok = d.windows.filter((w) => Array.isArray(w) && Number.isFinite(w[0]) && Number.isFinite(w[1]) && Number.isInteger(w[2]) && Number.isInteger(w[3]))
       if (!d.add || d.key !== instrKey) { instrKey = d.key; instrOf = ok } else instrOf = instrOf.concat(ok)
+      drawGems()
+      setTime()
+    },
+    // the song's whole band by instrument (main's 'lyrics-band': the song's notes on a new song, all of them once its band pass ends)
+    setBand(d) {
+      if (!d || !Array.isArray(d.notes)) return
+      bandKey = d.key
+      // loop: NOT-WORTH — the song's notes, checked once when they come
+      bandOf = d.notes.filter((n) => Array.isArray(n) && Number.isFinite(n[0]) && Number.isFinite(n[1]) && Number.isInteger(n[2]) && typeof n[3] === 'string')
       drawGems()
       setTime()
     },
