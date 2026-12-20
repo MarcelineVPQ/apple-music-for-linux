@@ -1,11 +1,11 @@
 {
   "channel": "dev",
-  "version": "0.15.125-dev.1",
-  "file": "sonata-0.15.125-dev.1-x86_64.AppImage",
-  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.125-dev.1/sonata-0.15.125-dev.1-x86_64.AppImage",
-  "sha512": "aa855ae58204e548dd9f6f497bed764eed999e10ee939cec6437ad4ccd4cfd77fe43a7ef49a4d25d9fbad04c53468812f4240a0f5b1513902b830be6b0b28354",
-  "size": 127409394,
-  "date": "2026-12-20T03:00:29Z",
-  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.125-dev.1",
-  "notes": "### Fixed\n- **A song that ended by itself could still lose its last seconds** (\"Unaccommodating\" lost 4.2 s going into \"You Gon' Learn\"): the player jumps to the start a few seconds into the next song, while the old song's delayed ending still plays, and that jump was taken for a seek. Jumps to the start within the old song's delay of a song change now count as the new song loading.\n- A real seek's flush is now logged with how long after the song change it came, so any cut that's left names its cause.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.125-dev.1-source.tar.gz` in this release (GPL-3.0)."
+  "version": "0.15.126-dev.1",
+  "file": "sonata-0.15.126-dev.1-x86_64.AppImage",
+  "url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/download/v0.15.126-dev.1/sonata-0.15.126-dev.1-x86_64.AppImage",
+  "sha512": "bf03b2987c0f5d6382385bc6098032024bfd00747897880e7b3736192907d9221c5f0a3c2408ca2120dd421d7ebd2babc95c7440c156a0dc4337bc80e38caeff",
+  "size": 127409367,
+  "date": "2026-12-20T03:04:17Z",
+  "notes_url": "https://github.com/MarcelineVPQ/apple-music-for-linux/releases/tag/v0.15.126-dev.1",
+  "notes": "### Fixed\n- **Singer colours heard by ear flipped between lines of the same rapper** (\"You Gon' Learn\"). A line now changes colour only when the next heard line agrees; a lone line heard in another voice keeps the singer of the lines around it.\n\n\n**This is a development build**: newer than the stable release and less tested. Sonata offers it only with Settings -> Updates -> Update channel set to Development.\n\nSource: `sonata-0.15.126-dev.1-source.tar.gz` in this release (GPL-3.0)."
 }
