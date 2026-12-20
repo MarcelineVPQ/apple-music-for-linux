@@ -963,6 +963,11 @@ function createAlignSession(deps) {
     }
     // who sings each line, by ear (engine feature "stream-singers"): { line: voice } for the lines whose voice changed,
     // voice 1 the main artist, 2.. the featured names in order, 0 not sure (the line stays plain)
+    // the drum hits heard this hop (engine 0.2.30, rhythm-game lanes): main keeps them per song and the band draws them
+    if (msg.type === 'drums') {
+      if (Array.isArray(msg.hits) && msg.hits.length) deps.send('lyrics-drums', { key: s.key, hits: msg.hits, add: true })
+      return
+    }
     if (msg.type === 'singers') {
       if (song === s && s.voices && msg.lines && typeof msg.lines === 'object') deps.send('lyrics-singers', { key: s.key, lines: cleanVoices(msg.lines, s.voices.length), names: s.voices })
       return

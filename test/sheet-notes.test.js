@@ -510,7 +510,10 @@ test('wiring: the setting, the tile, main\'s state to the lyrics window, the bui
 test('render path: the band moves by one transform animation, waits by a timeout to the next note, and stops when paused or hidden', () => {
   const src = read('sheet-notes-ui.js')
   // one Web Animation, transform only (render-path.test.js checks its keyframes too)
-  assert.equal((src.match(/\.animate\(/g) || []).length, 1)
+  // the strip's one animation, the drum lanes' own strip (0.15.131, faster, same clock) and their 180 ms hit bursts on the pads
+  assert.equal((src.match(/\.animate\(/g) || []).length, 3)
+  assert.match(src, /lstrip\.animate\(\[\{ transform: /)
+  assert.match(src, /pads\[drums\[i\]\[1\]\]\.animate\(\[\{ transform: 'scale/)
   assert.match(src, /strip\.animate\(\[\{ transform: /)
   assert.ok(!/requestAnimationFrame|setInterval/.test(src), 'no frame loop and no interval: the compositor runs the animation')
   // paused or hidden: the animation paused and no timer

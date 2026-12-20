@@ -51,6 +51,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.131-dev.1" date="2026-12-19" type="development">
+      <description>
+        <p>Rhythm-game drum lanes, and the singer named on any player</p>
+      </description>
+    </release>
     <release version="0.15.130-dev.1" date="2026-12-19" type="development">
       <description>
         <p>A typeface for every genre</p>

@@ -395,6 +395,27 @@
   .sn-head .sn-live { position: absolute; left: -3px; top: 38px; }
   .sn.still .sn-live { animation-play-state: paused; }
   @keyframes sn-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  /* the rhythm-game lanes (0.15.131, sheet-notes-ui.js drawGems/drumTick): kick, snare, cymbals under the staff,
+     only for a song whose drums were heard. The gems ride the strip's one animation (no frames of their own); at the
+     playhead each lane's pad bursts on a hit (a 180 ms transform+opacity one-shot) and the gem dims. Idle cost: none
+     while paused or hidden (no timer, no animation); playing, one timeout per hit. */
+  .sn.drums .sn-staff { height: 182px; }
+  .sn-lanes { display: none; position: absolute; left: 0; right: 0; top: 136px; height: 42px; }
+  .sn.drums .sn-lanes { display: block; }
+  .sn-lane { height: 14px; padding-left: 6px; font-size: 9px; font-weight: 600; line-height: 14px; color: var(--s-soft); }
+  .sn-lview { position: absolute; top: 0; right: 0; height: 42px; overflow: hidden; }
+  .sn-lstrip { position: absolute; left: 0; top: 0; height: 100%; will-change: transform; }
+  .sn-lane:nth-child(odd) { background: color-mix(in srgb, var(--s-text) 6%, transparent); }
+  .sn-gems { position: absolute; left: 0; top: 0; overflow: visible; }
+  .sn .gem.kick { fill: var(--active); }
+  .sn .gem.snare { fill: var(--s-text); }
+  .sn .gem.cymbals { fill: var(--s-warn); }
+  .sn .gem.past { opacity: 0.18; }
+  .sn-lhead { position: absolute; left: 0; top: 0; width: 2px; height: 42px; margin-left: -1px; background: color-mix(in srgb, var(--s-text) 35%, transparent); }
+  .sn-pad { position: absolute; left: -6px; width: 14px; height: 10px; border-radius: 3px; opacity: 0.35; }
+  .sn-pad.cymbals { background: var(--s-warn); }
+  .sn-pad.snare { background: var(--s-text); }
+  .sn-pad.kick { background: var(--active); }
   @media (prefers-reduced-motion: reduce) { .sn-live { animation: none; } }
   @media (prefers-contrast: more) { .sn-live { box-shadow: 0 0 0 1px var(--s-text); } }
 
@@ -1229,6 +1250,9 @@
   // the graphics card meter (main gpuMeterTick, every 2 s while the band shows; null hides it)
   // lifetime: OK — one listener, added once at load, released with the window
   ipcRenderer.on('lyrics-gpu', (event, m) => sheetBand.setGpu(m))
+  // the rhythm-game lanes' drum hits (main: a song's saved hits on a new song, a first play's as look-ahead hears them)
+  // lifetime: OK — one listener, added once at load, released with the window
+  ipcRenderer.on('lyrics-drums', (event, d) => { sheetBand.setDrums(d); sheetBand.relayout() })
   // lifetime: OK — one listener, added once at load, released with the window
   ipcRenderer.on('lyrics-sheet', (event, st) => {
     sheetBand.setState(st)

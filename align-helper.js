@@ -407,7 +407,7 @@ function createAlignHelper(opts, deps = {}) {
       // in order: a timed-out ping keeps its place (done() then finds no job), so its late pong never answers the next one
       const id = pings.shift()
       if (id) done(id, msg)
-    } else if (msg.type === 'stream' || msg.type === 'words' || msg.type === 'notes' || msg.type === 'singers') {
+    } else if (msg.type === 'stream' || msg.type === 'words' || msg.type === 'notes' || msg.type === 'singers' || msg.type === 'drums') {
       // look-ahead play's streaming job (stream()): its ready state, its committed words and each line's notes
       touch(msg.id)
       const p = pending.get(msg.id)

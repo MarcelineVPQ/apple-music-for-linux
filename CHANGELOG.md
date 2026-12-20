@@ -7,6 +7,19 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.131-dev.1] — Rhythm-game drum lanes, and who's singing
+
+### Added
+- **Drum lanes under the notes band**: the band's first player. Cymbals, snare and kick each get a lane; their
+  hits roll in from the right onto a hit line, and each lane's pad flashes on the hit, on the same clock as the
+  lyrics. A first play shows the drums as look-ahead hears them (needs engine 0.2.30); Sonata keeps each song's
+  hits, so later plays have the lanes from the start. Idle cost: none while paused or hidden; playing, one timer
+  per hit and the lanes' own scroll animation.
+- **Who's singing, named above the first sung line**: a band's lead singer (Green Day: Billie Joe Armstrong), a
+  solo artist by their own name. It comes from the artist's name alone, so it works on any player: MusicBrainz's
+  band members marked "lead vocals", or Wikidata's members who sing when MusicBrainz names none. Each artist is
+  looked up once and kept on this PC. Songs with featured singers keep their names from the voices heard.
+
 ## [0.15.130-dev.1] — A typeface for every genre
 
 ### Added

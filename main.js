@@ -39,6 +39,18 @@ const sheetStoreLib = require('./sheet-notes-store')
 const expressive = require('./lyrics-expressive')
 const songSections = require('./lyrics-sections')
 const genreLook = require('./genre-look')
+const drumStoreLib = require('./drum-store')
+// cache: OK — key=none (one store); invalidated=never; bound=one object for the app's life
+let drumStore = null
+// who sings for an artist (singer-names.js: MusicBrainz, then Wikidata), looked up once per artist
+const singerNamesLib = require('./singer-names')
+// cache: OK — key=none (one lookup function); invalidated=never; bound=one function for the app's life
+let singerNames = null
+function getSingerNames() {
+  if (!singerNames) singerNames = singerNamesLib.createSingerNames(path.join(app.getPath('userData'), 'singer-names.json'), linerSources.createGetJson({ fetch: thirdPartyFetch, ua: versionDisplay.userAgent(app.getVersion()) }))
+  return singerNames
+}
+function getDrumStore() { if (!drumStore) drumStore = drumStoreLib.createDrumStore(path.join(app.getPath('userData'), 'drum-hits')); return drumStore }
 const { createCssReplacer } = require('./css-replacer');
 const updateFeed = require('./update-feed');
 const versionDisplay = require('./version-display');   // every version, channel and product name people read
@@ -790,6 +802,12 @@ function getAlignSession() {
           // loop: NOT-WORTH — one message's lines (one or two per hop)
           const got = Object.entries(msg.lines).map(([k, l]) => ({ i: Number(k), start: l && Array.isArray(l.words) && l.words[0] && l.words[0].index === 0 ? l.words[0].t : undefined }))
           songReport.arrived(msg.key, 'words', got, songClock.time())
+        }
+        // look-ahead's drum hits: kept per song (drum-store.js), only the new ones go to the view
+        if (channel === 'lyrics-drums' && msg) {
+          const fresh = getDrumStore().add(msg.key, msg.hits)
+          if (!fresh.length) return
+          msg = { key: msg.key, hits: fresh, add: true }
         }
         sendLyrics(channel, msg)
       },
@@ -1829,7 +1847,20 @@ async function lyricsTick() {
     const expr = expressiveFor(state.title, state.artist, plain ? prep.lines : base, key)
     if (expr) data.expr = expr
     sendLyrics('lyrics-data', data)
-    exprNoteSent = ''   // the view laid the song out anew: its Expressive words line again (sendExprNote below)
+    exprNoteSent = ''
+    // the song's drum hits (rhythm-game lanes), heard on an earlier play
+    sendLyrics('lyrics-drums', { key, hits: getDrumStore().get(key), add: false })
+    // the singer's name above the first sung line (any player: from the artist's name, not Apple's credits); a song
+    // with featured singers gets its names from the heard voices instead (align-session.js)
+    if (state.artist && !/[([]\s*(feat\.?|ft\.?|featuring|with)\s/i.test(state.title || '')) {
+      const at = key
+      // error: NOT-WORTH — singer() never rejects (offline or busy: no name this play, logged)
+      getSingerNames()(state.artist).then((names) => {
+        if (lyricsKey !== at || !names.length) return
+        console.log('singer: "' + state.artist + '" is sung by ' + names.join(', '))
+        sendLyrics('lyrics-singers', { key: at, lines: { 0: 1 }, names: [names.join(' & ')] })
+      })
+    }   // the view laid the song out anew: its Expressive words line again (sendExprNote below)
     const songId = state.title + '|' + state.artist
     const retest = songReport.key !== key && forgotten.delete(songId)   // the first play after Forget this song
     // loop: NOT-WORTH — the song's lines, once per song laid out

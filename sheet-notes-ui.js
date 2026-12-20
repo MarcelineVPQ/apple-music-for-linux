@@ -22,6 +22,19 @@ const SYL_Y = 120              // the syllables' baseline (lyrics.html .sn-syls 
 const PLACES = [['band', 'Band on top', 'The staff in a band above the lyrics'], ['over', 'Over the sung line', 'The staff rides just above the line being sung']]
 const SYL_EM = 7.4             // px per letter of a syllable (12 px semibold) where no canvas can measure it
 const SYL_GAP = 6              // px at least between two syllables
+// the rhythm-game lanes under the staff (0.15.131, the band's first player): kick, snare, cymbals, each LANE_H px,
+// starting LANES_Y px down the staff box; gems ride the strip, the pads at the playhead burst on each hit
+const LANE_H = 14
+const LANES_Y = 136
+const LANE_NAMES = ['kick', 'snare', 'cymbals']
+const LANE_LABELS = ['Kick', 'Snare', 'Cymbals']
+// the lanes scroll faster than the staff, like a rhythm game: a 16th note at 140 bpm still has ~17 px between gems
+const LANE_PPS = 160
+// where the lanes' hit line sits across the band: a third in, so the hits to come show (the staff's playhead on a
+// first play sits far right, which would leave the lanes about a second of what's ahead)
+const LANE_HEAD = 0.3
+// a lane's row from the top: cymbals, snare, kick (drum notation and rhythm games put the kick at the bottom)
+const laneRow = (lane) => 2 - lane
 const STAFF_H = 132            // the staff box's height (the 18 px label row is above it; the band is 150 px)
 // px per second: the staff; the first play's wider view of what was heard (its pitch line); the first play's notes
 // (0.15.70: at the staff's 110 px/s with the playhead at 30 % a part that arrived after it was sung was already
@@ -133,6 +146,16 @@ function createSheetBand(opts) {
   const head = el(doc, 'div', 'sn-head', box)
   const headDot = el(doc, 'span', 'sn-live', head)
   headDot.hidden = true
+  // the lanes' rows (fixed) and, at the playhead, one pad per lane that bursts on each hit
+  const lanesBg = el(doc, 'div', 'sn-lanes', box)
+  // loop: NOT-WORTH — three lanes, built once with the band (top to bottom: cymbals, snare, kick)
+  for (const i of [2, 1, 0]) el(doc, 'div', 'sn-lane ' + LANE_NAMES[i], lanesBg).textContent = LANE_LABELS[i]
+  // the lanes' own strip (LANE_PPS), in its own window right of the clef's gutter, moved by its own Web Animation
+  const laneView = el(doc, 'div', 'sn-lview', lanesBg)
+  const lstrip = el(doc, 'div', 'sn-lstrip', laneView)
+  // the hit line and, on it, one pad per lane that bursts on each hit
+  const laneHead = el(doc, 'div', 'sn-lhead', lanesBg)
+  const pads = LANE_NAMES.map((n, i) => { const p = el(doc, 'span', 'sn-pad ' + n, laneHead); p.style.top = (laneRow(i) * LANE_H + 2) + 'px'; return p })
 
   let st = { on: false }
   let entry = null          // the cached notes (main's entry), as sent
@@ -161,6 +184,15 @@ function createSheetBand(opts) {
   let animFrom = 0          // the song time the animation started at
   let animEpoch = 0         // the song clock's discontinuity count the strip last followed
   let wake = 0              // the timeout to the next note change
+  let drums = []            // the song's drum hits [[t, lane], ...], sorted (main's 'lyrics-drums')
+  let drumsKey = null       // the song they belong to
+  let gems = null           // the strip's lanes SVG (rebuilt with the strip)
+  // cache: OK — key=the song's hits; invalidated=drawGems (a new song, a rebuild); bound=one element per hit
+  let gemEls = []           // one per drum hit, in drums' order
+  let drumWake = 0          // the timeout to the next hit
+  let drumAt = -1           // the last hit that burst
+  let lanim = null          // the lanes strip's Web Animation
+  let lanimFrom = 0
   let items = []            // [{ g, syl, i }] per drawn note
   // cache: OK — key=the build; invalidated=every buildNotes (rebuilt); bound=the song's syllables (hundreds)
   let lineSyls = []         // [{ syl, t, end, cls }] words placed along the pitch line (no notes there)
@@ -270,6 +302,7 @@ function createSheetBand(opts) {
       lineSyls.push({ syl: span, t: sy.t, end: sy.end, cls: span.className })
     }
     built = 'notes:' + (st.key || '') + ':' + (entry && entry.created)
+    drawGems()
   }
 
   function respan() { spans = drawn && doc2 ? M.staffSpans(drawn.notes, drawn.runs, doc2.syllables, sung) : null }
@@ -310,6 +343,58 @@ function createSheetBand(opts) {
     spans = null
     items = []
     built = 'line:' + pieces.length + ':' + (st.key || '')
+    drawGems()
+  }
+
+  // --- the rhythm-game lanes: the song's drum hits as gems on the strip (same animation as the notes) ---
+  const lanesOn = () => drums.length > 0 && drumsKey === st.key && (m.band === 'notes' || m.band === 'line') && !root.classList.contains('over')
+  function gem(h) {
+    const x = r1(h[0] * LANE_PPS)
+    return sv(doc, 'rect', { x: r1(x - 5), y: laneRow(h[1]) * LANE_H + 2, width: 10, height: LANE_H - 4, rx: 3, class: 'gem ' + LANE_NAMES[h[1]] }, gems)
+  }
+  function drawGems() {
+    if (gems) { gems.remove(); gems = null }
+    if (lanim) { lanim.cancel(); lanim = null }
+    gemEls = []
+    drumAt = -1
+    root.classList.toggle('drums', lanesOn())
+    if (!lanesOn()) return
+    const W = Math.ceil(Math.max(duration, drums[drums.length - 1][0] + 4) * LANE_PPS) + 40
+    lstrip.style.width = W + 'px'
+    gems = sv(doc, 'svg', { class: 'sn-gems', width: W, height: 3 * LANE_H }, lstrip)
+    // loop: NOT-WORTH — the song's hits (≤ a few thousand), once per strip build
+    gemEls = drums.map(gem)
+  }
+  // a hop's new hits on a first play: into the sorted list, their gems added (a rebuild only when one lands before the last)
+  function addDrums(fresh) {
+    if (!fresh.length) return
+    const last = drums.length ? drums[drums.length - 1][0] : -1
+    drums = drums.concat(fresh).sort((a, b) => a[0] - b[0])
+    if (!gems || fresh.some((h) => h[0] < last)) { drawGems(); return }
+    // loop: NOT-WORTH — one hop's hits (a few)
+    for (const h of fresh) gemEls.push(gem(h))
+  }
+  // the hits at the playhead: each lane's pad bursts and its gem dims; one timeout to the next hit while playing
+  function drumTick(t) {
+    if (drumWake) { clearTimeout(drumWake); drumWake = 0 }
+    if (!gemEls.length || !lanesOn()) return
+    let at = -1
+    // loop: NOT-WORTH — binary search over the hits, per hit
+    for (let lo = 0, hi = drums.length - 1; lo <= hi;) { const mid = (lo + hi) >> 1; if (drums[mid][0] <= t) { at = mid; lo = mid + 1 } else hi = mid - 1 }
+    if (at !== drumAt) {
+      // loop: NOT-WORTH — the hits passed since the last tick (one or a few; a seek re-marks without bursting)
+      for (let i = Math.max(0, Math.min(drumAt, at) + 1); i <= Math.max(drumAt, at); i++) {
+        const passed = i <= at
+        if (gemEls[i]) gemEls[i].classList.toggle('past', passed)
+        // lifetime: OK — a 180 ms one-shot per hit (transform and opacity: compositor), finished on its own
+        if (passed && i > drumAt && t - drums[i][0] < 0.12 && !reduced()) pads[drums[i][1]].animate([{ transform: 'scale(1.9)', opacity: 1 }, { transform: 'scale(1)', opacity: 0.35 }], { duration: 180, easing: 'ease-out' })
+      }
+      drumAt = at
+    }
+    if (!opts.playing() || doc.visibilityState !== 'visible' || at + 1 >= drums.length) return
+    // loop: NOT-WORTH — one-shot at the next hit, re-planned from the clock each time
+    // lifetime: OK — at most one pending (drumWake); cleared on every re-plan, pause, hide and a new song
+    drumWake = setTimeout(() => { drumWake = 0; drumTick(opts.time()) }, Math.max(8, (drums[at + 1][0] - t) * 1000))
   }
 
   // --- moving: one compositor animation; re-synced only when it drifts ---
@@ -328,6 +413,7 @@ function createSheetBand(opts) {
       if (anim) { anim.cancel(); anim = null }
       if (p !== page) { page = p; strip.style.transform = 'translateX(' + r1(-p * span * pps()) + 'px)' }
       head.style.transform = 'translateX(' + r1(gutter + (t - p * span) * pps()) + 'px)'
+      placeLanes(t, false, null)
       return
     }
     page = -1
@@ -340,6 +426,7 @@ function createSheetBand(opts) {
       anim = strip.animate([{ transform: 'translateX(' + r1(stripX(t)) + 'px)' }, { transform: 'translateX(' + r1(stripX(end)) + 'px)' }],
         { duration: (end - t) * 1000, easing: 'linear', fill: 'both' })
       if (!playing) anim.pause()
+      placeLanes(t, playing, null)
       return
     }
     // on the song clock (0.15.62): the strip runs at the clock's own speed and eases any drift in, so it
@@ -353,8 +440,30 @@ function createSheetBand(opts) {
     if (anim.playbackRate !== fit.rate) anim.playbackRate = fit.rate
     if (playing && anim.playState !== 'running') anim.play()
     else if (!playing && anim.playState === 'running') anim.pause()
+    placeLanes(t, playing, fit)
   }
-  function stopAnim() { if (anim) { anim.cancel(); anim = null } }
+  function stopAnim() { if (anim) { anim.cancel(); anim = null } if (lanim) { lanim.cancel(); lanim = null } }
+  // the lanes' strip: like the staff's, at LANE_PPS, on the same clock (snaps with it, eases at the same rate)
+  function placeLanes(t, playing, fit) {
+    laneView.style.left = gutter + 'px'
+    laneHead.style.transform = 'translateX(' + r1(gutter + (boxW - gutter) * LANE_HEAD) + 'px)'
+    if (!gems) return
+    const lx = (u) => r1((boxW - gutter) * LANE_HEAD - u * LANE_PPS)
+    if (reduced()) { if (lanim) { lanim.cancel(); lanim = null } lstrip.style.transform = 'translateX(' + lx(t) + 'px)'; return }
+    const end = Math.max(t + 1, duration || t + 600)
+    if (!lanim) {
+      // lifetime: OK — one Web Animation at a time (stopAnim / drawGems cancel it)
+      lanimFrom = t
+      lanim = lstrip.animate([{ transform: 'translateX(' + lx(t) + 'px)' }, { transform: 'translateX(' + lx(end) + 'px)' }], { duration: (end - t) * 1000, easing: 'linear', fill: 'both' })
+      if (!playing) lanim.pause()
+      return
+    }
+    if (!fit || fit.snap) lanim.currentTime = (t - lanimFrom) * 1000
+    const rate = fit ? fit.rate : 1
+    if (lanim.playbackRate !== rate) lanim.playbackRate = rate
+    if (playing && lanim.playState !== 'running') lanim.play()
+    else if (!playing && lanim.playState === 'running') lanim.pause()
+  }
 
   // the note being sung: its class at its start and end; one timeout to the next change while playing
   function mark(t) {
@@ -407,11 +516,12 @@ function createSheetBand(opts) {
 
   function setTime() {
     if (m.band !== 'notes' && m.band !== 'line') return
-    if (root.offsetParent === null) { stopAnim(); if (wake) { clearTimeout(wake); wake = 0 } return }   // folded away or hidden
+    if (root.offsetParent === null) { stopAnim(); if (wake) { clearTimeout(wake); wake = 0 } if (drumWake) { clearTimeout(drumWake); drumWake = 0 } return }   // folded away or hidden
     const t = opts.time()
     place(t)
     mark(t)
     schedule(t)
+    drumTick(t)
     listenNote(t)
   }
 
@@ -472,14 +582,15 @@ function createSheetBand(opts) {
       else buildLine()
       nowIdx = -2
     } else if ('sung' in s && m.band === 'notes') respan()
-    if (!want) { drawn = null; spans = null; stopAnim(); if (built !== 'empty' && m.band !== 'off') { drawFixed('treble8', 0); strip.replaceChildren() } built = m.band === 'off' ? '' : 'empty' }
+    if (!want) { drawn = null; spans = null; stopAnim(); if (built !== 'empty' && m.band !== 'off') { drawFixed('treble8', 0); strip.replaceChildren() } built = m.band === 'off' ? '' : 'empty'; drawGems() }
+    if (lanesOn() !== root.classList.contains('drums')) drawGems()
     if (opts.onLayout) opts.onLayout()
     setTime()
   }
 
   // lifetime: OK — one visibilitychange listener for the band's life (the window's)
   doc.addEventListener('visibilitychange', () => {
-    if (doc.visibilityState !== 'visible') { if (anim && anim.playState === 'running') anim.pause(); if (wake) { clearTimeout(wake); wake = 0 } root.classList.add('still') }
+    if (doc.visibilityState !== 'visible') { if (anim && anim.playState === 'running') anim.pause(); if (lanim && lanim.playState === 'running') lanim.pause(); if (wake) { clearTimeout(wake); wake = 0 } if (drumWake) { clearTimeout(drumWake); drumWake = 0 } root.classList.add('still') }
     else setTime()
   })
 
@@ -503,6 +614,14 @@ function createSheetBand(opts) {
       gpu.setAttribute('aria-label', 'Graphics card: ' + gpu.title)
     },
     setTime,
+    // the song's drum hits (main's 'lyrics-drums': all of a song's on a new song, a first play's new ones as heard)
+    setDrums(d) {
+      if (!d || !Array.isArray(d.hits)) return
+      // loop: NOT-WORTH — the hits sent (a song's, once; a hop's few), checked once
+      const ok = d.hits.filter((h) => Array.isArray(h) && Number.isFinite(h[0]) && h[1] >= 0 && h[1] <= 2)
+      if (!d.add || d.key !== drumsKey) { drumsKey = d.key; drums = d.add ? ok.slice() : ok.slice().sort((a, b) => a[0] - b[0]); drawGems() } else addDrums(ok)
+      setTime()
+    },
     // the layout changed (window resize, the band shown): the playhead and the strip from the clock again
     relayout() { stopAnim(); page = -1; setTime() },
     get mode() { return m.band },
@@ -513,7 +632,7 @@ function createSheetBand(opts) {
     // loop: NOT-WORTH — the song's notes (hundreds), once per line lit (every few seconds), stops at the first
     hasNotes(line) { return m.band === 'notes' && !!doc2 && Array.isArray(doc2.notes) && doc2.notes.some((n) => n && n.line === line) },
     // for the UI checker: what is drawn and running
-    debug() { return { mode: m.band, place: root.classList.contains('over') ? 'over' : 'band', label: label.textContent, msg: msg.textContent, info: info.info, listening: !!live, notes: items.length, paths: strip.querySelectorAll('path.pl').length, anim: anim ? anim.playState : 'none', wake: !!wake, gate: gated ? gated.song : null, clef: lay ? lay.clef : null } }
+    debug() { return { drums: drums.length, gems: gemEls.length, mode: m.band, place: root.classList.contains('over') ? 'over' : 'band', label: label.textContent, msg: msg.textContent, info: info.info, listening: !!live, notes: items.length, paths: strip.querySelectorAll('path.pl').length, anim: anim ? anim.playState : 'none', wake: !!wake, gate: gated ? gated.song : null, clef: lay ? lay.clef : null } }
   }
 }
 

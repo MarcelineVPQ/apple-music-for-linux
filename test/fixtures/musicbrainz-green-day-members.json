@@ -1,0 +1,73 @@
+{
+ "relations": [
+  {
+   "type": "member of band",
+   "direction": "backward",
+   "attributes": [
+    "drums (drum set)",
+    "original"
+   ],
+   "ended": true,
+   "begin": "1989",
+   "end": "1990",
+   "artist": {
+    "name": "John Kiffmeyer"
+   }
+  },
+  {
+   "type": "member of band",
+   "direction": "backward",
+   "attributes": [
+    "guitar",
+    "lead vocals",
+    "original"
+   ],
+   "ended": false,
+   "begin": "1989",
+   "end": null,
+   "artist": {
+    "name": "Billie Joe Armstrong"
+   }
+  },
+  {
+   "type": "member of band",
+   "direction": "backward",
+   "attributes": [
+    "bass guitar",
+    "original"
+   ],
+   "ended": false,
+   "begin": "1989",
+   "end": null,
+   "artist": {
+    "name": "Mike Dirnt"
+   }
+  },
+  {
+   "type": "member of band",
+   "direction": "backward",
+   "attributes": [
+    "drums (drum set)"
+   ],
+   "ended": false,
+   "begin": "1990",
+   "end": null,
+   "artist": {
+    "name": "Tr\u00e9 Cool"
+   }
+  },
+  {
+   "type": "member of band",
+   "direction": "backward",
+   "attributes": [
+    "guitar"
+   ],
+   "ended": true,
+   "begin": "2012",
+   "end": "2016",
+   "artist": {
+    "name": "Jason White"
+   }
+  }
+ ]
+}
