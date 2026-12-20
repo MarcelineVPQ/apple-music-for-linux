@@ -7,6 +7,16 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+## [0.15.144-dev.1] — Each part in its instrument's row
+
+### Changed
+- **Every band part's notes go to the row of the instrument playing them.** The separator's guitar and piano parts
+  carry whatever sounds like them: on an orchestra the cellos land in the guitar part and a horn in the piano part.
+  Now, when Sonata heard another instrument in a part at a note's time, that note and chord go to the instrument's
+  own row (Cello, French horn...), shared by the parts; a part's own kind (guitar; piano, organ, synth pad) stays in
+  its row. With engine 0.2.40 a part that is not playing no longer shows single notes made from other instruments'
+  leakage.
+
 ## [0.15.143-dev.1] — The studio opens again
 
 ### Fixed
