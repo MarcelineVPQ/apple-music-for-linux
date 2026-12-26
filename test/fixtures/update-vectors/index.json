@@ -1,0 +1,268 @@
+{
+  "about": "Shared test feeds of the update standard (docs/UPDATE_STANDARD.md). Written by tools/make-update-vectors.mjs: never edit by hand.",
+  "app": "example-app",
+  "repository": "example/example-app",
+  "download_prefix": "https://github.com/example/example-app/releases/download/",
+  "trusted_key": "MCowBQYDK2VwAyEAPTANHBAqOJfkEAySIPRlwaLfXIKjoXU8SxAqcdc4Xxs=",
+  "signature": {
+    "good": "the signature file holds a valid signature of the feed's exact bytes by trusted_key",
+    "bad": "it does not, or there is none: the reader refuses before it reads anything in the feed"
+  },
+  "answer": {
+    "offer": "the feed is accepted and its version is offered",
+    "none": "the feed is accepted and nothing is offered",
+    "refuse": "the feed is refused, with the reason shown"
+  },
+  "vectors": [
+    {
+      "name": "good-stable",
+      "feed": "stable.json",
+      "sig": "stable.json.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.1.0"
+      },
+      "signature": "good",
+      "answer": "offer",
+      "rule": 2,
+      "why": "A newer stable version, signed by the trusted key, with every required fact."
+    },
+    {
+      "name": "good-dev",
+      "feed": "dev.json",
+      "sig": "dev.json.sig",
+      "reader": {
+        "channel": "dev",
+        "version": "1.3.0-dev.1"
+      },
+      "signature": "good",
+      "answer": "offer",
+      "rule": 2,
+      "why": "A newer development build on the Development channel."
+    },
+    {
+      "name": "same-version",
+      "feed": "stable.json",
+      "sig": "stable.json.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.2.0"
+      },
+      "signature": "good",
+      "answer": "none",
+      "rule": 4,
+      "why": "The feed names the version that is running: there is nothing to offer."
+    },
+    {
+      "name": "downgrade",
+      "feed": "stable.json",
+      "sig": "stable.json.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.4.0"
+      },
+      "signature": "good",
+      "answer": "none",
+      "rule": 4,
+      "why": "The feed names an older version than the one running: an update never goes backwards by itself."
+    },
+    {
+      "name": "back-to-stable",
+      "feed": "stable.json",
+      "sig": "stable.json.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.3.0-dev.2",
+        "back_to_stable": true
+      },
+      "signature": "good",
+      "answer": "offer",
+      "rule": 4,
+      "why": "The one explicit way back: the stable feed's version is the signed newest_stable, so it is offered although it is older."
+    },
+    {
+      "name": "back-to-stable-not-newest",
+      "feed": "not-newest-stable.json",
+      "sig": "not-newest-stable.json.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.3.0-dev.2",
+        "back_to_stable": true
+      },
+      "signature": "good",
+      "answer": "refuse",
+      "rule": 4,
+      "why": "The way back goes only to the signed newest_stable; this feed offers another stable version."
+    },
+    {
+      "name": "changed-byte",
+      "feed": "changed-byte.json",
+      "sig": "stable.json.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.1.0"
+      },
+      "signature": "bad",
+      "answer": "refuse",
+      "rule": 2,
+      "why": "One byte of the feed differs from what was signed."
+    },
+    {
+      "name": "short-signature",
+      "feed": "stable.json",
+      "sig": "short.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.1.0"
+      },
+      "signature": "bad",
+      "answer": "refuse",
+      "rule": 2,
+      "why": "The signature is cut short: it is not 64 bytes."
+    },
+    {
+      "name": "wrong-key",
+      "feed": "stable.json",
+      "sig": "wrong-key.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.1.0"
+      },
+      "signature": "bad",
+      "answer": "refuse",
+      "rule": 2,
+      "why": "A valid signature of these bytes, by a key the reader does not trust."
+    },
+    {
+      "name": "no-signature",
+      "feed": "stable.json",
+      "sig": null,
+      "reader": {
+        "channel": "stable",
+        "version": "1.1.0"
+      },
+      "signature": "bad",
+      "answer": "refuse",
+      "rule": 2,
+      "why": "No signature file is served: an unsigned feed is never read."
+    },
+    {
+      "name": "wrong-app",
+      "feed": "wrong-app.json",
+      "sig": "wrong-app.json.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.1.0"
+      },
+      "signature": "good",
+      "answer": "refuse",
+      "rule": 1,
+      "why": "Signed by the trusted key, but for another product."
+    },
+    {
+      "name": "wrong-channel",
+      "feed": "dev.json",
+      "sig": "dev.json.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.1.0"
+      },
+      "signature": "good",
+      "answer": "refuse",
+      "rule": 1,
+      "why": "The Development feed served where the Stable feed was asked for."
+    },
+    {
+      "name": "dev-on-stable",
+      "feed": "dev-on-stable.json",
+      "sig": "dev-on-stable.json.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.1.0"
+      },
+      "signature": "good",
+      "answer": "refuse",
+      "rule": 1,
+      "why": "A Stable feed that names a development build."
+    },
+    {
+      "name": "missing-size",
+      "feed": "missing-size.json",
+      "sig": "missing-size.json.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.1.0"
+      },
+      "signature": "good",
+      "answer": "refuse",
+      "rule": 1,
+      "why": "A required fact is missing: the download's size."
+    },
+    {
+      "name": "missing-issued-at",
+      "feed": "missing-issued-at.json",
+      "sig": "missing-issued-at.json.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.1.0"
+      },
+      "signature": "good",
+      "answer": "refuse",
+      "rule": 1,
+      "why": "A required fact is missing: when the feed was issued."
+    },
+    {
+      "name": "older-issued-at",
+      "feed": "older-feed.json",
+      "sig": "older-feed.json.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.0.0",
+        "newest_issued_at": "2026-01-10T12:00:00Z"
+      },
+      "signature": "good",
+      "answer": "refuse",
+      "rule": 5,
+      "why": "A real, signed, older feed served again after the reader has verified a newer one on this channel."
+    },
+    {
+      "name": "unreadable-version",
+      "feed": "unreadable-version.json",
+      "sig": "unreadable-version.json.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.1.0"
+      },
+      "signature": "good",
+      "answer": "refuse",
+      "rule": 4,
+      "why": "The version is not X.Y.Z or X.Y.Z-dev.N."
+    },
+    {
+      "name": "address-elsewhere",
+      "feed": "address-elsewhere.json",
+      "sig": "address-elsewhere.json.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.1.0"
+      },
+      "signature": "good",
+      "answer": "refuse",
+      "rule": 9,
+      "why": "The download is not this repository's release file for the version."
+    },
+    {
+      "name": "byte-order-mark",
+      "feed": "byte-order-mark.json",
+      "sig": "byte-order-mark.json.sig",
+      "reader": {
+        "channel": "stable",
+        "version": "1.1.0"
+      },
+      "signature": "good",
+      "answer": "refuse",
+      "rule": 1,
+      "why": "The signed bytes start with a byte-order mark: that is not a feed."
+    }
+  ]
+}

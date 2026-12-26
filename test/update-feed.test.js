@@ -160,3 +160,60 @@ test('feed text is stable JSON the app accepts', () => {
   assert.deepEqual(Object.keys(f), ['channel', 'version', 'file', 'url', 'sha512', 'size', 'date', 'notes_url', 'notes'])
   assert.equal(U.parseSignedFeed(text, 'stable').hash.value, sha512hex)
 })
+
+// --- the update standard's shared test feeds (test/fixtures/update-vectors/, copied as they are from the standard's
+// repository; index.json says for each case what a reader must answer and why) ---
+const VECTORS = path.join(__dirname, 'fixtures', 'update-vectors')
+const vfile = (name) => fs.readFileSync(path.join(VECTORS, name)).toString('utf8')
+const INDEX = JSON.parse(vfile('index.json'))
+// The cases are about a made-up product, and this app's parser accepts only its own file name
+// (sonata-<version>-x86_64.AppImage), so no shared feed can pass it whole. What this app's code can decide:
+// every signature; the refusals its parser makes before the file name; and the offer rule on the feed's version.
+const REFUSED_BY_PARSER = {
+  'wrong-channel': /dev channel, not stable/,
+  'dev-on-stable': /development build on Stable/,
+  'unreadable-version': /no valid version/,
+  'byte-order-mark': /not valid JSON/
+}
+const OFFER_RULE = ['good-stable', 'good-dev', 'same-version', 'downgrade', 'back-to-stable']
+// Not decided here, by name, with why: nothing below counts as passed
+const NOT_COVERED = {
+  'wrong-app': 'this feed has no app field',
+  'missing-issued-at': 'this feed has no issued_at',
+  'older-issued-at': 'no replay protection yet: the newest issued_at seen is not kept',
+  'back-to-stable-not-newest': 'this feed has no newest_stable: Back to stable takes any stable version but the running one',
+  'missing-size': 'refused here for the file name first, so the missing size is never reached (the size rule has its own test above)',
+  'address-elsewhere': 'refused here for the file name first (the address rule has its own test above)'
+}
+
+test('shared update vectors: every signature answer', () => {
+  assert.ok(INDEX.vectors.length > 0)
+  for (const v of INDEX.vectors) {
+    const ok = v.sig !== null && U.feedSignedBy(vfile(v.feed), vfile(v.sig), [INDEX.trusted_key])
+    assert.equal(ok, v.signature === 'good', v.name + ': ' + v.why)
+    // a feed whose signature is bad is refused whatever it says
+    if (v.signature === 'bad') assert.equal(v.answer, 'refuse', v.name)
+  }
+})
+
+test('shared update vectors: the refusals this parser makes, and the offer rule', () => {
+  const { offers } = require('../updater')
+  for (const v of INDEX.vectors) {
+    if (REFUSED_BY_PARSER[v.name]) {
+      assert.equal(v.answer, 'refuse', v.name)
+      assert.throws(() => U.parseSignedFeed(vfile(v.feed), v.reader.channel), REFUSED_BY_PARSER[v.name], v.name)
+    }
+    if (OFFER_RULE.includes(v.name)) {
+      assert.equal(offers(JSON.parse(vfile(v.feed)).version, v.reader.version, v.reader.back_to_stable === true), v.answer === 'offer', v.name + ': ' + v.why)
+    }
+  }
+})
+
+test('shared update vectors: every case is decided here or named as not covered', () => {
+  for (const v of INDEX.vectors) {
+    const decided = v.signature === 'bad' || !!REFUSED_BY_PARSER[v.name] || OFFER_RULE.includes(v.name)
+    assert.ok(decided !== (v.name in NOT_COVERED), v.name + ' must be decided or listed in NOT_COVERED, not both and not neither')
+  }
+  const names = INDEX.vectors.map((v) => v.name)
+  for (const name of [...Object.keys(REFUSED_BY_PARSER), ...OFFER_RULE, ...Object.keys(NOT_COVERED)]) assert.ok(names.includes(name), name + ' is not a case')
+})

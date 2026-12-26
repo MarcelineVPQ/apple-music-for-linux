@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "app": "example-app",
+  "channel": "stable",
+  "version": "1.3.0-dev.2",
+  "issued_at": "2026-01-12T12:00:00Z",
+  "newest_stable": "1.2.0",
+  "file": "example-app-1.3.0-dev.2.AppImage",
+  "url": "https://github.com/example/example-app/releases/download/v1.3.0-dev.2/example-app-1.3.0-dev.2.AppImage",
+  "size": 1048576,
+  "sha256": "3f17f7de698ebc11441b5683fbee9f187f1d49787c764d248b4655cd453fd8e9",
+  "sha512": "8b367e338b954675e8a72fd2af6a7dbe2e346a1aad55702eb681f63e8368d21256acdc894c0c750f062630716b94d0de3e6ddd61ea11281c2cdd34edec80ce09",
+  "date": "2026-01-12T12:00:00Z",
+  "notes_url": "https://github.com/example/example-app/releases/tag/v1.3.0-dev.2",
+  "notes": "Notes for 1.3.0-dev.2."
+}
