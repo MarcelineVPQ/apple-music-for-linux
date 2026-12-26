@@ -59,7 +59,8 @@ python3 -m http.server 8765        # serving latest.json(.sig) and vX.Y.Z/<file>
 SONATA_UPDATE_FEED=http://127.0.0.1:8765/ SONATA_UPDATE_PUBKEY="$(cat test-key.pub)" ./sonata-*.AppImage
 ```
 
-`SONATA_UPDATE_FEED` is honoured only for loopback `http://` (127.0.0.1 / localhost), downloads must then
+`SONATA_UPDATE_FEED` is honoured only in a Development build (a `-dev.N` version; a Stable build ignores it and
+the test key, and says so in its log) and only for loopback `http://` (127.0.0.1 / localhost); downloads must then
 come from the same server, and the test key is trusted only together with it. `test/updater.test.js` runs
 the same flow automatically: bad signature, bad hash, an older version on Stable, Development → Stable, and
 Back to stable. Run a test AppImage only from a scratch folder, never from ~/Downloads: it repoints the

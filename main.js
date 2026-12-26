@@ -5560,8 +5560,9 @@ function downloadFile(url, dest, onProgress) {
 
 // --- self-update: the flow and its rules are updater.js's; main wires it to the feed, the files, the
 // notices and the playback state ---
-const testFeed = updateFeed.testFeed(process.env)
+const testFeed = updateFeed.testFeed(process.env, app.getVersion())
 if (testFeed) console.log('update: TEST FEED ' + testFeed.prefix + ' (loopback only)')
+else if (process.env.SONATA_UPDATE_FEED) console.log('update: SONATA_UPDATE_FEED is not used (a test feed needs a Development build and a loopback http address)')
 // cache: OK — key=none (the last poll's isPlaying); invalidated=each now-playing poll; bound=one boolean
 let lastPlaying = false          // from the now-playing polls: Restart now waits for a pause
 let updateNotified = ''          // the version a desktop notification was shown for (tray-only state)

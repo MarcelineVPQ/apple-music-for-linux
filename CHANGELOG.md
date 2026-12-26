@@ -7,6 +7,9 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+### Security
+- The test feed and test key from the environment work in Development builds only; a Stable build ignores them.
+
 ## [0.15.165-dev.1] — The Learn panel
 
 ### Added

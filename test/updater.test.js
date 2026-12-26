@@ -61,6 +61,8 @@ function feedFiles(base, channel, version, bytes, opts) {
   return { ['/' + name]: feed, ['/' + name + '.sig']: sig, [`/v${version}/${file}`]: bytes }
 }
 
+// a Development build: the only kind that takes a test feed
+const DEV_BUILD = '0.15.33-dev.1'
 async function rig(version, channel, feeds) {
   const files = {}
   const { srv, base } = await serve(files)
@@ -68,7 +70,7 @@ async function rig(version, channel, feeds) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sonata-upd-'))
   const running = path.join(dir, `sonata-${version}-x86_64.AppImage`)
   fs.writeFileSync(running, 'the running AppImage')
-  const test = F.testFeed({ SONATA_UPDATE_FEED: base, SONATA_UPDATE_PUBKEY: PUB })
+  const test = F.testFeed({ SONATA_UPDATE_FEED: base, SONATA_UPDATE_PUBKEY: PUB }, DEV_BUILD)
   const states = []
   const installed = []
   let ch = channel
@@ -136,14 +138,24 @@ test('notices: available (Update + Details), progress, installed: Restart now gr
 })
 
 test('test feed: loopback http only; its key only with it', () => {
-  assert.equal(F.testFeed({}), null)
-  assert.equal(F.testFeed({ SONATA_UPDATE_FEED: 'https://example.com/' }), null)
-  assert.equal(F.testFeed({ SONATA_UPDATE_FEED: 'http://10.0.0.5:8000/' }), null)
-  const t = F.testFeed({ SONATA_UPDATE_FEED: 'http://127.0.0.1:8765', SONATA_UPDATE_PUBKEY: PUB })
+  assert.equal(F.testFeed({}, DEV_BUILD), null)
+  assert.equal(F.testFeed({ SONATA_UPDATE_FEED: 'https://example.com/' }, DEV_BUILD), null)
+  assert.equal(F.testFeed({ SONATA_UPDATE_FEED: 'http://10.0.0.5:8000/' }, DEV_BUILD), null)
+  const t = F.testFeed({ SONATA_UPDATE_FEED: 'http://127.0.0.1:8765', SONATA_UPDATE_PUBKEY: PUB }, DEV_BUILD)
   assert.equal(t.urls.stable, 'http://127.0.0.1:8765/latest.json')
   assert.ok(t.keys.includes(PUB) && F.TRUSTED_KEYS.every((k) => t.keys.includes(k)))
   assert.ok(!F.TRUSTED_KEYS.includes(PUB), 'the real list never gets the test key')
-  assert.deepEqual(F.testFeed({ SONATA_UPDATE_FEED: 'http://localhost:1/', SONATA_UPDATE_PUBKEY: 'x; rm -rf' }).keys, F.TRUSTED_KEYS)
+  assert.deepEqual(F.testFeed({ SONATA_UPDATE_FEED: 'http://localhost:1/', SONATA_UPDATE_PUBKEY: 'x; rm -rf' }, DEV_BUILD).keys, F.TRUSTED_KEYS)
+})
+
+test('test feed: Development builds only; a Stable build ignores the feed and the key', () => {
+  const env = { SONATA_UPDATE_FEED: 'http://127.0.0.1:8765/', SONATA_UPDATE_PUBKEY: PUB }
+  assert.ok(F.testFeed(env, DEV_BUILD))
+  assert.equal(F.testFeed(env, '0.15.33'), null)
+  assert.equal(F.testFeed(env, ''), null)
+  assert.equal(F.testFeed(env), null)
+  const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8')
+  assert.match(main, /updateFeed\.testFeed\(process\.env, app\.getVersion\(\)\)/)
 })
 
 test('local feed: a newer stable release installs beside the running AppImage (signature, then SHA-512)', async () => {

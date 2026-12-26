@@ -123,10 +123,12 @@ function parseSignedFeed(text, channel, prefix = DOWNLOAD_PREFIX) {
 // at a server on this machine, so a whole update (signature, hash, swap, Back to stable) can be
 // exercised before anything is published. Loopback http only, so nothing on the network can stand in
 // for GitHub; downloads must then come from the same server. SONATA_UPDATE_PUBKEY (base64 SPKI) adds
-// a test key, only together with such a feed, never for the real one. -> null, or the feed's settings
-function testFeed(env) {
+// a test key, only together with such a feed, never for the real one. Development builds only (`version`, the
+// running build's): a Stable build ignores both, so nothing that can set its environment can point it at another
+// feed. -> null, or the feed's settings
+function testFeed(env, version) {
   const raw = env && env.SONATA_UPDATE_FEED
-  if (!raw) return null
+  if (!raw || !isDevVersion(version)) return null
   let u
   try { u = new URL(raw) } catch (e) { return null }   // error: NOT-WORTH — not a URL: no test feed
   if (u.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(u.hostname)) return null
