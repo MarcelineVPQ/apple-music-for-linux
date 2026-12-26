@@ -5519,44 +5519,12 @@ function integrateAppImage() {
   } catch (e) { console.error('menu integration failed:', e.message) }   // error: LOGGED-OK — no menu entry or icon this run; Sonata itself runs
 }
 
-function fetchText(url, o) {
-  return new Promise((resolve, reject) => {
-    // lifetime: OK — one request per feed fetch; its listeners go with it at end or error
-    const req = net.request(url)
-    // a fresh read (a check the user asked for): GitHub's contents API as raw bytes, past Chromium's own cache
-    if (o && o.fresh) { req.setHeader('Accept', 'application/vnd.github.raw'); req.setHeader('Cache-Control', 'no-cache') }
-    req.on('response', (res) => {
-      if (res.statusCode !== 200) { reject(new Error('HTTP ' + res.statusCode)); return }
-      let body = ''
-      res.on('data', (chunk) => { body += chunk })
-      res.on('end', () => resolve(body))
-      res.on('error', reject)   // lifetime: OK — the response's listeners go with it
-    })
-    req.on('error', reject)   // lifetime: OK — goes with the request
-    req.end()
-  })
-}
-
-// error: PASSES-ON — a failed request or write rejects; updater.js shows it and deletes the .part file
-function downloadFile(url, dest, onProgress) {
-  return new Promise((resolve, reject) => {
-    // lifetime: OK — the file stream ends with the response or is closed on failure; one request per download
-    const file = fs.createWriteStream(dest)
-    const fail = (e) => { file.close(() => fs.unlink(dest, () => {})); reject(e) }
-    const req = net.request(url)
-    req.on('response', (res) => {
-      if (res.statusCode !== 200) { fail(new Error('HTTP ' + res.statusCode)); return }
-      const total = Number(res.headers['content-length']) || 0
-      let got = 0
-      // loop: NOT-WORTH — download stream · one chunk at a time (~16-64 KB) · once per update · ends at EOF · progress ≤ 4/s (updater.js)
-      res.on('data', (chunk) => { got += chunk.length; file.write(chunk); if (onProgress) onProgress(got, total) })
-      res.on('end', () => file.end(resolve))
-      res.on('error', fail)
-    })
-    req.on('error', fail)
-    req.end()
-  })
-}
+// the feeds and the update's download go through Chromium's network stack (update-feed.js: bytes joined before
+// decoding and a size cap for the feeds; the signed size, a connect and a stall deadline for the download)
+// lifetime: OK — one request per call; update-feed.js ends it with its response, on error, on a deadline or at the size cap
+function fetchText(url, o) { return updateFeed.fetchText((u) => net.request(u), url, o) }
+// lifetime: OK — as above
+function downloadFile(url, dest, o) { return updateFeed.downloadFile((u) => net.request(u), url, dest, o) }
 
 // --- self-update: the flow and its rules are updater.js's; main wires it to the feed, the files, the
 // notices and the playback state ---

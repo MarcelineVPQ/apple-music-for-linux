@@ -7,6 +7,16 @@ See docs/RELEASING.md.
 
 ## [Unreleased]
 
+### Changed
+- **A download that is too big or gets stuck stops.** An update's download ends the moment it is bigger than the
+  signed feed says, or when the server doesn't answer or stops sending, and the partial file is deleted. Before, a
+  stuck download kept the updater busy until Sonata was restarted.
+
+### Fixed
+- **A good update feed is no longer refused by chance.** The feed was put together piece by piece as text, which
+  could damage a character that arrived split in two, and the signature check then failed. It is now read as
+  bytes and decoded once. A feed bigger than 1 MB is not read.
+
 ### Security
 - The test feed and test key from the environment work in Development builds only; a Stable build ignores them.
 

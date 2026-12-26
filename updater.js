@@ -121,7 +121,7 @@ function updateNotification(st) {
     : { title: V.full(st.version) + ' is available', body: 'Open Settings → Updates to install it.' }
 }
 
-// deps: { version, channel(), fetchUpdate(channel, { fresh }), download(url, dest, onProgress(got, total)),
+// deps: { version, channel(), fetchUpdate(channel, { fresh }), download(url, dest, { size, onProgress(got, total) }),
 //   verify(file, feed), fs, installedPath(), blocker() (why this copy can't update itself, or null),
 //   onInstalled(newPath), emit(state), now(), log }
 function createUpdater(deps) {
@@ -172,12 +172,15 @@ function createUpdater(deps) {
       const part = target + '.part'
       lastProgress = 0
       set({ phase: 'downloading', version: f.version, got: 0, total: f.size || 0 })
-      await d.download(f.url, part, (got, total) => {
-        const t = d.now()
-        // at most 4 progress pushes a second
-        if (t - lastProgress < 250 && got < total) return
-        lastProgress = t
-        set({ phase: 'downloading', version: f.version, got, total: total || f.size || 0 })
+      await d.download(f.url, part, {
+        size: f.size,
+        onProgress: (got, total) => {
+          const t = d.now()
+          // at most 4 progress pushes a second
+          if (t - lastProgress < 250 && got < total) return
+          lastProgress = t
+          set({ phase: 'downloading', version: f.version, got, total: total || f.size || 0 })
+        }
       })
       set({ phase: 'installing', version: f.version })
       try {

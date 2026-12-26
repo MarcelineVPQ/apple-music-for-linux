@@ -166,6 +166,96 @@ async function fetchUpdate({ channel, fetchText, keys = TRUSTED_KEYS, log = () =
   return parseSignedFeed(text, channel, test ? test.prefix : DOWNLOAD_PREFIX)
 }
 
+// A small text file (a feed, its signature): its bytes are collected, joined and decoded once, so a character of
+// several bytes that arrives split across two chunks stays whole (decoded chunk by chunk it was damaged, and the
+// signature check then refused a good feed). Nothing bigger than FEED_MAX_BYTES is read.
+// open(url) -> a request: Electron's net.request in the app, Node's http.request in the tests. o: { fresh }
+const FEED_MAX_BYTES = 1024 * 1024
+function fetchText(open, url, o) {
+  return new Promise((resolve, reject) => {
+    // lifetime: OK — one request per feed fetch; its listeners go with it at end, on error or when it is stopped
+    const req = open(url)
+    // a fresh read (a check the user asked for): GitHub's contents API as raw bytes, past Chromium's own cache
+    if (o && o.fresh) { req.setHeader('Accept', 'application/vnd.github.raw'); req.setHeader('Cache-Control', 'no-cache') }
+    req.on('response', (res) => {
+      if (res.statusCode !== 200) { req.abort(); reject(new Error('HTTP ' + res.statusCode)); return }
+      const chunks = []
+      let got = 0
+      // loop: NOT-WORTH — a feed's few chunks (≤ FEED_MAX_BYTES), once per check
+      res.on('data', (chunk) => {
+        got += chunk.length
+        if (got > FEED_MAX_BYTES) { req.abort(); reject(new Error('refused: the file is bigger than ' + FEED_MAX_BYTES + ' bytes')); return }
+        chunks.push(chunk)
+      })
+      res.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+      res.on('error', reject)   // lifetime: OK — the response's listeners go with it
+    })
+    req.on('error', reject)   // lifetime: OK — goes with the request
+    req.end()
+  })
+}
+
+// The update's download, streamed to `dest`. It stops the moment it is bigger than the signed feed says, fails when
+// the server doesn't answer (CONNECT_TIMEOUT_MS) or stops sending (STALL_TIMEOUT_MS without data) instead of hanging,
+// and deletes the partial file on every failure. The size and the hash of what arrived are verifyDownload's, next.
+// open(url) -> a request, as fetchText. o: { size (the signed feed's; null with the old unsigned feed: no cap),
+//   onProgress(got, total), connectMs, stallMs (tests) }
+const CONNECT_TIMEOUT_MS = 20000
+const STALL_TIMEOUT_MS = 60000
+const TOO_BIG = 'update refused: the download is bigger than the signed feed says'
+// error: PASSES-ON — every failure deletes the partial file and rejects; updater.js shows it
+function downloadFile(open, url, dest, o) {
+  const size = o && o.size != null ? o.size : null
+  const connectMs = (o && o.connectMs) || CONNECT_TIMEOUT_MS
+  const stallMs = (o && o.stallMs) || STALL_TIMEOUT_MS
+  return new Promise((resolve, reject) => {
+    // lifetime: OK — the file stream ends with the response or is destroyed on failure; one request per download
+    const file = fs.createWriteStream(dest)
+    const req = open(url)
+    let done = false
+    let timer = null
+    const finish = (err) => {
+      if (done) return
+      done = true
+      clearTimeout(timer)
+      if (!err) { resolve(); return }
+      req.abort()
+      // the partial file goes once the stream has let go of it (a stream still opening would make it again)
+      const remove = () => fs.rm(dest, { force: true }, () => reject(err))
+      if (file.closed) remove()
+      else { file.once('close', remove); file.destroy() }   // lifetime: OK — fires once, when the destroyed stream closes
+    }
+    // lifetime: OK — one deadline at a time per download, replaced on every chunk, cleared when the download ends
+    // loop: NOT-WORTH — one timer per download · re-armed per chunk · ends with the download [bounded: connectMs, then stallMs without data]
+    const deadline = (ms, why) => { clearTimeout(timer); timer = setTimeout(() => finish(new Error(why)), ms) }
+    deadline(connectMs, 'the download server didn\'t answer')
+    file.on('error', finish)   // lifetime: OK — goes with the stream
+    req.on('response', (res) => {
+      if (res.statusCode !== 200) { finish(new Error('HTTP ' + res.statusCode)); return }
+      const total = Number(res.headers['content-length']) || 0
+      if (size != null && total > size) { finish(new Error(TOO_BIG)); return }
+      const stalled = 'the download stopped (no data for ' + stallMs / 1000 + ' s)'
+      let got = 0
+      deadline(stallMs, stalled)
+      // loop: NOT-WORTH — download stream · one chunk at a time (~16-64 KB) · once per update · ends at EOF, at the signed size or on a stall · progress ≤ 4/s (updater.js)
+      res.on('data', (chunk) => {
+        if (done) return
+        got += chunk.length
+        if (size != null && got > size) { finish(new Error(TOO_BIG)); return }
+        deadline(stallMs, stalled)
+        file.write(chunk)
+        if (o && o.onProgress) o.onProgress(got, total)
+      })
+      // lifetime: OK — the response's listeners go with it
+      res.on('end', () => { if (!done) file.end(() => finish()) })
+      res.on('error', finish)   // lifetime: OK — as above
+      res.on('aborted', () => finish(new Error('the download was cut off')))   // lifetime: OK — as above
+    })
+    req.on('error', finish)   // lifetime: OK — goes with the request
+    req.end()
+  })
+}
+
 // Throws unless the downloaded file matches the feed's size and hash.
 async function verifyDownload(filePath, update) {
   const size = fs.statSync(filePath).size
@@ -184,5 +274,6 @@ module.exports = {
   REPO, FEED_BRANCH, LEGACY_REPO, LEGACY_FEED_BRANCH, FEED_URLS, LEGACY_FEED_URL, DOWNLOAD_PREFIX, feedUrls, downloadPrefix,
   PLACEHOLDER_KEY, TRUSTED_KEYS, FILE_RE,
   signingReady, feedSignedBy, versionKey, isDevVersion, isNewerVersion,
-  parseLegacyFeed, parseSignedFeed, fetchUpdate, verifyDownload, testFeed, freshUrl
+  parseLegacyFeed, parseSignedFeed, fetchUpdate, verifyDownload, testFeed, freshUrl,
+  FEED_MAX_BYTES, CONNECT_TIMEOUT_MS, STALL_TIMEOUT_MS, fetchText, downloadFile
 }

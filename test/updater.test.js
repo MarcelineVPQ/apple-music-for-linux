@@ -36,16 +36,16 @@ const get = (url) => new Promise((resolve, reject) => {
     res.on('end', () => resolve(b))
   }).on('error', reject)
 })
-const download = (url, dest, onProgress) => new Promise((resolve, reject) => {
-  http.get(url, (res) => {
-    if (res.statusCode !== 200) { res.resume(); reject(new Error('HTTP ' + res.statusCode)); return }
-    const total = Number(res.headers['content-length']) || 0
-    let got = 0
-    const out = fs.createWriteStream(dest)
-    res.on('data', (c) => { got += c.length; out.write(c); onProgress(got, total) })
-    res.on('end', () => out.end(resolve))
-  }).on('error', reject)
-})
+// the app's own download and feed read (update-feed.js), over Node's http where main.js passes Electron's net.request
+const open = (url) => http.request(url)
+const download = (url, dest, o) => F.downloadFile(open, url, dest, o)
+// a loopback server with its own handler; closed with its open connections
+function serveWith(handler) {
+  return new Promise((resolve) => {
+    const srv = http.createServer(handler)
+    srv.listen(0, '127.0.0.1', () => resolve({ base: 'http://127.0.0.1:' + srv.address().port + '/', close: () => { srv.closeAllConnections(); srv.close() } }))
+  })
+}
 
 // a feed for `version`, signed with `key`; `bytes` the AppImage; `sha` override to fake a mismatch
 function feedFiles(base, channel, version, bytes, opts) {
@@ -297,7 +297,8 @@ test('a check the user asked for reads the feed fresh (GitHub\'s contents API), 
   await up.check({})
   assert.deepEqual(seen, [true, false])
   const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8')
-  assert.match(main, /if \(o && o\.fresh\) \{ req\.setHeader\('Accept', 'application\/vnd\.github\.raw'\); req\.setHeader\('Cache-Control', 'no-cache'\) \}/)
+  const feedJs = fs.readFileSync(path.join(__dirname, '..', 'update-feed.js'), 'utf8')
+  assert.match(feedJs, /if \(o && o\.fresh\) \{ req\.setHeader\('Accept', 'application\/vnd\.github\.raw'\); req\.setHeader\('Cache-Control', 'no-cache'\) \}/)
   assert.match(main, /fresh: !!\(o && o\.fresh\)/)
 })
 
@@ -315,4 +316,93 @@ test('stableLink: makes or re-aims a link, never removes a real file', () => {
     assert.equal(U.stableLink(fs, t2, link), t2)          // a real file: kept, the versioned file is launched
     assert.equal(fs.readFileSync(link, 'utf8'), 'mine')
   } finally { fs.rmSync(d, { recursive: true, force: true }) }
+})
+
+// --- the feed's text and the download (update-feed.js fetchText, downloadFile) ---
+
+test('feed text: a character split across two chunks stays whole; the bytes are decoded once', async () => {
+  const text = '{"notes":"caf\u00e9 \u2014 \ud83c\udfb5"}\n'
+  const bytes = Buffer.from(text, 'utf8')
+  const cut = bytes.indexOf(0xc3) + 1   // between the two bytes of the e with an accent
+  const s = await serveWith((req, res) => {
+    res.writeHead(200)
+    res.write(bytes.subarray(0, cut))
+    setTimeout(() => res.end(bytes.subarray(cut)), 30)
+  })
+  try {
+    assert.equal(await F.fetchText(open, s.base + 'latest.json'), text)
+  } finally { s.close() }
+})
+
+test('feed text: nothing bigger than the cap is read; an HTTP error is said', async () => {
+  const s = await serveWith((req, res) => {
+    if (req.url === '/missing') { res.writeHead(404); res.end(); return }
+    res.writeHead(200)
+    res.end(Buffer.alloc(req.url === '/big' ? F.FEED_MAX_BYTES + 1 : F.FEED_MAX_BYTES, 0x20))
+  })
+  try {
+    await assert.rejects(F.fetchText(open, s.base + 'big'), /bigger than/)
+    assert.equal((await F.fetchText(open, s.base + 'fits')).length, F.FEED_MAX_BYTES)
+    await assert.rejects(F.fetchText(open, s.base + 'missing'), /HTTP 404/)
+  } finally { s.close() }
+})
+
+test('download: stops at the signed size, with or without a declared length, and leaves no partial file', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sonata-dl-'))
+  const dest = path.join(dir, 'x.AppImage.part')
+  const s = await serveWith((req, res) => {
+    if (req.url === '/declared') { res.writeHead(200, { 'content-length': BYTES.length }); res.end(BYTES); return }
+    res.writeHead(200)   // no length: chunked
+    res.write(BYTES.subarray(0, 1000))
+    setTimeout(() => res.end(BYTES.subarray(1000)), 30)
+  })
+  try {
+    await assert.rejects(download(s.base + 'declared', dest, { size: BYTES.length - 1 }), /bigger than the signed feed says/)
+    assert.deepEqual(fs.readdirSync(dir), [])
+    await assert.rejects(download(s.base + 'chunked', dest, { size: 2000 }), /bigger than the signed feed says/)
+    assert.deepEqual(fs.readdirSync(dir), [])
+    // the signed size exactly: kept, with its progress
+    const seen = []
+    await download(s.base + 'chunked', dest, { size: BYTES.length, onProgress: (got) => seen.push(got) })
+    assert.deepEqual(fs.readFileSync(dest), BYTES)
+    assert.equal(seen[seen.length - 1], BYTES.length)
+    // an HTTP error: no file either
+    fs.rmSync(dest)
+    const gone = await serveWith((req, res) => { res.writeHead(404); res.end() })
+    try { await assert.rejects(download(gone.base + 'x', dest, { size: 1 }), /HTTP 404/) } finally { gone.close() }
+    assert.deepEqual(fs.readdirSync(dir), [])
+  } finally { s.close(); fs.rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('download: a server that never answers, or goes quiet halfway, fails instead of hanging; no partial file', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sonata-dl-'))
+  const dest = path.join(dir, 'x.AppImage.part')
+  const s = await serveWith((req, res) => {
+    if (req.url === '/silent') return   // never answers
+    res.writeHead(200, { 'content-length': BYTES.length })
+    res.write(BYTES.subarray(0, 1000))   // then nothing more
+  })
+  try {
+    await assert.rejects(download(s.base + 'silent', dest, { size: BYTES.length, connectMs: 100 }), /didn't answer/)
+    assert.deepEqual(fs.readdirSync(dir), [])
+    await assert.rejects(download(s.base + 'quiet', dest, { size: BYTES.length, stallMs: 100 }), /the download stopped \(no data for 0\.1 s\)/)
+    assert.deepEqual(fs.readdirSync(dir), [])
+    assert.ok(F.CONNECT_TIMEOUT_MS > 0 && F.STALL_TIMEOUT_MS > 0)
+  } finally { s.close(); fs.rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('local feed: a download bigger than the signed size is refused; nothing is left or swapped', async () => {
+  const r = await rig('0.15.32', 'stable', [(b) => {
+    const files = feedFiles(b, 'stable', '0.15.33', BYTES)
+    files['/v0.15.33/sonata-0.15.33-x86_64.AppImage'] = Buffer.concat([BYTES, BYTES])   // the server sends twice as much
+    return files
+  }])
+  try {
+    assert.equal((await r.up.check()).phase, 'available')
+    const s = await r.up.install()
+    assert.equal(s.phase, 'failed')
+    assert.match(s.detail, /bigger than the signed feed says/)
+    assert.deepEqual(fs.readdirSync(r.dir), [path.basename(r.running)], 'no .part, no new file')
+    assert.deepEqual(r.installed, [])
+  } finally { r.close() }
 })
