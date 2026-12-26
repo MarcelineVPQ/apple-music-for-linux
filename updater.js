@@ -212,8 +212,9 @@ function createUpdater(deps) {
       // never write over the AppImage this process runs from (FUSE-mounted: SIGBUS)
       if (path.resolve(target) === path.resolve(d.installedPath())) throw new Error('the update has the running file\'s name; refusing to overwrite it')
       const part = target + PART
-      // recorded before the download, so the next start may remove its .part if this is cut short
-      d.record(target)
+      // recorded before the download, so the next start may remove its .part if this is cut short; a copy of this
+      // version that is already there may be the user's own: never recorded, so never pruned
+      if (!d.fs.existsSync(target)) d.record(target)
       lastProgress = 0
       set({ phase: 'downloading', version: f.version, got: 0, total: f.size || 0 })
       await d.download(f.url, part, {

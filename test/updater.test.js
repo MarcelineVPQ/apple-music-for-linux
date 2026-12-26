@@ -182,6 +182,16 @@ test('local feed: a newer stable release installs beside the running AppImage (s
   } finally { r.close() }
 })
 
+test('a copy of the new version that is already in the folder is not recorded as the updater\'s', async () => {
+  const r = await rig('0.15.32', 'stable', [(b) => feedFiles(b, 'stable', '0.15.33', BYTES)])
+  try {
+    fs.writeFileSync(path.join(r.dir, 'sonata-0.15.33-x86_64.AppImage'), 'the user\'s own copy')
+    await r.up.check()
+    await r.up.install()
+    assert.deepEqual(r.recorded, [], 'so a later start never removes it')
+  } finally { r.close() }
+})
+
 test('Install updates automatically: an install started on hearing "available" (as main.js does) runs to the end', async () => {
   const r = await rig('0.15.32', 'stable', [(b) => feedFiles(b, 'stable', '0.15.33', BYTES)])
   try {
