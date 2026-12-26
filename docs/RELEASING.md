@@ -62,9 +62,17 @@ SONATA_UPDATE_FEED=http://127.0.0.1:8765/ SONATA_UPDATE_PUBKEY="$(cat test-key.p
 `SONATA_UPDATE_FEED` is honoured only in a Development build (a `-dev.N` version; a Stable build ignores it and
 the test key, and says so in its log) and only for loopback `http://` (127.0.0.1 / localhost); downloads must then
 come from the same server, and the test key is trusted only together with it. `test/updater.test.js` runs
-the same flow automatically: bad signature, bad hash, an older version on Stable, Development → Stable, and
-Back to stable. Run a test AppImage only from a scratch folder, never from ~/Downloads: it repoints the
-`Sonata.AppImage` link beside itself and prunes older AppImages there.
+the same flow automatically: bad signature, bad hash, a download bigger than the signed size, a server that goes
+quiet, an older version on Stable, Development → Stable, and Back to stable. Run a test AppImage only from a scratch
+folder, never from ~/Downloads: it repoints the `Sonata.AppImage` link beside itself.
+
+What the updater removes at start: only AppImages it installed itself (it records each one in `settings.json`,
+`installedAppImages`, before the download) and its own cut-short `.part`, and never the newest older version, which
+stays as the way back. A copy the user put in the folder is never touched. Versions installed before this record
+existed are not in it, so they stay until removed by hand.
+
+The shared test feeds of the update standard are in `test/fixtures/update-vectors/` (copied as they are; never edit
+them); `test/update-feed.test.js` says which cases this app's code decides and names the ones it doesn't.
 
 **Never edit the feeds by hand.** CI writes and signs them (the releases repository's `feed.yml`; the
 legacy feeds here: `.github/workflows/feed.yml`); to regenerate, run that workflow (Actions → Update feed →

@@ -78,6 +78,8 @@ function isNewerVersion(a, b) {
 }
 
 const FILE_RE = /^sonata-\d+\.\d+\.\d+(?:-dev\.\d+)?-x86_64\.AppImage$/
+// the version in an AppImage's file name (sonata-<version>-x86_64.AppImage), or null when it isn't that name
+const fileVersion = (name) => (FILE_RE.test(name) ? name.split('-').slice(1, -1).join('-') : null)
 
 // electron-builder's latest-linux.yml; top-level keys only (the indented per-file block is skipped)
 function parseLegacyFeed(text) {
@@ -272,7 +274,7 @@ async function verifyDownload(filePath, update) {
 
 module.exports = {
   REPO, FEED_BRANCH, LEGACY_REPO, LEGACY_FEED_BRANCH, FEED_URLS, LEGACY_FEED_URL, DOWNLOAD_PREFIX, feedUrls, downloadPrefix,
-  PLACEHOLDER_KEY, TRUSTED_KEYS, FILE_RE,
+  PLACEHOLDER_KEY, TRUSTED_KEYS, FILE_RE, fileVersion,
   signingReady, feedSignedBy, versionKey, isDevVersion, isNewerVersion,
   parseLegacyFeed, parseSignedFeed, fetchUpdate, verifyDownload, testFeed, freshUrl,
   FEED_MAX_BYTES, CONNECT_TIMEOUT_MS, STALL_TIMEOUT_MS, fetchText, downloadFile

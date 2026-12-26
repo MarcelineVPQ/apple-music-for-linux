@@ -5544,6 +5544,11 @@ const updater = updaterLib.createUpdater({
   fs,
   installedPath: () => installedPath,
   blocker: () => (!appImagePath ? 'only the AppImage updates itself; from source, update with git pull' : null),
+  record: (file) => {
+    if (settings.installedAppImages.includes(file)) return
+    settings.installedAppImages = settings.installedAppImages.concat(file)
+    saveSettings()
+  },
   onInstalled: (newPath) => {
     // the running AppImage stays (FUSE-mounted); the new one is beside it, the symlink and menu entry point at it
     installedPath = newPath
@@ -5695,26 +5700,13 @@ function startNewCopy(target, args, cwd) {
   }
 }
 
-// Remove older-versioned Sonata AppImages left beside the current one by a
-// previous self-update (we couldn't delete them while they were running).
-// Safe now: this process runs from appImagePath, never the files being pruned.
+// Remove what earlier self-updates left beside the running AppImage: only files the updater installed itself
+// (settings.installedAppImages, recorded before each download), and never the newest older version, which stays as
+// the way back (updater.js pruneAppImages). A copy the user put there is never touched.
 function pruneOldAppImages() {
   if (!appImagePath) return
-  try {
-    const dir = path.dirname(appImagePath)
-    const self = path.basename(appImagePath)
-    // loop: NOT-WORTH — the AppImage folder's entries, once at start
-    for (const f of fs.readdirSync(dir)) {
-      const m = f.match(/^sonata-(\d+\.\d+\.\d+(?:-dev\.\d+)?)-.*\.AppImage$/i)
-      if (m && f !== self && updateFeed.isNewerVersion(app.getVersion(), m[1])) {
-        try { fs.unlinkSync(path.join(dir, f)) } catch (e) {}   // error: NOT-WORTH — not removable now: tried again next start
-      }
-      // a download a crash or a quit cut short (never a running file: those end in .AppImage)
-      else if (/^sonata-\d+\.\d+\.\d+(?:-dev\.\d+)?-x86_64\.AppImage\.part$/.test(f)) {
-        try { fs.unlinkSync(path.join(dir, f)) } catch (e) {}   // error: NOT-WORTH — not removable now: tried again next start
-      }
-    }
-  } catch (e) {}   // error: NOT-WORTH — folder unreadable: nothing pruned
+  const kept = updaterLib.pruneAppImages(fs, installedPath, app.getVersion(), settings.installedAppImages)
+  if (kept.length !== settings.installedAppImages.length) { settings.installedAppImages = kept; saveSettings() }
 }
 
 // Check for updates automatically (Settings → Updates, on by default): 20 s after start, then every 2 h.

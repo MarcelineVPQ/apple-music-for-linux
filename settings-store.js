@@ -84,6 +84,8 @@ const SCHEMA = {
   // the user's own setlist.fm API key (liner notes of live albums); none ships with Sonata
   setlistfmKey: ['', (v) => typeof v === 'string' && /^[A-Za-z0-9-]{0,64}$/.test(v), 'setlist.fm API key'],
   lastRunVersion: ['', (v) => typeof v === 'string' && v.length < 40, 'Last version run'],
+  // the AppImages the updater installed (full paths): the only ones it removes at start (updater.js pruneAppImages)
+  installedAppImages: [[], (v) => Array.isArray(v) && v.length <= 100 && v.every((x) => typeof x === 'string' && x.length < 4096), 'Versions the updater installed'],
   // Settings → Experimental graphics (gfx-model.js EXPERIMENTS): all off until the user turns them on
   expTrueVideoColours: [false, bool, 'True video colours (experimental)'],
   expGlowDither: [false, bool, 'Dithered cover glow (experimental)'],

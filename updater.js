@@ -17,10 +17,11 @@
 //   Restart now works only while nothing plays (greyed, with why, while music plays; main.js refuses it too).
 // - Linux AppImage: the new file is written as <name>.part beside the running one, verified, renamed
 //   to its versioned name, and the Sonata.AppImage symlink is repointed (main.js integrateAppImage).
-//   The running AppImage is never overwritten or deleted (it is FUSE-mounted: SIGBUS); older ones are
-//   pruned at the next start, as before.
+//   The running AppImage is never overwritten or deleted (it is FUSE-mounted: SIGBUS).
+// - At start only files the updater installed itself are removed (it records each one before it downloads it), and
+//   the newest older version always stays, as the way back. A copy the user put there is never touched.
 const path = require('path')
-const { isNewerVersion, isDevVersion } = require('./update-feed')
+const { isNewerVersion, isDevVersion, fileVersion } = require('./update-feed')
 const V = require('./version-display')   // every version and channel people read (one place)
 
 // Is `remote` offered to a copy running `current`? Newer only; Back to stable: anything but the same.
@@ -121,8 +122,49 @@ function updateNotification(st) {
     : { title: V.full(st.version) + ' is available', body: 'Open Settings → Updates to install it.' }
 }
 
+// The staged download's name: the AppImage's own plus this
+const PART = '.part'
+
+// Files beside the running AppImage to remove at start: a download a crash or a quit cut short, and versions older
+// than the running one, except the newest of those, which stays as the way back. Only files the updater installed
+// (`ours`: their names, recorded before each download); a copy the user downloaded or kept is never named, whatever
+// its version. Never the running file.
+function staleAppImages(names, running, currentVersion, ours) {
+  const out = []
+  const older = []
+  // loop: NOT-WORTH — the AppImage folder's entries, once at start
+  for (const name of names) {
+    if (name === running) continue
+    if (name.endsWith(PART) && ours.includes(name.slice(0, -PART.length))) out.push(name)
+    const version = fileVersion(name)
+    if (version && isNewerVersion(currentVersion, version)) older.push({ name, version })
+  }
+  // loop: NOT-WORTH — a few old AppImages, once at start
+  older.sort((a, b) => (isNewerVersion(a.version, b.version) ? -1 : isNewerVersion(b.version, a.version) ? 1 : 0))
+  // loop: NOT-WORTH — a few old AppImages, once at start
+  return out.concat(older.slice(1).filter((o) => ours.includes(o.name)).map((o) => o.name))
+}
+
+// At start: removes what staleAppImages names beside `installed` (the running AppImage's real path). `recorded`: the
+// full paths the updater installed (settings installedAppImages). -> the record without the files that are gone
+// (a download cut short keeps its name while its .part is left)
+function pruneAppImages(fsm, installed, currentVersion, recorded) {
+  const dir = path.dirname(installed)
+  // loop: NOT-WORTH — a few recorded AppImages, once at start
+  const ours = recorded.filter((f) => path.dirname(f) === dir).map((f) => path.basename(f))
+  try {
+    // loop: NOT-WORTH — a few old AppImages, once at start
+    for (const name of staleAppImages(fsm.readdirSync(dir), path.basename(installed), currentVersion, ours)) {
+      try { fsm.unlinkSync(path.join(dir, name)) } catch (e) {}   // error: NOT-WORTH — not removable now: tried again next start
+    }
+  } catch (e) {}   // error: NOT-WORTH — folder unreadable: nothing pruned
+  // loop: NOT-WORTH — a few recorded AppImages, once at start
+  return recorded.filter((f) => fsm.existsSync(f) || fsm.existsSync(f + PART))
+}
+
 // deps: { version, channel(), fetchUpdate(channel, { fresh }), download(url, dest, { size, onProgress(got, total) }),
 //   verify(file, feed), fs, installedPath(), blocker() (why this copy can't update itself, or null),
+//   record(path) (the AppImage about to be installed: kept, so only the updater's own files are ever pruned),
 //   onInstalled(newPath), emit(state), now(), log }
 function createUpdater(deps) {
   const d = deps
@@ -169,7 +211,9 @@ function createUpdater(deps) {
       const target = path.join(dir, f.file)
       // never write over the AppImage this process runs from (FUSE-mounted: SIGBUS)
       if (path.resolve(target) === path.resolve(d.installedPath())) throw new Error('the update has the running file\'s name; refusing to overwrite it')
-      const part = target + '.part'
+      const part = target + PART
+      // recorded before the download, so the next start may remove its .part if this is cut short
+      d.record(target)
       lastProgress = 0
       set({ phase: 'downloading', version: f.version, got: 0, total: f.size || 0 })
       await d.download(f.url, part, {
@@ -236,4 +280,4 @@ function stableLink(fsm, target, link) {
   try { if (st) fsm.unlinkSync(link); fsm.symlinkSync(target, link); return link } catch (e) { return target }
 }
 
-module.exports = { stableLink, CHECK_EVERY_HOURS, CHECK_EVERY_MS, offers, updatedSince, updateNotice, statusLine, upToDateText, updatedText, updateNotification, createUpdater, mb }
+module.exports = { stableLink, staleAppImages, pruneAppImages, CHECK_EVERY_HOURS, CHECK_EVERY_MS, offers, updatedSince, updateNotice, statusLine, upToDateText, updatedText, updateNotification, createUpdater, mb }

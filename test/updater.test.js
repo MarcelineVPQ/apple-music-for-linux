@@ -73,6 +73,7 @@ async function rig(version, channel, feeds) {
   const test = F.testFeed({ SONATA_UPDATE_FEED: base, SONATA_UPDATE_PUBKEY: PUB }, DEV_BUILD)
   const states = []
   const installed = []
+  const recorded = []
   let ch = channel
   let t = 0
   const hooks = { onEmit: null }   // what main.js's onUpdateState does when it hears a state
@@ -85,12 +86,13 @@ async function rig(version, channel, feeds) {
     fs,
     installedPath: () => running,
     blocker: () => null,
+    record: (p) => recorded.push(p),
     onInstalled: (p) => installed.push(p),
     emit: (s) => { states.push(s.phase); if (hooks.onEmit) hooks.onEmit(s) },
     now: () => (t += 1000),
     log: () => {}
   })
-  return { up, dir, running, states, installed, hooks, setChannel: (c) => { ch = c }, close: () => srv.close() }
+  return { up, dir, running, states, installed, recorded, hooks, setChannel: (c) => { ch = c }, close: () => srv.close() }
 }
 const BYTES = Buffer.from('a new AppImage, '.repeat(5000))
 
@@ -173,6 +175,7 @@ test('local feed: a newer stable release installs beside the running AppImage (s
     assert.equal(fs.readFileSync(r.running, 'utf8'), 'the running AppImage', 'the running file is untouched')
     assert.ok(!fs.existsSync(target + '.part'))
     assert.deepEqual(r.installed, [target])
+    assert.deepEqual(r.recorded, [target], 'recorded as the updater\'s own file')
     assert.deepEqual([...new Set(r.states)], ['checking', 'available', 'downloading', 'installing', 'ready'])
     // installed: a new check doesn't offer it again
     assert.equal((await r.up.check()).phase, 'ready')
@@ -405,4 +408,75 @@ test('local feed: a download bigger than the signed size is refused; nothing is 
     assert.deepEqual(fs.readdirSync(r.dir), [path.basename(r.running)], 'no .part, no new file')
     assert.deepEqual(r.installed, [])
   } finally { r.close() }
+})
+
+// --- what the updater removes at start (updater.js staleAppImages, pruneAppImages) ---
+
+const img = (v) => `sonata-${v}-x86_64.AppImage`
+
+test('staleAppImages: only files the updater installed, never the newest older version, never the running file', () => {
+  const names = [img('0.15.33'), img('0.15.32'), img('0.15.32-dev.1'), img('0.15.31'), img('0.15.34') + '.part', img('0.15.34'), 'Sonata.AppImage', 'notes.txt']
+  const all = names.map((n) => n.replace(/\.part$/, ''))
+  // everything recorded: the cut-short download and the older versions go, except the newest older one
+  assert.deepEqual(U.staleAppImages(names, img('0.15.33'), '0.15.33', all).sort(), [img('0.15.31'), img('0.15.32-dev.1'), img('0.15.34') + '.part'].sort())
+  // nothing recorded (versions from before this record existed, or copies the user put there): nothing goes
+  assert.deepEqual(U.staleAppImages(names, img('0.15.33'), '0.15.33', []), [])
+  // one recorded: only that one
+  assert.deepEqual(U.staleAppImages(names, img('0.15.33'), '0.15.33', [img('0.15.31')]), [img('0.15.31')])
+  // the newest older version stays even when it is the updater's own and the only one
+  assert.deepEqual(U.staleAppImages([img('0.15.33'), img('0.15.32')], img('0.15.33'), '0.15.33', [img('0.15.32')]), [])
+  // never the running file, whatever the version says
+  assert.deepEqual(U.staleAppImages([img('0.15.31')], img('0.15.31'), '0.15.33', [img('0.15.31')]), [])
+  // a newer version than the running one (after Back to stable) is never removed
+  assert.deepEqual(U.staleAppImages([img('0.15.33'), img('0.15.34-dev.1')], img('0.15.33'), '0.15.33', [img('0.15.34-dev.1')]), [])
+})
+
+test('pruneAppImages: decoys beside the app survive with their content; only recorded files are removed', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sonata-prune-'))
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), 'sonata-prune-other-'))
+  try {
+    const put = (d, name) => { fs.writeFileSync(path.join(d, name), name); return path.join(d, name) }
+    const running = put(dir, img('0.15.40'))
+    // the updater's own: three older versions and a download cut short
+    const ours = [put(dir, img('0.15.39')), put(dir, img('0.15.38-dev.2')), put(dir, img('0.15.37')), running, path.join(dir, img('0.15.41'))]
+    put(dir, img('0.15.41') + '.part')
+    // not the updater's: copies the user kept, someone's unfinished downloads, other files
+    const decoys = [
+      img('0.15.36'), img('0.15.20-dev.1'),                 // older versions the user downloaded or kept
+      img('0.15.36') + '.part',                             // a browser's unfinished download of one
+      'something.part', 'something.old', 'holiday.mp4.part',
+      'sonata-0.15.35-arm64.AppImage', 'Sonata-0.15.35-x86_64.AppImage', 'sonata-0.15.35-x86_64.AppImage.bak',
+      'notes.txt'
+    ]
+    for (const name of decoys) put(dir, name)
+    fs.symlinkSync(img('0.15.40'), path.join(dir, 'Sonata.AppImage'))
+    // the same names in another folder, recorded there: this folder's record only counts here
+    const elsewhere = put(other, img('0.15.36'))
+
+    const kept = U.pruneAppImages(fs, running, '0.15.40', ours.concat(elsewhere))
+
+    assert.ok(fs.existsSync(path.join(dir, img('0.15.39'))), 'the newest older version stays, as the way back')
+    assert.ok(!fs.existsSync(path.join(dir, img('0.15.38-dev.2'))))
+    assert.ok(!fs.existsSync(path.join(dir, img('0.15.37'))))
+    assert.ok(!fs.existsSync(path.join(dir, img('0.15.41') + '.part')), 'its own cut-short download')
+    assert.equal(fs.readFileSync(running, 'utf8'), img('0.15.40'), 'the running file')
+    assert.equal(fs.readlinkSync(path.join(dir, 'Sonata.AppImage')), img('0.15.40'))
+    for (const name of decoys) assert.equal(fs.readFileSync(path.join(dir, name), 'utf8'), name, name + ' is untouched')
+    assert.equal(fs.readFileSync(elsewhere, 'utf8'), img('0.15.36'), 'another folder is never touched')
+    // the record keeps only what is still there
+    assert.deepEqual(kept.sort(), [path.join(dir, img('0.15.39')), running, elsewhere].sort())
+
+    // nothing recorded (an install from before the record existed): every older version stays
+    put(dir, img('0.15.38'))
+    assert.deepEqual(U.pruneAppImages(fs, running, '0.15.40', []), [])
+    for (const name of [img('0.15.39'), img('0.15.38'), img('0.15.36'), img('0.15.20-dev.1')]) assert.ok(fs.existsSync(path.join(dir, name)), name)
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(other, { recursive: true, force: true }) }
+})
+
+test('the record of installed AppImages is a setting that survives a save and a reload', () => {
+  const S = require('../settings-store')
+  assert.deepEqual(S.defaults().installedAppImages, [])
+  assert.ok(S.validSetting('installedAppImages', ['/home/u/Apps/' + img('0.15.40')]))
+  assert.ok(!S.validSetting('installedAppImages', [1]))
+  assert.ok(!S.validSetting('installedAppImages', 'x'))
 })

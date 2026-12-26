@@ -8,6 +8,10 @@ See docs/RELEASING.md.
 ## [Unreleased]
 
 ### Changed
+- **Updates remove only what Sonata installed itself.** At start Sonata used to delete every older Sonata AppImage
+  in its folder. It now deletes only the versions its own updater installed, and always keeps the newest older one,
+  so there is a version to go back to. A copy you downloaded or kept yourself is never touched.
+- Versions installed before this change are not on Sonata's list, so they stay in the folder until you remove them.
 - **A download that is too big or gets stuck stops.** An update's download ends the moment it is bigger than the
   signed feed says, or when the server doesn't answer or stops sending, and the partial file is deleted. Before, a
   stuck download kept the updater busy until Sonata was restarted.
